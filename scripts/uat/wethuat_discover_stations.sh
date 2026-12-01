@@ -146,6 +146,10 @@ declare -a PATTERNS=(
      # Monitoring items not a fix awaiting UAT
      # #226 Weather begin/end group with a missing time (MM)
      "226-monitor-missing-event-time|[A-Z]{2}[BE]MM"
+     # #221 Temperature/dewpoint group rejected when dewpoint exceeds temperature; temperature lost
+     "221-dewpoint-above-temp|(^| )([0-9])(0/\2[1-9]|1/\2[2-9]|2/\2[3-9]|3/\2[4-9]|4/\2[5-9]|5/\2[6-9]|6/\2[7-9]|7/\2[89]|8/\29)( |$)"
+     "221-dewpoint-above-temp-neg|(^| )M([0-9])(1/M\20|2/M\2[01]|3/M\2[0-2]|4/M\2[0-3]|5/M\2[0-4]|6/M\2[0-5]|7/M\2[0-6]|8/M\2[0-7]|9/M\2[0-8])( |$)"
+     "221-dewpoint-above-temp-sign|(^| )M[0-9]{2}/[0-9]{2}( |$)"
 )
 
 for entry in "${PATTERNS[@]}"; do

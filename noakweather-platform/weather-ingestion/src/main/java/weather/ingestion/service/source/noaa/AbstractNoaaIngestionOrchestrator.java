@@ -516,6 +516,7 @@ public abstract class AbstractNoaaIngestionOrchestrator {
                     Map.entry("upload_success_rate", calculateRate(uploadSuccesses.get(),
                             uploadSuccesses.get() + uploadFailures.get())),
                     Map.entry("parse_rejected", parseIssues.get(ParseIssueKind.REJECTED).get()),
+                    Map.entry("parse_warning", parseIssues.get(ParseIssueKind.WARNING).get()),
                     Map.entry("parse_failed", parseIssues.get(ParseIssueKind.FAILED).get()),
                     Map.entry("parse_handler_disabled", parseIssues.get(ParseIssueKind.HANDLER_DISABLED).get())
             );

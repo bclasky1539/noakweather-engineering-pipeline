@@ -2682,12 +2682,12 @@
   stationId: KJFK
   reportType: METAR
   reportModifier: null
-  unparsedMainBody: 1/0SM 10/15 XYZ
+  unparsedMainBody: 1/0SM XYZ
   conditions.wind: Wind[directionDegrees=270, speedValue=12, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=KT]
   conditions.visibility: null
   conditions.presentWeather: []
   conditions.skyConditions: [SkyCondition[coverage=FEW, heightFeet=25000, cloudType=null]]
-  conditions.temperature: null
+  conditions.temperature: Temperature[celsius=10.0, dewpointCelsius=null, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
   conditions.pressure: Pressure[value=30.12, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
@@ -2728,18 +2728,18 @@
   parseIssues: 2
   parseIssue[0].kind: REJECTED
   parseIssue[0].section: METAR main body
-  parseIssue[0].handler: visibility
-  parseIssue[0].text: 1/0SM
-  parseIssue[0].component: Visibility.distanceValue
-  parseIssue[0].rejectedValue: 1/0
-  parseIssue[0].reason: Fraction denominator cannot be zero
+  parseIssue[0].handler: tempDewpoint
+  parseIssue[0].text: 10/15
+  parseIssue[0].component: Temperature.dewpointCelsius
+  parseIssue[0].rejectedValue: 15.0
+  parseIssue[0].reason: Dewpoint above temperature (10.0°C) by more than 2.0°C; dewpoint not stored
   parseIssue[1].kind: REJECTED
   parseIssue[1].section: METAR main body
-  parseIssue[1].handler: tempDewpoint
-  parseIssue[1].text: 10/15
-  parseIssue[1].component: Temperature.dewpointCelsius
-  parseIssue[1].rejectedValue: 15.0
-  parseIssue[1].reason: Dewpoint cannot be higher than temperature (10.0°C)
+  parseIssue[1].handler: visibility
+  parseIssue[1].text: 1/0SM
+  parseIssue[1].component: Visibility.distanceValue
+  parseIssue[1].rejectedValue: 1/0
+  parseIssue[1].reason: Fraction denominator cannot be zero
 
 === METAR MMCM 151143Z 00000KT 4SM OVC008 24/23 A3000 RMK SLP159 5//// 930 8/6// HZY RTS
   stationId: MMCM
@@ -2936,4 +2936,116 @@
   remarks.predominantCloudTypes: null
   remarks.freeText: null
   parseIssues: 0
+
+=== METAR K36K 190555Z AUTO 22004KT 2SM BR CLR 05/06 A3018 RMK AO2 VIS 3/4V5
+  stationId: K36K
+  reportType: METAR
+  reportModifier: AUTO
+  unparsedMainBody: null
+  conditions.wind: Wind[directionDegrees=220, speedValue=4, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=KT]
+  conditions.visibility: Visibility[distanceValue=2.0, unit=SM, lessThan=false, greaterThan=false, specialCondition=null]
+  conditions.presentWeather: [PresentWeather[intensity=null, descriptor=null, precipitation=null, obscuration=BR, other=null, rawCode=BR]]
+  conditions.skyConditions: [SkyCondition[coverage=CLR, heightFeet=null, cloudType=null]]
+  conditions.temperature: Temperature[celsius=5.0, dewpointCelsius=6.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.pressure: Pressure[value=30.18, unit=INCHES_HG]
+  runwayVisualRange: []
+  runwayStates: []
+  recentWeather: []
+  recentWeatherNotObservable: false
+  noSignificantChange: false
+  remarks.automatedStationType: AO2
+  remarks.seaLevelPressure: null
+  remarks.preciseTemperature: null
+  remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
+  remarks.directionalWeather: null
+  remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=VariableVisibility[minimumVisibility=Visibility[distanceValue=0.75, unit=SM, lessThan=false, greaterThan=false, specialCondition=null], maximumVisibility=Visibility[distanceValue=5.0, unit=SM, lessThan=false, greaterThan=false, specialCondition=null], direction=null, location=null]]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.obscurationLayers: []
+  remarks.cloudTypes: []
+  remarks.hourlyPrecipitation: null
+  remarks.ppGroupValue: null
+  remarks.sixHourPrecipitation: null
+  remarks.twentyFourHourPrecipitation: null
+  remarks.hailSize: null
+  remarks.weatherEvents: []
+  remarks.thunderstormLocations: []
+  remarks.exceptDirections: []
+  remarks.pressure: PressureRemarks[pressureTendency=null, pressureRapidChange=null]
+  remarks.icing: null
+  remarks.secondaryAltimeter: null
+  remarks.qfe: null
+  remarks.sixHourMaxTemperature: null
+  remarks.sixHourMinTemperature: null
+  remarks.twentyFourHourMaxTemperature: null
+  remarks.twentyFourHourMinTemperature: null
+  remarks.densityAltitudeFeet: null
+  remarks.maintenance: MaintenanceRemarks[automatedMaintenanceIndicators=[], maintenanceRequired=false]
+  remarks.observationProgramStatus: null
+  remarks.lightningRemarks: []
+  remarks.predominantCloudTypes: null
+  remarks.freeText: null
+  parseIssues: 1
+  parseIssue[0].kind: WARNING
+  parseIssue[0].section: METAR main body
+  parseIssue[0].handler: tempDewpoint
+  parseIssue[0].text: 05/06
+  parseIssue[0].component: Temperature.dewpointCelsius
+  parseIssue[0].rejectedValue: 6.0
+  parseIssue[0].reason: Dewpoint above temperature (5.0°C) within sensor tolerance
+
+=== METAR K46D 250555Z AUTO 16008KT 5SM BR OVC003 M02/M01 A3033 RMK AO2
+  stationId: K46D
+  reportType: METAR
+  reportModifier: AUTO
+  unparsedMainBody: null
+  conditions.wind: Wind[directionDegrees=160, speedValue=8, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=KT]
+  conditions.visibility: Visibility[distanceValue=5.0, unit=SM, lessThan=false, greaterThan=false, specialCondition=null]
+  conditions.presentWeather: [PresentWeather[intensity=null, descriptor=null, precipitation=null, obscuration=BR, other=null, rawCode=BR]]
+  conditions.skyConditions: [SkyCondition[coverage=OVERCAST, heightFeet=300, cloudType=null]]
+  conditions.temperature: Temperature[celsius=-2.0, dewpointCelsius=-1.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.pressure: Pressure[value=30.33, unit=INCHES_HG]
+  runwayVisualRange: []
+  runwayStates: []
+  recentWeather: []
+  recentWeatherNotObservable: false
+  noSignificantChange: false
+  remarks.automatedStationType: AO2
+  remarks.seaLevelPressure: null
+  remarks.preciseTemperature: null
+  remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
+  remarks.directionalWeather: null
+  remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.obscurationLayers: []
+  remarks.cloudTypes: []
+  remarks.hourlyPrecipitation: null
+  remarks.ppGroupValue: null
+  remarks.sixHourPrecipitation: null
+  remarks.twentyFourHourPrecipitation: null
+  remarks.hailSize: null
+  remarks.weatherEvents: []
+  remarks.thunderstormLocations: []
+  remarks.exceptDirections: []
+  remarks.pressure: PressureRemarks[pressureTendency=null, pressureRapidChange=null]
+  remarks.icing: null
+  remarks.secondaryAltimeter: null
+  remarks.qfe: null
+  remarks.sixHourMaxTemperature: null
+  remarks.sixHourMinTemperature: null
+  remarks.twentyFourHourMaxTemperature: null
+  remarks.twentyFourHourMinTemperature: null
+  remarks.densityAltitudeFeet: null
+  remarks.maintenance: MaintenanceRemarks[automatedMaintenanceIndicators=[], maintenanceRequired=false]
+  remarks.observationProgramStatus: null
+  remarks.lightningRemarks: []
+  remarks.predominantCloudTypes: null
+  remarks.freeText: null
+  parseIssues: 1
+  parseIssue[0].kind: WARNING
+  parseIssue[0].section: METAR main body
+  parseIssue[0].handler: tempDewpoint
+  parseIssue[0].text: M02/M01
+  parseIssue[0].component: Temperature.dewpointCelsius
+  parseIssue[0].rejectedValue: -1.0
+  parseIssue[0].reason: Dewpoint above temperature (-2.0°C) within sensor tolerance
 

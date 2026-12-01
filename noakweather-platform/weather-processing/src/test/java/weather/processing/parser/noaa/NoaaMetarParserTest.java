@@ -2068,6 +2068,177 @@ class NoaaMetarParserTest {
         assertTrue(temp.isIcingLikely());
     }
 
+    // ==================== DEW POINT ABOVE TEMPERATURE ====================
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+            "05/06,   5.0,  6.0",    // K36K 190555Z
+            "M02/M01, -2.0, -1.0",   // K46D 250555Z
+            "M04/M03, -4.0, -3.0",   // K36K 260555Z
+            "M01/00,  -1.0, 0.0",    // across zero
+            "05/07,   5.0,  7.0"     // exactly at the tolerance
+    })
+    @DisplayName("Should keep temperature and dewpoint with a WARNING when the dewpoint is within tolerance above the temperature")
+    void testTempDewpoint_DewpointAboveWithinTolerance_Warning(String group, double celsius, double dewpoint) {
+        ParseResult<NoaaWeatherData> result =
+                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 " + group + " A3012");
+
+        assertThat(result.isSuccess()).isTrue();
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getTemperature().celsius()).isEqualTo(celsius);
+        assertThat(data.getTemperature().dewpointCelsius()).isEqualTo(dewpoint);
+        assertThat(data.getUnparsedMainBody()).isNull();
+
+        assertThat(result.getIssues()).singleElement().satisfies(issue -> {
+            assertThat(issue.kind()).isEqualTo(ParseIssueKind.WARNING);
+            assertThat(issue.section()).isEqualTo("METAR main body");
+            assertThat(issue.handler()).isEqualTo("tempDewpoint");
+            assertThat(issue.text()).isEqualTo(group);
+            assertThat(issue.component()).isEqualTo("Temperature.dewpointCelsius");
+            assertThat(issue.rejectedValue()).isEqualTo(String.valueOf(dewpoint));
+            assertThat(issue.reason()).contains("within sensor tolerance");
+        });
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+            "05/08,   5.0,  8.0",
+            "10/15,   10.0, 15.0",
+            "M05/M02, -5.0, -2.0"
+    })
+    @DisplayName("Should keep the temperature and drop only the dewpoint when it is beyond tolerance above the temperature")
+    void testTempDewpoint_DewpointAboveBeyondTolerance_DewpointRejected(String group, double celsius, double dewpoint) {
+        ParseResult<NoaaWeatherData> result =
+                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 " + group + " A3012");
+
+        assertThat(result.isSuccess()).isTrue();
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getTemperature().celsius()).as("temperature kept").isEqualTo(celsius);
+        assertThat(data.getTemperature().dewpointCelsius()).as("dewpoint dropped").isNull();
+        assertThat(data.getUnparsedMainBody()).as("group consumed").isNull();
+
+        assertThat(result.getIssues()).singleElement().satisfies(issue -> {
+            assertThat(issue.kind()).isEqualTo(ParseIssueKind.REJECTED);
+            assertThat(issue.handler()).isEqualTo("tempDewpoint");
+            assertThat(issue.text()).isEqualTo(group);
+            assertThat(issue.component()).isEqualTo("Temperature.dewpointCelsius");
+            assertThat(issue.rejectedValue()).isEqualTo(String.valueOf(dewpoint));
+            assertThat(issue.reason()).contains("dewpoint not stored");
+        });
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"05/05", "M01/M01", "M00/00", "22/12"})
+    @DisplayName("Should raise no issue when the dewpoint is at or below the temperature")
+    void testTempDewpoint_DewpointAtOrBelow_NoIssue(String group) {
+        ParseResult<NoaaWeatherData> result =
+                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 " + group + " A3012");
+
+        assertThat(result.isSuccess()).isTrue();
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getTemperature().celsius()).isNotNull();
+        assertThat(data.getTemperature().dewpointCelsius()).isNotNull();
+        assertThat(result.getIssues()).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {
+            "K36K 190555Z AUTO 22004KT 2SM BR CLR 05/06 A3018 RMK AO2 VIS 3/4V5",
+            "K46D 250555Z AUTO 16008KT 5SM BR OVC003 M02/M01 A3033 RMK AO2",
+            "K36K 260555Z AUTO 06004KT 10SM BKN029 BKN033 M04/M03 A3042"
+    })
+    @DisplayName("Should keep temperature and dewpoint from the real reports in #221")
+    void testTempDewpoint_RealReports_221(String metar) {
+        ParseResult<NoaaWeatherData> result = parser.parse(metar);
+
+        assertThat(result.isSuccess()).isTrue();
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getTemperature()).isNotNull();
+        assertThat(data.getTemperature().dewpointCelsius()).isNotNull();
+        assertThat(data.getUnparsedMainBody()).isNull();
+        assertThat(result.getIssues()).extracting(ParseIssue::kind)
+                .containsExactly(ParseIssueKind.WARNING);
+    }
+
+    @Test
+    @DisplayName("Should apply the same tolerance to the remarks T-group: within tolerance is a WARNING")
+    void testHourlyTemperature_DewpointAboveWithinTolerance_Warning() {
+        ParseResult<NoaaWeatherData> result =
+                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 05/04 A3012 RMK AO2 T00500058");
+
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getRemarks().preciseTemperature().celsius()).isEqualTo(5.0);
+        assertThat(data.getRemarks().preciseTemperature().dewpointCelsius()).isEqualTo(5.8);
+        assertThat(data.getRemarks().freeText()).isNull();
+
+        assertThat(result.getIssues()).singleElement().satisfies(issue -> {
+            assertThat(issue.kind()).isEqualTo(ParseIssueKind.WARNING);
+            assertThat(issue.section()).isEqualTo("METAR remarks");
+            assertThat(issue.handler()).isEqualTo("hourly temperature");
+            assertThat(issue.text()).isEqualTo("T00500058");
+        });
+    }
+
+    @Test
+    @DisplayName("Should keep the remarks T-group temperature and drop a dewpoint beyond tolerance")
+    void testHourlyTemperature_DewpointAboveBeyondTolerance_DewpointRejected() {
+        ParseResult<NoaaWeatherData> result =
+                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 05/04 A3012 RMK AO2 T00500080");
+
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getRemarks().preciseTemperature().celsius()).isEqualTo(5.0);
+        assertThat(data.getRemarks().preciseTemperature().dewpointCelsius()).isNull();
+        assertThat(data.getRemarks().freeText()).as("group consumed").isNull();
+
+        assertThat(result.getIssues()).singleElement().satisfies(issue -> {
+            assertThat(issue.kind()).isEqualTo(ParseIssueKind.REJECTED);
+            assertThat(issue.handler()).isEqualTo("hourly temperature");
+            assertThat(issue.component()).isEqualTo("Temperature.dewpointCelsius");
+        });
+    }
+
+    @Test
+    @DisplayName("Should count a tenths excess of exactly 2.0 as within tolerance despite floating point")
+    void testHourlyTemperature_TenthsAtToleranceBoundary_Warning() {
+        // T1003 0017 → -0.3 / +1.7: 2.0 in tenths, 1.9999... or 2.0000...1 in doubles
+        ParseResult<NoaaWeatherData> result =
+                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 M00/M01 A3012 RMK AO2 T10030017");
+
+        assertThat(result.getIssues()).singleElement()
+                .satisfies(issue -> assertThat(issue.kind()).isEqualTo(ParseIssueKind.WARNING));
+        assertThat(extractMetarData(result).getRemarks().preciseTemperature().dewpointCelsius()).isEqualTo(1.7);
+    }
+
+    @Test
+    @DisplayName("Should log an accepted questionable dewpoint at DEBUG on the Warning category, not as a rejection")
+    void testDewpointWarningLoggedOnWarningCategory() {
+        try (LogCapture warnings = LogCapture.of("weather.processing.parser.noaa.Warning", Level.DEBUG);
+             LogCapture rejected = LogCapture.of("weather.processing.parser.noaa.Rejected", Level.DEBUG)) {
+
+            parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 05/06 A3012");
+
+            assertThat(warnings.events()).singleElement()
+                    .extracting(event -> event.getMessage().getFormattedMessage())
+                    .asString()
+                    .startsWith("Warning tempDewpoint '05/06' [Temperature.dewpointCelsius]");
+            assertThat(rejected.events()).isEmpty();
+        }
+    }
+
+    @Test
+    @DisplayName("Should record a repeated dewpoint warning once per report")
+    void testTempDewpoint_RepeatedGroup_WarningRecordedOnce() {
+        ParseResult<NoaaWeatherData> result =
+                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 05/06 05/06 A3012");
+
+        assertThat(result.isSuccess()).isTrue();
+        assertThat(extractMetarData(result).getTemperature().dewpointCelsius()).isEqualTo(6.0);
+        assertThat(result.getIssues()).singleElement().satisfies(issue -> {
+            assertThat(issue.kind()).isEqualTo(ParseIssueKind.WARNING);
+            assertThat(issue.text()).isEqualTo("05/06");
+        });
+    }
+
     // ========== ALTIMETER/PRESSURE TESTS ==========
 
     @ParameterizedTest
@@ -11439,7 +11610,7 @@ class NoaaMetarParserTest {
         return Stream.of(
                 Arguments.of("wind: direction over 360",
                         "METAR KJFK 151751Z 40012KT 10SM FEW250 22/12 A3012 NOSIG", "40012KT"),
-                Arguments.of("visibility: zero denominator (#130)",
+                Arguments.of("visibility: zero denominator",
                         "METAR KJFK 151751Z 27012KT 1/0SM FEW250 22/12 A3012 NOSIG", "1/0SM"),
                 Arguments.of("RVR: variable low above high",
                         "METAR KJFK 151751Z 27012KT 1/2SM R04R/2000V1000FT FG OVC002 22/12 A3012 NOSIG",
@@ -11448,15 +11619,15 @@ class NoaaMetarParserTest {
                         "METAR UUEE 151750Z 27012MPS 9999 R37/290055 FEW020 M05/M10 Q1012 NOSIG", "R37/290055"),
                 Arguments.of("sky condition: vertical visibility without a height",
                         "METAR KJFK 151751Z 27012KT 1/4SM FG VV/// 22/12 A3012 NOSIG", "VV///"),
-                Arguments.of("temperature: dewpoint above temperature",
-                        "METAR KJFK 151751Z 27012KT 10SM FEW250 10/15 A3012 NOSIG", "10/15"),
+                Arguments.of("temperature: dewpoint without two digits",
+                        "METAR KJFK 151751Z 27012KT 10SM FEW250 04/0 A3012 NOSIG", "04/0"),
                 Arguments.of("altimeter: out of range",
                         "METAR KJFK 151751Z 27012KT 10SM FEW250 22/12 A0500 NOSIG", "A0500"));
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("rejectedMainBodyGroups")
-    @DisplayName("A rejected main-body group is kept for unparsedMainBody (#138)")
+    @DisplayName("A rejected main-body group is kept for unparsedMainBody")
     void testRejectedMainBodyGroup_KeptForUnparsedMainBody(
             String scenario, String metar, String rejectedGroup) {
 
@@ -11472,7 +11643,7 @@ class NoaaMetarParserTest {
                     .anySatisfy(message -> assertThat(message).contains(rejectedGroup));
             // ...parsing carries on past it (the canary still parses)...
             assertThat(data.isNoSignificantChange()).as(scenario).isTrue();
-            // ...and the group itself is kept in unparsedMainBody (#138)
+            // ...and the group itself is kept in unparsedMainBody
             assertThat(data.getUnparsedMainBody()).as(scenario).isEqualTo(rejectedGroup);
         }
     }
@@ -11645,7 +11816,7 @@ class NoaaMetarParserTest {
             }
         };
 
-        // Main body groups run through SectionParser (#153), which logs the failure
+        // Main body groups run through SectionParser, which logs the failure
         try (LogCapture logs = LogCapture.of(SectionParser.class)) {
             ParseResult<NoaaWeatherData> result =
                     failing.parse("METAR KJFK 121853Z 28016KT 10SM A3015");
@@ -11655,7 +11826,7 @@ class NoaaMetarParserTest {
             // The failing group is consumed and the groups after it are still parsed
             assertThat(data.getVisibility()).isNotNull();
             assertThat(data.getPressure()).isNotNull();
-            // A failed group is kept for unparsedMainBody rather than dropped (#138)
+            // A failed group is kept for unparsedMainBody rather than dropped
             assertThat(data.getUnparsedMainBody()).isEqualTo("28016KT");
             assertThat(result.getIssues()).singleElement().satisfies(issue -> {
                 assertThat(issue.kind()).isEqualTo(ParseIssueKind.FAILED);
@@ -11677,7 +11848,7 @@ class NoaaMetarParserTest {
             "SLP,                     'SLP with no value (pattern rejects)'",
             "SLP12,                   'SLP with two digits (pattern rejects)'",
             "T02331,                  'Hourly temperature with a trailing digit (pattern rejects)'",
-            "T00500100,               'Dewpoint higher than temperature (validation rejects)'",
+            "T00500999,               'Hourly dewpoint 99.9 C out of range (validation rejects)'",
             "T09990000,               'Temperature 99.9 C (validation rejects)'",
             "'PK WND 99932/1530',     'Peak wind direction 999 (validation rejects)'",
             "'PK WND 28032/2530',     'Peak wind hour 25 (pattern rejects; previously stored minute=25)'",
@@ -11827,7 +11998,7 @@ class NoaaMetarParserTest {
         parser.weatherData = new NoaaMetarData();
 
         try (LogCapture rejected = LogCapture.of(RejectedGroupLog.CATEGORY, Level.DEBUG)) {
-            // The rejection reaches PatternGroupHandler, which reports it to the engine (#138)
+            // The rejection reaches PatternGroupHandler, which reports it to the engine
             assertThatThrownBy(() -> parser.handleVisibility(matcher))
                     .isInstanceOf(NumberFormatException.class)
                     .hasMessageContaining("12X4");
@@ -11954,7 +12125,7 @@ class NoaaMetarParserTest {
     }
 
     @Test
-    @DisplayName("KGUS: bare M sky condition is skipped; temp and altimeter parse (#207)")
+    @DisplayName("KGUS: bare M sky condition is skipped; temp and altimeter parse")
     void bareMissingSkyConditionIsSkipped() {
         NoaaMetarData data = extractMetarData(parser.parse(
                 "METAR KGUS 161755Z AUTO 23004KT 10SM M 10/04 A3052"));

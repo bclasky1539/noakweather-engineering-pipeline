@@ -17,7 +17,7 @@
 package weather.model.enums;
 
 /**
- * Kind of problem found while parsing a report (#139, #166).
+ * Kind of problem found while parsing a report.
  * <p>
  * Shared by the parser's {@code ParseIssue} and the stored record of each issue on the
  * weather data, so both use one type.
@@ -30,6 +30,11 @@ public enum ParseIssueKind {
      */
     REJECTED,
     /**
+     * A group the parser accepted but flagged as questionable data. The value is
+     * stored; the quality decision is left to the Silver layer.
+     */
+    WARNING,
+    /**
      * A group a handler failed on with an unexpected exception (a parser bug).
      */
     FAILED,
@@ -40,9 +45,9 @@ public enum ParseIssueKind {
 
     /**
      * @return true for parser bugs ({@link #FAILED}, {@link #HANDLER_DISABLED}); false for
-     * bad data in the report ({@link #REJECTED})
+     * data in the report ({@link #REJECTED}, {@link #WARNING})
      */
     public boolean isParserBug() {
-        return this != REJECTED;
+        return this == FAILED || this == HANDLER_DISABLED;
     }
 }

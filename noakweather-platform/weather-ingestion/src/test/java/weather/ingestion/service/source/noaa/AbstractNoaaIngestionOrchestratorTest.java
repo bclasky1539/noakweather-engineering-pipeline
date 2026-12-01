@@ -512,6 +512,7 @@ class AbstractNoaaIngestionOrchestratorTest {
         assertEquals(0L, metrics.get("no_data_count"));
         assertEquals(0.0, metrics.get("fetch_success_rate"));
         assertEquals(0L, metrics.get("parse_rejected"));
+        assertEquals(0L, metrics.get("parse_warning"));
         assertEquals(0L, metrics.get("parse_failed"));
         assertEquals(0L, metrics.get("parse_handler_disabled"));
     }
@@ -539,7 +540,7 @@ class AbstractNoaaIngestionOrchestratorTest {
         assertEquals(1.0, metrics.get("fetch_success_rate"));
     }
 
-    // ===== Parse Issue Tests (#139) =====
+    // ===== Parse Issue Tests =====
 
     private static final ParseIssue REJECTED_TEMP = new ParseIssue(ParseIssueKind.REJECTED,
             "METAR main body", "tempDewpoint", "10/15", "Temperature.dewpointCelsius", "15.0", "bad");
@@ -547,6 +548,8 @@ class AbstractNoaaIngestionOrchestratorTest {
     @Test
     void testGetMetrics_CountsParseIssuesByKind() throws Exception {
         orchestrator.issuesToReturn = List.of(REJECTED_TEMP, REJECTED_TEMP,
+                ParseIssue.warning("METAR main body", "tempDewpoint", "05/06",
+                        "Temperature.dewpointCelsius", "6.0", "within sensor tolerance"),
                 ParseIssue.failed("METAR main body", "wind", "28016KT", new IllegalStateException("boom")),
                 ParseIssue.handlerDisabled("METAR remarks", "peakWind"));
         when(mockNoaaClient.fetchMetar("KJFK")).thenReturn(report(createMockWeatherData("KJFK")));
@@ -558,6 +561,7 @@ class AbstractNoaaIngestionOrchestratorTest {
         Map<String, Object> metrics = orchestrator.getMetrics();
 
         assertEquals(2L, metrics.get("parse_rejected"));
+        assertEquals(1L, metrics.get("parse_warning"));
         assertEquals(1L, metrics.get("parse_failed"));
         assertEquals(1L, metrics.get("parse_handler_disabled"));
     }

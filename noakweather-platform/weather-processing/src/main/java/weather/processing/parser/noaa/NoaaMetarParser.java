@@ -88,6 +88,8 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
     private static final String DEWPOINT_COMPONENT = "Temperature.dewpointCelsius";
     // METAR temperature and dewpoint are always two digits (00-99), optionally with an M prefix
     private static final int TEMPERATURE_DIGITS = 2;
+    private static final String TEMP_DEWPOINT_HANDLER = "tempDewpoint";
+    private static final String HOURLY_TEMPERATURE_HANDLER = "hourly temperature";
 
     // Splits a direction chain into segments: segments are separated by
     // whitespace, optionally with the word AND (e.g. "N AND SW" or "N NE S SW")
@@ -230,7 +232,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
     }
 
     /**
-     * Main body handlers in report order (#153 phase 2): the METAR header groups, the
+     * Main body handlers in report order for the METAR header groups, the
      * condition groups shared with TAF, then temperature/dewpoint, altimeter and NOSIG.
      * <p>
      * Order matters: the first matching handler wins. The month/day/year and
@@ -249,14 +251,14 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
                         NoaaMetarParser::handleReportModifier)));
         handlers.addAll(conditionHandlers());
         handlers.addAll(List.of(
-                PatternGroupHandler.single("tempDewpoint", TEMP_DEWPOINT_PATTERN, NoaaMetarParser::handleTempDewpoint),
+                PatternGroupHandler.single(TEMP_DEWPOINT_HANDLER, TEMP_DEWPOINT_PATTERN, NoaaMetarParser::handleTempDewpoint),
                 PatternGroupHandler.single("altimeter", ALTIMETER_PATTERN, NoaaMetarParser::handleAltimeter),
                 PatternGroupHandler.single("noSigChange", NO_SIG_CHANGE_PATTERN, NoaaMetarParser::handleNoSigChange)));
         return handlers;
     }
 
     /**
-     * Parse the remarks section (after RMK) on the group parsing engine (#153 phase 3).
+     * Parse the remarks section (after RMK) on the group parsing engine.
      *
      * @param remarks the remarks section
      * @return the remark text no handler could parse (the freeText), for logging
@@ -600,6 +602,42 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
     }
 
     /**
+     * Apply the dewpoint tolerance to a parsed temperature/dewpoint pair.
+     * <p>
+     * Dewpoint at or below the temperature: unchanged, no issue.
+     * Dewpoint above by no more than the tolerance: kept, with a WARNING issue.
+     * Dewpoint above by more: the dewpoint is dropped and the temperature kept, with
+     * a REJECTED issue for the dewpoint only.
+     *
+     * @param temperature the parsed values
+     * @param section     the report section
+     * @param handler     the handler name
+     * @param text        the group as reported
+     * @return the temperature to store
+     */
+    private Temperature applyDewpointTolerance(Temperature temperature, String section,
+                                               String handler, String text) {
+        if (!temperature.hasDewpointAboveTemperature()) {
+            return temperature;
+        }
+
+        String dewpoint = String.valueOf(temperature.dewpointCelsius());
+        String limit = " (" + temperature.celsius() + "°C) by more than "
+                + Temperature.DEWPOINT_EXCESS_TOLERANCE_CELSIUS + "°C";
+
+        if (temperature.hasDewpointExcessWithinTolerance()) {
+            recordWarning(section, handler, text, DEWPOINT_COMPONENT, dewpoint,
+                    "Dewpoint above temperature (" + temperature.celsius()
+                            + "°C) within sensor tolerance");
+            return temperature;
+        }
+
+        recordRejected(section, handler, text, new InvalidObservationException(DEWPOINT_COMPONENT, dewpoint,
+                "Dewpoint above temperature" + limit + "; dewpoint not stored"));
+        return Temperature.ofCurrent(temperature.celsius(), null);
+    }
+
+    /**
      * Handle temperature and dewpoint.
      * <p>
      * Format: TT/DD or M[TT]/M[DD]
@@ -610,7 +648,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * <p>
      * Each value must have exactly two digits. A group such as "04/0" is incomplete
      * (typically a report cut off at the source), so the whole group is rejected and
-     * kept in unparsedMainBody instead of storing a false value (#180).
+     * kept in unparsedMainBody instead of storing a false value.
      */
     private void handleTempDewpoint(Matcher matcher) {
         if (weatherData == null) {
@@ -630,12 +668,14 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
         // Only create Temperature object if we have at least temperature
         if (temperatureCelsius != null) {
-            Temperature temperature = Temperature.ofCurrent(temperatureCelsius, dewpointCelsius);
+            Temperature temperature = applyDewpointTolerance(
+                    Temperature.ofCurrent(temperatureCelsius, dewpointCelsius),
+                    MAIN_BODY_SECTION, TEMP_DEWPOINT_HANDLER, matcher.group(0).trim());
             conditionsBuilder.temperature(temperature);
 
             LOGGER.debug("Temperature: {}°C, Dewpoint: {}°C",
-                    temperatureCelsius,
-                    dewpointCelsius != null ? dewpointCelsius : "N/A");
+                    temperature.celsius(),
+                    temperature.dewpointCelsius() != null ? temperature.dewpointCelsius() : "N/A");
         } else {
             LOGGER.debug("Temperature: Missing/Unknown");
         }
@@ -654,7 +694,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @param digits    the temperature digits (e.g., "05", "22")
      * @param component the field being parsed, for a rejection
      * @return temperature in Celsius, or null if missing/unknown
-     * @throws InvalidObservationException if the value does not have exactly two digits (#180)
+     * @throws InvalidObservationException if the value does not have exactly two digits
      */
     private Double parseTemperatureValue(String sign, String digits, String component) {
         // Handle missing/unknown values
@@ -734,7 +774,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * <p>
      * Each step returns the remaining text and logs its own rejections, so it is
      * wrapped with {@link GroupHandler#textStep}; converting steps to report
-     * rejections to the engine is follow-up work (#139).
+     * rejections to the engine is follow-up work.
      *
      * @return the remark handlers, in run order
      */
@@ -742,7 +782,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         return List.of(
                 GroupHandler.textStep("automated station type", this::handleAutomatedStationType),
                 GroupHandler.textStep("sea level pressure", this::handleSeaLevelPressureSequential),
-                GroupHandler.textStep("hourly temperature", this::handleHourlyTemperatureSequential),
+                GroupHandler.textStep(HOURLY_TEMPERATURE_HANDLER, this::handleHourlyTemperatureSequential),
                 GroupHandler.textStep("peak wind", this::handlePeakWindSequential),
                 GroupHandler.textStep("wind shift", this::handleWindShiftSequential),
                 GroupHandler.textStep("wind-at-location", this::handleWindAtLocationSequential),
@@ -893,6 +933,12 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * - T'T'T' = temperature in tenths of degrees (e.g., 233 = 23.3°C)
      * - snT'dT'dT'd = optional dewpoint with sign and tenths
      * <p>
+     * A dewpoint above the temperature follows the same tolerance as the main body.
+     * Within tolerance the dewpoint is kept with a WARNING; beyond it the
+     * temperature is kept, the dewpoint dropped and a REJECTED issue recorded for the
+     * dewpoint. The group is consumed in both cases rather than left for freeText:
+     * the issue carries the group's text and rawText keeps the whole report.
+     * <p>
      * Examples:
      * - T02330139 → temp=+23.3°C, dewpoint=+13.9°C
      * - T10281015 → temp=-2.8°C, dewpoint=-1.5°C
@@ -929,7 +975,9 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
                     dewptCelsius = -dewptCelsius;
                 }
 
-                Temperature preciseTemp = Temperature.of(tempCelsius, dewptCelsius);
+                Temperature preciseTemp = applyDewpointTolerance(
+                        Temperature.of(tempCelsius, dewptCelsius),
+                        REMARKS_SECTION, HOURLY_TEMPERATURE_HANDLER, matchedText);
                 remarks.preciseTemperature(preciseTemp);
 
                 LOGGER.debug("Precise temperature: {}°C, dewpoint: {}°C", tempCelsius, dewptCelsius);
@@ -944,7 +992,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
             return remarksText.substring(matcher.end()).trim();
 
         } catch (InvalidObservationException | NumberFormatException e) {
-            logRejectedRemark("hourly temperature", matchedText, e);
+            logRejectedRemark(HOURLY_TEMPERATURE_HANDLER, matchedText, e);
             return remarksText;
         }
     }
@@ -1171,7 +1219,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         String remaining = remarksText.trim();
 
         // "VCSH-NE": match with the hyphen read as a space, so the code and direction
-        // parse as usual; the text is the same length, so offsets line up (#129)
+        // parse as usual; the text is the same length, so offsets line up
         String parseText = joinHyphenatedDirection(remaining);
 
         // PRESENT_WEATHER_PATTERN requires trailing whitespace, which is absent when
@@ -1228,7 +1276,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         int matchEnd = Math.min(weatherMatcher.end(), remaining.length());
         String afterWeather = remaining.substring(matchEnd).trim();
 
-        // Optional location qualifier: "SH DSNT N", "SHRA OHD" (#129)
+        // Optional location qualifier: "SH DSNT N", "SHRA OHD"
         String location = null;
         Matcher locationMatcher = REMARK_WEATHER_LOCATION_PATTERN.matcher(afterWeather);
         if (locationMatcher.find()) {
@@ -1252,7 +1300,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
         // A remark weather code must say where: a location qualifier, a direction, ALQDS,
         // or the VC (vicinity) prefix, which is itself a location. Without one (e.g. the GR
-        // of a rejected "GR 0") it is a fragment of another group: leave it for freeText (#129).
+        // of a rejected "GR 0") it is a fragment of another group: leave it for freeText.
         String intensity = weatherMatcher.group("int");
         boolean vicinity = intensity != null && intensity.contains("VC");
         if (location == null && directionSegments == null && !allQuadrants && !vicinity) {
@@ -1353,7 +1401,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * visibility and visibility at a second location do not match and are left
      * for freeText. If a match is rejected (a distance fails to parse, or the
      * values fail validation), the text is returned unchanged so the remark
-     * surfaces in freeText rather than being dropped (#92 rule, #115).
+     * surfaces in freeText rather than being dropped.
      *
      * @param remarksText the remaining remarks text to process
      * @param remarks     the remarks builder to populate
@@ -1424,7 +1472,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * <p>
      * Invalid text (blank, not numeric, or a zero denominator such as "1/0") is
      * rejected. The caller records the rejection once and leaves the remark for
-     * freeText (#115, #132).
+     * freeText.
      *
      * @param distStr the distance text
      * @return the value
@@ -1897,7 +1945,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
     /**
      * Parse a weather event, treating a validation failure the same as "no
      * valid event": both return null so the caller stops without consuming
-     * the segment (#92 rule, #115).
+     * the segment.
      *
      * @param matcher             the matcher positioned at a weather event
      * @param fallbackWeatherCode the last explicit weather code seen in this
@@ -2151,7 +2199,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         while (matcher != null) {
             ThunderstormLocation location = tryParseThunderstormLocation(matcher, lastCloudType);
             if (location == null) {
-                break; // rejected: leave for freeText rather than silently dropping (#115)
+                break; // rejected: leave for freeText rather than silently dropping
             }
 
             remarks.addThunderstormLocation(location);
@@ -2171,7 +2219,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @param matcher       the matcher positioned at a clause
      * @param lastCloudType the cloud type to carry into a continuation, or null
      * @return the parsed location, or null if it was rejected and should be
-     * left in the remarks text for freeText (#92 rule, #115)
+     * left in the remarks text for freeText
      */
     private ThunderstormLocation tryParseThunderstormLocation(Matcher matcher, String lastCloudType) {
         String matchedText = matcher.group();
@@ -2310,7 +2358,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         while (matcher.find() && matcher.start() == 0) {
             ExceptDirection exceptDirection = tryParseExceptDirection(matcher);
             if (exceptDirection == null) {
-                break; // rejected: leave for freeText rather than silently dropping (#115)
+                break; // rejected: leave for freeText rather than silently dropping
             }
 
             remarks.addExceptDirection(exceptDirection);
@@ -2327,7 +2375,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      *
      * @param matcher the matcher positioned at an except-direction remark
      * @return the parsed ExceptDirection, or null if it was rejected and should
-     * be left in the remarks text for freeText (#92 rule, #115)
+     * be left in the remarks text for freeText
      */
     private ExceptDirection tryParseExceptDirection(Matcher matcher) {
         String matchedText = matcher.group();
@@ -2471,9 +2519,9 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      *   <li>52032 → Rising then steady, +3.2 hPa</li>
      *   <li>57045 → Falling steadily, -4.5 hPa</li>
      *   <li>54000 → Steady, 0.0 hPa change</li>
-     *   <li>54/// → Steady, change not reported (#198)</li>
-     *   <li>5/123 → Tendency not reported, change of 12.3 hPa (#198)</li>
-     *   <li>5//// → Group reported with every element missing (#198)</li>
+     *   <li>54/// → Steady, change not reported</li>
+     *   <li>5/123 → Tendency not reported, change of 12.3 hPa</li>
+     *   <li>5//// → Group reported with every element missing</li>
      * </ul>
      *
      * <p>Note: This remark appears at most once per METAR.
@@ -2515,7 +2563,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * Helper method to parse PressureTendency from a Matcher.
      * <p>
      * Either element may be reported as solidi when missing ("/" for the tendency
-     * code, "///" for the change); that element is stored as null (#198).
+     * code, "///" for the change); that element is stored as null.
      *
      * @param matcher the matcher with a successful match
      * @return a new PressureTendency instance
@@ -2650,7 +2698,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @param remarks the remarks builder (must not be null)
      * @return true if the group was recognized (stored, or reported as not
      * available with "////"); false if it was rejected and should be
-     * left in the remarks text for freeText (#115)
+     * left in the remarks text for freeText
      */
     private boolean processSecondaryAltimeterMatch(Matcher matcher, NoaaMetarRemarks.Builder remarks) {
         String matchedText = matcher.group();
@@ -2683,7 +2731,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
     /**
      * A three-digit QNH in the remarks is the Russian-region millimeters-of-mercury
      * form (QNH768). A four-digit QNH stays hectopascals. Applies to the remarks
-     * only: the shared main-body altimeter parsing is unchanged (#193).
+     * only: the shared main-body altimeter parsing is unchanged.
      *
      * @param unit        the unit prefix group, or null
      * @param pressureStr the pressure digit group
@@ -2696,7 +2744,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
     /**
      * Handle QFE (pressure at aerodrome elevation) in the remarks section,
      * reported by Russian-region stations in millimeters of mercury, optionally
-     * followed by the hPa value (#193).
+     * followed by the hPa value.
      * <p>
      * Examples: RMK QFE759; RMK QFE752/1003
      *
@@ -3228,7 +3276,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      *
      * @param matcher the regex matcher positioned at a match
      * @param remarks the remarks builder to populate
-     * @return true if stored; false if rejected and left for freeText (#115)
+     * @return true if stored; false if rejected and left for freeText
      */
     private boolean processAutomatedMaintenance(Matcher matcher, NoaaMetarRemarks.Builder remarks) {
         String matchedText = matcher.group();

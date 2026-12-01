@@ -99,4 +99,21 @@ class ParseIssueTest {
                 "METAR remarks", "hail size", "GR 1/0", "Visibility.distanceValue", "1/0",
                 "Fraction denominator cannot be zero"));
     }
+
+    @Test
+    void testWarning() {
+        ParseIssue issue = ParseIssue.warning("METAR main body", "tempDewpoint", "05/06",
+                "Temperature.dewpointCelsius", "6.0",
+                "Dewpoint above temperature (5.0°C) within sensor tolerance");
+
+        assertThat(issue.kind()).isEqualTo(ParseIssueKind.WARNING);
+        assertThat(issue.section()).isEqualTo("METAR main body");
+        assertThat(issue.handler()).isEqualTo("tempDewpoint");
+        assertThat(issue.text()).isEqualTo("05/06");
+        assertThat(issue.component()).isEqualTo("Temperature.dewpointCelsius");
+        assertThat(issue.rejectedValue()).isEqualTo("6.0");
+        assertThat(issue.reason()).contains("within sensor tolerance");
+        assertThat(issue.isParserBug()).isFalse();
+        assertThat(issue.toRecord().kind()).isEqualTo(ParseIssueKind.WARNING);
+    }
 }

@@ -78,3 +78,7 @@ METAR UHPP 150300Z 28006MPS 9999 FEW050 02/M15 Q1007 R34L/CLRD62 NOSIG RMK MT OB
 
 # --- significant cloud type with a direction (ACSL NE) not recognized (#225) ---
 METAR KTRK 211751Z 00000KT 10SM SCT120 M08/M09 A3009 RMK ACSL NE
+
+# --- Temperature/dewpoint group rejected when dewpoint exceeds temperature; temperature lost (#221) ---
+METAR K36K 190555Z AUTO 22004KT 2SM BR CLR 05/06 A3018 RMK AO2 VIS 3/4V5
+METAR K46D 250555Z AUTO 16008KT 5SM BR OVC003 M02/M01 A3033 RMK AO2

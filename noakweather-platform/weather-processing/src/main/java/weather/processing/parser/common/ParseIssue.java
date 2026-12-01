@@ -21,13 +21,13 @@ import weather.model.components.ParseIssueRecord;
 import weather.model.enums.ParseIssueKind;
 
 /**
- * One problem found while parsing a report (#139).
+ * One problem found while parsing a report.
  * <p>
  * Issues travel with the {@link ParseResult}, like an inspection report attached to an
  * item leaving the line, so the pipeline can count and alert on them instead of relying
  * on logs alone.
  * <p>
- * {@link ParseIssueKind#REJECTED} is bad data in the report: expected, and a metric.
+ * {@link ParseIssueKind#REJECTED} and {@link ParseIssueKind#WARNING} are data in the report: expected, and a metric.
  * {@link ParseIssueKind#FAILED} and {@link ParseIssueKind#HANDLER_DISABLED} are parser bugs: unexpected, and
  * worth an alert.
  *
@@ -71,6 +71,23 @@ public record ParseIssue(ParseIssueKind kind,
                     ioe.getComponent(), ioe.getRejectedValue(), ioe.getReason());
         }
         return new ParseIssue(ParseIssueKind.REJECTED, section, handler, text, null, null, messageOf(rejection));
+    }
+
+    /**
+     * A group accepted with a questionable value where the value is stored, and the
+     * issue tells the Silver layer to look at it.
+     *
+     * @param section   the report section
+     * @param handler   the handler that accepted the group
+     * @param text      the group as reported
+     * @param component the questionable field as {@code ClassName.field}
+     * @param value     the questionable value as text
+     * @param reason    why the value is questionable
+     * @return the issue
+     */
+    public static ParseIssue warning(String section, String handler, String text,
+                                     String component, String value, String reason) {
+        return new ParseIssue(ParseIssueKind.WARNING, section, handler, text, component, value, reason);
     }
 
     /**

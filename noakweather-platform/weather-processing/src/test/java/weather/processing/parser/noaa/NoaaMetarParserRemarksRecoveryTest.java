@@ -609,6 +609,33 @@ class NoaaMetarParserRemarksRecoveryTest {
                             assertThat(data.getRemarks().maintenanceRequired()).isTrue();
                         }),
 
+                // Synthetic (#221): T-group with the dewpoint above the temperature,
+                // Synthetic (#221): T-group with the dewpoint above the temperature,
+                // within and beyond the 2 °C tolerance; no live remarks example yet
+                arguments("KJFK2026-DewpointKeptNothingLeftInFreeText",
+                        "2026/11/30 17:51 KJFK 301751Z 27012KT 10SM BR FEW250 05/04 A3012 RMK AO2 SLP127 T00500058 10061 20044 58022",
+                        (Consumer<NoaaMetarData>) data -> {
+                            assertThat(data.getRemarks().preciseTemperature().celsius()).isEqualTo(5.0);
+                            assertThat(data.getRemarks().preciseTemperature().dewpointCelsius())
+                                    .as("T00500058: dewpoint 0.8 above temperature, within tolerance, kept (#221)")
+                                    .isEqualTo(5.8);
+                            assertThat(data.getRemarks().freeText()).isNull();
+                            assertThat(data.getRemarks().sixHourMaxTemperature()).isNotNull();
+                            assertThat(data.getRemarks().sixHourMinTemperature()).isNotNull();
+                        }),
+
+                arguments("KJFK2026-TemperatureKeptDewpointDroppedGroupConsumed",
+                        "2026/11/30 17:51 KJFK 301751Z 27012KT 10SM BR FEW250 05/04 A3012 RMK AO2 SLP127 T00500080 10061 20044 58022",
+                        (Consumer<NoaaMetarData>) data -> {
+                            assertThat(data.getRemarks().preciseTemperature().celsius()).isEqualTo(5.0);
+                            assertThat(data.getRemarks().preciseTemperature().dewpointCelsius())
+                                    .as("T00500080: dewpoint 3.0 above temperature, beyond tolerance, dropped (#221)")
+                                    .isNull();
+                            assertThat(data.getRemarks().freeText()).as("T-group consumed, not left for freeText").isNull();
+                            assertThat(data.getRemarks().sixHourMaxTemperature()).isNotNull();
+                            assertThat(data.getRemarks().sixHourMinTemperature()).isNotNull();
+                        }),
+
                 arguments("PTYA-PredominantCloudTypeDoesNotBlockNeighboringRemarks",
                         "2026/09/26 02:55 PTYA 260255Z 26008KT 12SM SCT016CB BKN130 OVC300 27/26 A2989 " +
                                 "RMK SHRAB09E30 CB S-W-N-NE MOV E SLP122 60016 8/378 T02720260 58015",
@@ -1001,6 +1028,8 @@ class NoaaMetarParserRemarksRecoveryTest {
                 "METAR UHPP 150300Z 28006MPS 9999 FEW050 02/M15 Q1007 NOSIG RMK QFE751/1002",
                 // #225: Significant cloud type ACSL with a direction is not recognized
                 "METAR KTRK 211751Z 00000KT 10SM SCT120 M08/M09 A3009 RMK ACSL NE",
+                // #221: Temperature/dewpoint group rejected when dewpoint exceeds temperature; temperature lost
+                "2026/11/19 05:55 K36K 190555Z AUTO 22004KT 2SM BR CLR 05/06 A3018 RMK AO2 VIS 3/4V5",
         };
 
         for (String raw : raws) {
