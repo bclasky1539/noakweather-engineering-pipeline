@@ -132,10 +132,45 @@ class TemperatureTest {
         }
 
         @Test
-        void testInvalidDewpoint_HigherThanTemperature() {
-            assertThatThrownBy(() -> Temperature.ofCurrent(20.0, 25.0))
-                    .isInstanceOf(InvalidObservationException.class)
-                    .hasMessageContaining("Dewpoint cannot be higher than temperature (20.0°C): 25.0");
+        @DisplayName("Dewpoint above temperature is accepted; the parser applies the tolerance")
+        void testDewpoint_HigherThanTemperatureAccepted() {
+            Temperature temp = Temperature.ofCurrent(20.0, 25.0);
+
+            assertThat(temp.celsius()).isEqualTo(20.0);
+            assertThat(temp.dewpointCelsius()).isEqualTo(25.0);
+            assertThat(temp.hasDewpointAboveTemperature()).isTrue();
+            assertThat(temp.hasDewpointExcessWithinTolerance()).isFalse();
+        }
+
+        @ParameterizedTest(name = "{0}/{1}: above={2}, withinTolerance={3}")
+        @CsvSource({
+                "5.0,  5.0,  false, false",   // saturated, equal
+                "5.0,  4.0,  false, false",   // normal
+                "5.0,  6.0,  true,  true",    // K36K 05/06
+                "5.0,  7.0,  true,  true",    // exactly at the tolerance
+                "5.0,  7.1,  true,  false",   // just beyond (tenths, remarks T-group)
+                "5.0,  8.0,  true,  false",
+                "-2.0, -1.0, true,  true",    // K46D M02/M01
+                "-4.0, -3.0, true,  true",    // K36K M04/M03
+                "-1.0, 0.0,  true,  true",    // across zero, M01/00
+                "-0.3, 1.7,  true,  true",    // 2.0 in tenths; must not be pushed over by floating point
+                "-0.0, 0.0,  false, false"    // M00/00: 0.0 > -0.0 is false
+        })
+        @DisplayName("Dewpoint above temperature and tolerance band")
+        void testDewpointExcessBands(double celsius, double dewpoint, boolean above, boolean withinTolerance) {
+            Temperature temp = Temperature.ofCurrent(celsius, dewpoint);
+
+            assertThat(temp.hasDewpointAboveTemperature()).isEqualTo(above);
+            assertThat(temp.hasDewpointExcessWithinTolerance()).isEqualTo(withinTolerance);
+        }
+
+        @Test
+        @DisplayName("No dewpoint means no excess")
+        void testDewpointExcessWithoutDewpoint() {
+            Temperature temp = Temperature.of(5.0);
+
+            assertThat(temp.hasDewpointAboveTemperature()).isFalse();
+            assertThat(temp.hasDewpointExcessWithinTolerance()).isFalse();
         }
 
         @Test
@@ -146,17 +181,20 @@ class TemperatureTest {
             assertThat(temp.isFogLikely()).isTrue();
         }
 
-        @ParameterizedTest
+        @ParameterizedTest(name = "{0}/{1}: withinTolerance={2}")
         @CsvSource({
-                "20.0, 25.0",
-                "0.0, 1.0",
-                "-10.0, -5.0",
-                "15.0, 20.0"
+                "20.0,  25.0, false",
+                "0.0,   1.0,  true",
+                "-10.0, -5.0, false",
+                "15.0,  20.0, false"
         })
-        void testInvalidDewpoint_HigherThanTemp_Various(double temp, double dewpoint) {
-            assertThatThrownBy(() -> Temperature.ofCurrent(temp, dewpoint))
-                    .isInstanceOf(InvalidObservationException.class)
-                    .hasMessageContaining("cannot be higher than temperature");
+        @DisplayName("Dewpoint above temperature is accepted; the parser applies the tolerance (#221)")
+        void testDewpointHigherThanTemp_Various_Accepted(double temp, double dewpoint, boolean withinTolerance) {
+            Temperature temperature = Temperature.ofCurrent(temp, dewpoint);
+
+            assertThat(temperature.dewpointCelsius()).isEqualTo(dewpoint);
+            assertThat(temperature.hasDewpointAboveTemperature()).isTrue();
+            assertThat(temperature.hasDewpointExcessWithinTolerance()).isEqualTo(withinTolerance);
         }
     }
 

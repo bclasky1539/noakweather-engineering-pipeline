@@ -86,6 +86,13 @@ public record Temperature(
     public static final double FOG_THRESHOLD_CELSIUS = 2.0;
 
     /**
+     * Largest dewpoint excess over the temperature accepted as sensor tolerance.
+     * Dewpoint and temperature come from separate sensors and are rounded to whole
+     * degrees, so near saturation a dewpoint slightly above the temperature is reported.
+     */
+    public static final double DEWPOINT_EXCESS_TOLERANCE_CELSIUS = 2.0;
+
+    /**
      * Freezing point in Celsius
      */
     public static final double FREEZING_POINT_CELSIUS = 0.0;
@@ -129,7 +136,6 @@ public record Temperature(
         // Validate current observation temperatures
         validateTemperature(celsius, "Temperature", "celsius");
         validateDewpoint(dewpointCelsius);
-        validateDewpointNotHigherThanTemp(celsius, dewpointCelsius);
 
         // Validate forecast temperatures
         validateTemperature(maxCelsius, "Max temperature", "maxCelsius");
@@ -165,17 +171,6 @@ public record Temperature(
             throw new InvalidObservationException("Temperature.dewpointCelsius", String.valueOf(dewpoint),
                     "Dewpoint out of reasonable range (" + MIN_DEWPOINT_CELSIUS +
                             " to " + MAX_DEWPOINT_CELSIUS + "°C)");
-        }
-    }
-
-    /**
-     * Validate that dewpoint is not higher than temperature.
-     * This is a physical impossibility under normal atmospheric conditions.
-     */
-    private static void validateDewpointNotHigherThanTemp(Double temp, Double dewpoint) {
-        if (temp != null && dewpoint != null && dewpoint > temp) {
-            throw new InvalidObservationException("Temperature.dewpointCelsius", String.valueOf(dewpoint),
-                    "Dewpoint cannot be higher than temperature (" + temp + "°C)");
         }
     }
 
@@ -223,6 +218,29 @@ public record Temperature(
      */
     public boolean isForecast() {
         return maxCelsius != null || minCelsius != null;
+    }
+
+    /**
+     * Check whether the reported dewpoint is above the temperature. Physically the
+     * dewpoint cannot exceed the temperature; a report that says so carries sensor error.
+     *
+     * @return true if both values are present and the dewpoint is higher
+     */
+    public boolean hasDewpointAboveTemperature() {
+        return celsius != null && dewpointCelsius != null && dewpointCelsius > celsius;
+    }
+
+    /**
+     * Check whether a dewpoint above the temperature is within sensor tolerance
+     * ({@link #DEWPOINT_EXCESS_TOLERANCE_CELSIUS}). Compared in tenths, so a tenths value
+     * such as -0.3/1.7 is not pushed over the limit by floating-point error.
+     *
+     * @return true if the dewpoint is above the temperature by no more than the tolerance
+     */
+    public boolean hasDewpointExcessWithinTolerance() {
+        return hasDewpointAboveTemperature()
+                && Math.round((dewpointCelsius - celsius) * 10.0)
+                <= Math.round(DEWPOINT_EXCESS_TOLERANCE_CELSIUS * 10.0);
     }
 
     // ==================== Conversion Methods ====================

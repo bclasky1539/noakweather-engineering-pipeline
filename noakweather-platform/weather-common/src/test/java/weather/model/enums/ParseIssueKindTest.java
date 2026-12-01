@@ -22,12 +22,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Tests for {@link ParseIssueKind} (#166).
+ * Tests for {@link ParseIssueKind}.
  */
 class ParseIssueKindTest {
 
     @ParameterizedTest
-    @CsvSource({"REJECTED, false", "FAILED, true", "HANDLER_DISABLED, true"})
+    @CsvSource({"REJECTED, false", "WARNING, false", "FAILED, true", "HANDLER_DISABLED, true"})
     void testIsParserBug(ParseIssueKind kind, boolean expected) {
         assertEquals(expected, kind.isParserBug());
     }

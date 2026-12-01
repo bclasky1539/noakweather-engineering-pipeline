@@ -143,7 +143,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
 
     /**
      * The condition groups METAR and TAF share, in report order: wind, visibility,
-     * runway state, RVR, present weather, recent weather and sky condition (#153).
+     * runway state, RVR, present weather, recent weather and sky condition.
      * <p>
      * Each parser places this block in its own handler list for the group parsing
      * engine ({@link SectionParser}): the METAR main body between the report header
@@ -928,7 +928,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
      * Used by handlers that catch their own rejections (the remark handlers, #115).
      * <p>
      * Remarks run in passes and a rejected remark stays in place, so a later pass meets
-     * the same group again; it is logged and recorded once per report (#132).
+     * the same group again; it is logged and recorded once per report.
      *
      * @param section   the report section, e.g. "METAR remarks"
      * @param groupType human-readable group name, e.g. "peak wind"
@@ -945,6 +945,28 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
     }
 
     /**
+     * Record a group that was accepted with a questionable value. The value is
+     * stored; the issue lets the Silver layer make the quality decision. Recorded once
+     * per report, as for rejections.
+     *
+     * @param section   the report section, e.g. "METAR main body"
+     * @param groupType human-readable group name, e.g. "tempDewpoint"
+     * @param text      the group as reported
+     * @param component the questionable field as {@code ClassName.field}
+     * @param value     the questionable value as text
+     * @param reason    why the value is questionable
+     */
+    protected void recordWarning(String section, String groupType, String text,
+                                 String component, String value, String reason) {
+        ParseIssue issue = ParseIssue.warning(section, groupType, text, component, value, reason);
+        if (parseIssues.contains(issue)) {
+            return;
+        }
+        logWarning(groupType, text, component, reason);
+        parseIssues.add(issue);
+    }
+
+    /**
      * Record the rejections, failures and disabled handlers of one section run. The
      * engine has already logged them.
      *
@@ -957,7 +979,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
 
     /**
      * Attach the report's issues to the result and, for a successful result, to the parsed
-     * data, so the stored record carries them too (#166).
+     * data, so the stored record carries them too.
      *
      * @param result the parse result for the current report
      * @return the result carrying the report's issues
@@ -974,7 +996,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
      * Log a report group that was rejected as invalid data. Used by remark handlers
      * (the group is left for freeText). The group is dropped (main body) or left for
      * freeText (remarks); parsing continues. Expected bad data is logged at DEBUG on
-     * the shared "Rejected" category, never WARN (#136).
+     * the shared "Rejected" category, never WARN.
      *
      * @param groupType human-readable group name, e.g. "sky condition"
      * @param text      the rejected text from the report
@@ -983,6 +1005,20 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
      */
     protected static void logRejected(String groupType, String text, IllegalArgumentException e) {
         RejectedGroupLog.log(groupType, text, e);
+    }
+
+    /**
+     * Log a report group accepted with a questionable value. The value is stored;
+     * parsing continues. Logged at DEBUG on the shared "Warning" category,
+     * alongside the "Rejected" category for rejections.
+     *
+     * @param groupType human-readable group name, e.g. "tempDewpoint"
+     * @param text      the group as reported
+     * @param component the questionable field as {@code ClassName.field}
+     * @param reason    why the value is questionable
+     */
+    protected static void logWarning(String groupType, String text, String component, String reason) {
+        WarningGroupLog.log(groupType, text, component, reason);
     }
 
     /**

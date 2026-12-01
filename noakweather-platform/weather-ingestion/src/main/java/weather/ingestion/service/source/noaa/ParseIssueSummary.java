@@ -28,11 +28,14 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Running count of parse issues across one batch of reports (#139).
+ * Running count of parse issues across one batch of reports.
  * <p>
  * Rejected groups are bad data in the reports: expected, so they are counted and the
  * handlers that reject most are listed. Failed groups and disabled handlers are parser
  * bugs, so a batch with any of them is logged at WARN.
+ * <p>
+ * Warnings are questionable values that were accepted and stored; they are counted,
+ * and do not raise the level.
  * <p>
  * The log line is one stable {@code key=value} line, so a CloudWatch Logs metric filter
  * can turn it into metrics and alarms later without a code change.
@@ -117,16 +120,18 @@ final class ParseIssueSummary {
 
     /**
      * One stable line for the batch, e.g.
-     * {@code ParseIssueSummary type=METAR reports=40 reportsWithIssues=3 rejected=4 failed=0
+     * {@code ParseIssueSummary type=METAR reports=40 reportsWithIssues=3 rejected=4 warning=2 failed=0
      * handlerDisabled=0 topRejected=[tempDewpoint=2, peak wind=1, skyCondition=1]}.
      *
      * @return the log line
      */
     synchronized String toLogLine() {
-        return "ParseIssueSummary type=%s reports=%d reportsWithIssues=%d rejected=%d failed=%d handlerDisabled=%d topRejected=%s"
+        return ("ParseIssueSummary type=%s reports=%d reportsWithIssues=%d rejected=%d warning=%d"
+                + " failed=%d handlerDisabled=%d topRejected=%s")
                 .formatted(reportType, reports, reportsWithIssues,
-                        count(ParseIssueKind.REJECTED), count(ParseIssueKind.FAILED),
-                        count(ParseIssueKind.HANDLER_DISABLED), topRejected());
+                        count(ParseIssueKind.REJECTED), count(ParseIssueKind.WARNING),
+                        count(ParseIssueKind.FAILED), count(ParseIssueKind.HANDLER_DISABLED),
+                        topRejected());
     }
 
     /**

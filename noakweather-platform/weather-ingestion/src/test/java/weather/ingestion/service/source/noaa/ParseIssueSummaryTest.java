@@ -27,7 +27,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests for {@link ParseIssueSummary} (#139).
+ * Tests for {@link ParseIssueSummary}.
  */
 class ParseIssueSummaryTest {
 
@@ -43,7 +43,7 @@ class ParseIssueSummaryTest {
 
         assertEquals(Level.INFO, summary.level());
         assertEquals(
-                "ParseIssueSummary type=METAR reports=0 reportsWithIssues=0 rejected=0 failed=0 handlerDisabled=0 topRejected=[]",
+                "ParseIssueSummary type=METAR reports=0 reportsWithIssues=0 rejected=0 warning=0 failed=0 handlerDisabled=0 topRejected=[]",
                 summary.toLogLine());
     }
 
@@ -62,7 +62,7 @@ class ParseIssueSummaryTest {
         assertFalse(summary.hasParserBugs());
         assertEquals(Level.INFO, summary.level());
         assertEquals(
-                "ParseIssueSummary type=METAR reports=3 reportsWithIssues=2 rejected=3 failed=0 handlerDisabled=0 "
+                "ParseIssueSummary type=METAR reports=3 reportsWithIssues=2 rejected=3 warning=0 failed=0 handlerDisabled=0 "
                         + "topRejected=[tempDewpoint=2, skyCondition=1]",
                 summary.toLogLine());
     }
@@ -78,7 +78,7 @@ class ParseIssueSummaryTest {
         assertTrue(summary.hasParserBugs());
         assertEquals(Level.WARN, summary.level());
         // Failures are counted, not listed with the rejecting handlers
-        assertTrue(summary.toLogLine().endsWith("rejected=0 failed=1 handlerDisabled=0 topRejected=[]"),
+        assertTrue(summary.toLogLine().endsWith("rejected=0 warning=0 failed=1 handlerDisabled=0 topRejected=[]"),
                 summary.toLogLine());
     }
 
@@ -105,5 +105,20 @@ class ParseIssueSummaryTest {
         // a and b have 2 each (name order), then the 1s in name order, cut off after five
         assertTrue(summary.toLogLine().endsWith("topRejected=[a=2, b=2, c=1, d=1, e=1]"),
                 summary.toLogLine());
+    }
+
+    @Test
+    void testWarningsCountedWithoutRaisingLevel() {
+        ParseIssueSummary summary = new ParseIssueSummary("METAR");
+        summary.add(List.of(ParseIssue.warning("METAR main body", "tempDewpoint", "05/06",
+                "Temperature.dewpointCelsius", "6.0",
+                "Dewpoint above temperature (5.0°C) within sensor tolerance")));
+
+        assertEquals(1, summary.count(ParseIssueKind.WARNING));
+        assertEquals(1, summary.reportsWithIssues());
+        assertFalse(summary.hasParserBugs());
+        assertEquals(Level.INFO, summary.level());
+        assertTrue(summary.toLogLine().endsWith(
+                "rejected=0 warning=1 failed=0 handlerDisabled=0 topRejected=[]"), summary.toLogLine());
     }
 }
