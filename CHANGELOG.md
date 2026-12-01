@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## Version 1.35.1-SNAPSHOT - November 30, 2026
+
+### Fixed
+- A dewpoint reported above the temperature no longer causes the temperature
+  to be lost (#221). Within 2 °C both values are kept and flagged for review;
+  beyond that, only the dewpoint is dropped. This applies to the main-body
+  group and the remarks T-group.
+
+### Added
+- WARNING parse issue kind for values that were kept but need review, with a
+  parse_warning metric and warning= in the batch summary line
+
 ## Version 1.35.0-SNAPSHOT - November 27, 2026
 
 ### Added
