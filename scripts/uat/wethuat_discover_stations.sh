@@ -82,7 +82,7 @@ declare -a PATTERNS=(
      # Two directional-weather remarks in one report. Watch for a second one overwriting the first
      # (directionalWeather is single-valued). Not tied to an issue yet.
      "Two-directional-weather (single-valued field)|RMK.*(VCSH|VCTS|VCFG|VCRA|HZ|FG|BR) [NSEW]{1,2}.*(VCSH|VCTS|VCFG|VCRA|HZ|FG|BR) [NSEW]{1,2}"
-     "Recent-weather-main-body (RE groups)| (A|Q)[0-9]{4} RE[A-Z+-]+( |\"|\$)"
+     "116-recent-weather Recent-weather-main-body (RE groups)| (A|Q)[0-9]{4} RE[A-Z+-]+( |\"|\$) (closed)"
      "113-rvr-ft-trend-suffix|(^| )R[0-9]{2}[LRC]?/[MP]?[0-9]{4}(V[MP]?[0-9]{4})?FT/[UDN]( |\"|\$) (closed)"
      "121-runway-state-group|(^| )R[0-9]{2}[LRC]?/([0-9/][1259/]([0-8][0-9]|90|9[2-9]|//)|CLRD)(0[1-9]|[1-8][0-9]|90|9[1-5]|99|//)( |\"|\$) (closed)"
      "116-recent-weather|(^| )RE(//|[A-Z]{2,8})( |\"|\$) (closed)"
@@ -123,33 +123,41 @@ declare -a PATTERNS=(
      # #198 exploratory — solidi mixed with digits inside the change (not parsed, stays in freeText).
      "198-pressure-tendency-mixed-change (exploratory)|(^|\"| )5[0-8/]([0-9][0-9]/|[0-9]/[0-9]|[0-9]//|/[0-9][0-9]|/[0-9]/|//[0-9])( |\"|\$) (closed)"
      # #218 — pressure tendency codes 3 and 8 (descriptions corrected to WMO code 0200 wording).
-     "218-pressure-tendency-code-3-or-8|RMK.* 5[38][0-9]{3}( |\"|\$)"
+     "218-pressure-tendency-code-3-or-8|RMK.* 5[38][0-9]{3}( |\"|\$) (closed)"
      # #129 — remark weather code joined to one compass point with a hyphen (VCSH-NE, -RA-SW).
      # Must parse as directionalWeather with nothing left in freeText. Direction ranges (NE-SE) are excluded.
-     "129-directional-weather-hyphen|(^|\"| )(VC(SH|TS|FG|PO|SS|DS|BLSN|BLDU|BLSA)|[-+]?(SH|TS)?(RA|SN|DZ|GR|GS|PL|BR|FG|HZ|FU|DU|SA)+|SH)-(N|NE|E|SE|S|SW|W|NW)( |\"|\$)"
+     "129-directional-weather-hyphen|(^|\"| )(VC(SH|TS|FG|PO|SS|DS|BLSN|BLDU|BLSA)|[-+]?(SH|TS)?(RA|SN|DZ|GR|GS|PL|BR|FG|HZ|FU|DU|SA)+|SH)-(N|NE|E|SE|S|SW|W|NW)( |\"|\$) (closed)"
      # #129 — remark weather code followed by a location qualifier (SH DSNT N, SHRA OHD).
      # Thunderstorm/cloud locations (CB DSNT, TS DSNT) are a separate grammar and are excluded.
-     "129-remark-weather-location-qualifier|RMK.* (VC(SH|TS)|[-+]?(SH|TS)?(RA|SN|DZ|GR|GS|PL|BR|FG|HZ|FU|DU|SA)+|SH) (DSNT|OHD|DSIPTD|TOP|TR)( |\"|\$)"
+     "129-remark-weather-location-qualifier|RMK.* (VC(SH|TS)|[-+]?(SH|TS)?(RA|SN|DZ|GR|GS|PL|BR|FG|HZ|FU|DU|SA)+|SH) (DSNT|OHD|DSIPTD|TOP|TR)( |\"|\$) (closed)"
      # #232 — observation program status variants not covered by #89: LST, NXT, or day and time
      # separated by a space or slash. The #89 NEXT forms (OBS/NEXT 191300Z) do not match.
-     "232-obs-program-status-variants|(^| )(LST (STFD )?OBS|LAST (STFD )?OBS( ?/ ?| )(NXT|NEXT [0-9]{2}[ /][0-9]{4}))"
+     "232-obs-program-status-variants|(^| )(LST (STFD )?OBS|LAST (STFD )?OBS( ?/ ?| )(NXT|NEXT [0-9]{2}[ /][0-9]{4})) (moved to METAR Bronze Parser Enhancements)"
      # #133 (exception-handling policy) and #146 (no-station NPE) have no raw-report pattern:
      # they are confirmed from the UAT logs (no parser WARN/ERROR, no "disabled for the rest of
      # this section", no "Unexpected error parsing METAR data").
      # #193 Parse QFE / QNH remark groups (mmHg with optional hPa)
-     "193-qfe|QFE[0-9]{3}(/[0-9]{3,4})?( |$)"
-     "193-qnh-mmhg|QNH[0-9]{3}( |$)"
-     "193-qfe-qnh-variant|Q(FE|NH) [0-9]|QFE[0-9]{3}/[0-9]{1,2}( |$)"
+     "193-qfe|QFE[0-9]{3}(/[0-9]{3,4})?( |$) (closed)"
+     "193-qnh-mmhg|QNH[0-9]{3}( |$) (closed)"
+     "193-qfe-qnh-variant|Q(FE|NH) [0-9]|QFE[0-9]{3}/[0-9]{1,2}( |$) (closed)"
      # #225 significant cloud type with a direction (ACSL NE) not recognized
      "225-significant-cloud|(^| )(ACSL|SCSL|CCSL|CBMAM|ACC)( |$)"
      "225-cloud-direction|(^| )(AC|AS|CC|CF|CI|CS|CU|NS|SC|SF|ST)[0-8]? (N|NE|E|SE|S|SW|W|NW)([- ]|$)"
      # Monitoring items not a fix awaiting UAT
      # #226 Weather begin/end group with a missing time (MM)
-     "226-monitor-missing-event-time|[A-Z]{2}[BE]MM"
+     "226-monitor-missing-event-time|[A-Z]{2}[BE]MM (Reviewed/No Action)"
      # #221 Temperature/dewpoint group rejected when dewpoint exceeds temperature; temperature lost
      "221-dewpoint-above-temp|(^| )([0-9])(0/\2[1-9]|1/\2[2-9]|2/\2[3-9]|3/\2[4-9]|4/\2[5-9]|5/\2[6-9]|6/\2[7-9]|7/\2[89]|8/\29)( |$)"
      "221-dewpoint-above-temp-neg|(^| )M([0-9])(1/M\20|2/M\2[01]|3/M\2[0-2]|4/M\2[0-3]|5/M\2[0-4]|6/M\2[0-5]|7/M\2[0-6]|8/M\2[0-7]|9/M\2[0-8])( |$)"
      "221-dewpoint-above-temp-sign|(^| )M[0-9]{2}/[0-9]{2}( |$)"
+     # #223 — malformed cloud group (coverage, letters, height). Must not create a sky layer;
+     # the whole token stays in unparsedMainBody (fixed by 9d0f5cf, deployed 2026-11-25).
+     "223-malformed-cloud-group (pending UAT)|(^| )(FEW|SCT|BKN|OVC)[A-Z]+[0-9]{3}( |\"|\$)"
+     # #241 — minimum visibility group after a metric prevailing visibility (0350 0250SW).
+     # Prevailing visibility must be the first group; minimum and direction in minimumVisibility.
+     "241-minimum-visibility (pending UAT)|(^| )[MP]?[0-9]{4}(NDV)? [0-9]{4}(N|NE|E|SE|S|SW|W|NW)?( |\"|\$)"
+     # #241 — malformed three-digit minimum visibility (ENGM 300SW); stays in unparsedMainBody.
+     "241-minimum-visibility-three-digit (Reviewed / No Action)|(^| )[0-9]{4} [0-9]{3}(N|NE|E|SE|S|SW|W|NW)( |\"|\$)"
 )
 
 for entry in "${PATTERNS[@]}"; do
