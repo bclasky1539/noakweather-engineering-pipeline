@@ -79,6 +79,13 @@ public non-sealed class NoaaWeatherData extends WeatherData {
     private List<RunwayState> runwayStates;
 
     /**
+     * Minimum visibility (ICAO group VNVNVNVNDv), reported after the prevailing
+     * visibility when the minimum differs from it.
+     * METAR/SPECI only; null for products that do not carry it.
+     */
+    private MinimumVisibility minimumVisibility;
+
+    /**
      * Recent weather (RE groups): weather observed during the past hour, or since
      * the last report, that has ended or weakened. Kept separate from present
      * weather so "now" and "recently" are never mixed.
@@ -337,6 +344,14 @@ public non-sealed class NoaaWeatherData extends WeatherData {
         }
     }
 
+    public MinimumVisibility getMinimumVisibility() {
+        return minimumVisibility;
+    }
+
+    public void setMinimumVisibility(MinimumVisibility minimumVisibility) {
+        this.minimumVisibility = minimumVisibility;
+    }
+
     public String getRawText() {
         return rawText;
     }
@@ -419,7 +434,7 @@ public non-sealed class NoaaWeatherData extends WeatherData {
     /**
      * Check if flight category data is available.
      *
-     * @return true if can determine flight category
+     * @return true if it can determine flight category
      */
     public boolean hasFlightCategoryData() {
         if (conditions == null) {
@@ -554,6 +569,7 @@ public non-sealed class NoaaWeatherData extends WeatherData {
                 Objects.equals(conditions, that.conditions) &&
                 Objects.equals(runwayVisualRange, that.runwayVisualRange) &&
                 Objects.equals(runwayStates, that.runwayStates) &&
+                Objects.equals(minimumVisibility, that.minimumVisibility) &&
                 Objects.equals(recentWeather, that.recentWeather) &&
                 Objects.equals(recentWeatherNotObservable, that.recentWeatherNotObservable) &&
                 Objects.equals(rawText, that.rawText) &&
@@ -571,6 +587,7 @@ public non-sealed class NoaaWeatherData extends WeatherData {
                 conditions,
                 runwayVisualRange,
                 runwayStates,
+                minimumVisibility,
                 recentWeather,
                 recentWeatherNotObservable,
                 rawText,
@@ -583,7 +600,7 @@ public non-sealed class NoaaWeatherData extends WeatherData {
     @Override
     public String toString() {
         return String.format(
-                "NoaaWeatherData{station=%s, time=%s, type=%s, wind=%s, vis=%s, temp=%s, pressure=%s, skyCond=%d, rvr=%d, runwayStates=%d}",
+                "NoaaWeatherData{station=%s, time=%s, type=%s, wind=%s, vis=%s, temp=%s, pressure=%s, skyCond=%d, rvr=%d, runwayStates=%d, minimumVisibility=%s}",
                 getStationId(),
                 getObservationTime(),
                 reportType,
@@ -593,7 +610,8 @@ public non-sealed class NoaaWeatherData extends WeatherData {
                 getPressure(),
                 getSkyConditions().size(),
                 runwayVisualRange.size(),
-                runwayStates.size()
+                runwayStates.size(),
+                getMinimumVisibility()
         );
     }
 }

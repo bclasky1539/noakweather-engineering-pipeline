@@ -19,7 +19,6 @@ package weather.model;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
 import weather.model.components.*;
 import weather.model.components.remark.NoaaMetarRemarks;
 import weather.model.enums.AutomatedStationType;
@@ -599,6 +598,21 @@ class NoaaWeatherDataTest {
 
         data1.addRunwayState(RunwayState.fromCodes("23R", "1", "/", "//", "60"));
         assertThat(data1).isNotEqualTo(data2);
+    }
+
+    // ========== MINIMUM VISIBILITY TESTS ==========
+
+    @Test
+    void minimumVisibilityParticipatesInEquality() {
+        NoaaMetarData a = new NoaaMetarData("UEEE", Instant.parse("2026-11-18T00:00:00Z"));
+        NoaaMetarData b = new NoaaMetarData("UEEE", Instant.parse("2026-11-18T00:00:00Z"));
+        a.setMinimumVisibility(MinimumVisibility.meters(250, "SW"));
+
+        assertNotEquals(a, b);
+
+        b.setMinimumVisibility(MinimumVisibility.meters(250, "SW"));
+        assertEquals(a, b);
+        assertEquals(a.hashCode(), b.hashCode());
     }
 
     // ========== RECENT WEATHER TESTS (Issue #116) ==========

@@ -96,6 +96,15 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
     private static final Pattern SEGMENT_SEPARATOR_PATTERN = Pattern.compile("\\s+(?:AND\\s+)?");
     private static final Pattern RANGE_SEPARATOR_PATTERN = Pattern.compile("-");
 
+    // Minimum Visibility Pattern Groups
+    private static final String MINIMUM_VISIBILITY_HANDLER = "minimumVisibility";
+    private static final Pattern METRIC_PREVAILING_PATTERN = Pattern.compile("[MP]?\\d{4}");
+    private static final Pattern METRIC_MINIMUM_PATTERN = Pattern.compile("\\d{4}");
+
+    // Prevailing visibility in meters once a metric group has been parsed; null before that.
+    // A second metric group is the minimum visibility group.
+    private Double prevailingVisibilityMeters;
+
     /**
      * Weather codes that are also valid thunderstorm/cloud-location type codes
      * (TS_CLD_LOC_PATTERN). When PRESENT_WEATHER_PATTERN matches one of these
@@ -200,6 +209,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         this.weatherData = null;
         this.issueTime = null;
         this.reportType = "METAR";
+        this.prevailingVisibilityMeters = null;
     }
 
     /**
@@ -599,6 +609,65 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
                 matcher.group("depth"), matcher.group("friction"));
         weatherData.addRunwayState(state);
         LOGGER.debug("Runway state: {}", state);
+    }
+
+    // ==================== VISIBILITY AND MINIMUM VISIBILITY HANDLER ====================
+
+    /**
+     * Override base class to recognize the ICAO minimum visibility group.
+     * <p>
+     * The shared visibility pattern accepts a four-digit metre group with a direction,
+     * so a minimum visibility group ("0350 0250SW") used to match a second time and
+     * overwrite the prevailing visibility. A four-digit metre group after a metric
+     * prevailing visibility is stored as the minimum visibility instead; every other
+     * visibility group is handled by the base class as before.
+     */
+    @Override
+    protected void handleVisibility(Matcher matcher) {
+        if (weatherData == null) {
+            return;
+        }
+
+        String dist = matcher.group("dist");
+
+        if (prevailingVisibilityMeters != null && dist != null
+                && METRIC_MINIMUM_PATTERN.matcher(dist).matches()) {
+            handleMinimumVisibility(matcher, Double.parseDouble(dist));
+            return;
+        }
+
+        super.handleVisibility(matcher);
+
+        if (dist != null && METRIC_PREVAILING_PATTERN.matcher(dist).matches()) {
+            prevailingVisibilityMeters = Double.parseDouble(dist.replaceFirst("^[MP]", ""));
+        }
+    }
+
+    /**
+     * Store the minimum visibility group. A minimum at or above the prevailing
+     * visibility contradicts the group's definition; it is kept with a WARNING issue.
+     */
+    private void handleMinimumVisibility(Matcher matcher, double meters) {
+        String text = matcher.group(0).trim();
+        String dir = matcher.group("dir");
+        String direction = "NDV".equals(dir) ? null : dir;
+
+        try {
+            MinimumVisibility minimum = MinimumVisibility.meters(meters, direction);
+            weatherData.setMinimumVisibility(minimum);
+
+            if (meters >= prevailingVisibilityMeters) {
+                recordWarning(MAIN_BODY_SECTION, MINIMUM_VISIBILITY_HANDLER, text,
+                        "MinimumVisibility.distanceValue", String.valueOf(meters),
+                        "Minimum visibility not below prevailing visibility ("
+                                + prevailingVisibilityMeters + " m)");
+            }
+
+            LOGGER.debug("Minimum visibility: {}", minimum.getSummary());
+
+        } catch (InvalidObservationException e) {
+            recordRejected(MAIN_BODY_SECTION, MINIMUM_VISIBILITY_HANDLER, text, e);
+        }
     }
 
     /**

@@ -74,6 +74,7 @@ class NoaaMetarParserGoldenOutputTest {
         expand(sb, "conditions", data.getConditions());
         field(sb, "runwayVisualRange", data.getRunwayVisualRange());
         field(sb, "runwayStates", data.getRunwayStates());
+        field(sb, "minimumVisibility", data.getMinimumVisibility());
         field(sb, "recentWeather", data.getRecentWeather());
         field(sb, "recentWeatherNotObservable", data.isRecentWeatherNotObservable());
         field(sb, "noSignificantChange", data.isNoSignificantChange());

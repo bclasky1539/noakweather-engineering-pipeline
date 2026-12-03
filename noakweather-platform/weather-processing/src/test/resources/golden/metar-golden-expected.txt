@@ -11,6 +11,7 @@
   conditions.pressure: Pressure[value=29.98, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -60,6 +61,7 @@
   conditions.pressure: Pressure[value=29.98, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -109,6 +111,7 @@
   conditions.pressure: Pressure[value=29.76, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -158,6 +161,7 @@
   conditions.pressure: Pressure[value=29.72, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -207,6 +211,7 @@
   conditions.pressure: Pressure[value=29.89, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -256,6 +261,7 @@
   conditions.pressure: Pressure[value=29.66, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -305,6 +311,7 @@
   conditions.pressure: Pressure[value=29.63, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -354,6 +361,7 @@
   conditions.pressure: Pressure[value=29.94, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -403,6 +411,7 @@
   conditions.pressure: Pressure[value=29.91, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -452,6 +461,7 @@
   conditions.pressure: null
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -501,6 +511,7 @@
   conditions.pressure: Pressure[value=29.62, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -550,6 +561,7 @@
   conditions.pressure: Pressure[value=29.63, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -599,6 +611,7 @@
   conditions.pressure: Pressure[value=29.9, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -648,6 +661,7 @@
   conditions.pressure: Pressure[value=29.96, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -697,6 +711,7 @@
   conditions.pressure: Pressure[value=29.75, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -746,6 +761,7 @@
   conditions.pressure: Pressure[value=30.38, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -795,6 +811,7 @@
   conditions.pressure: Pressure[value=29.75, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -844,6 +861,7 @@
   conditions.pressure: Pressure[value=29.79, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -893,6 +911,7 @@
   conditions.pressure: Pressure[value=28.77, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -935,13 +954,14 @@
   reportModifier: null
   unparsedMainBody: TEMPO 5000 TSRA
   conditions.wind: Wind[directionDegrees=140, speedValue=6, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=KT]
-  conditions.visibility: Visibility[distanceValue=4000.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
+  conditions.visibility: Visibility[distanceValue=9000.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
   conditions.presentWeather: [PresentWeather[intensity=null, descriptor=TS, precipitation=RA, obscuration=null, other=null, rawCode=TSRA]]
   conditions.skyConditions: [SkyCondition[coverage=BROKEN, heightFeet=1000, cloudType=CB], SkyCondition[coverage=SCATTERED, heightFeet=1800, cloudType=null]]
   conditions.temperature: Temperature[celsius=28.0, dewpointCelsius=26.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
   conditions.pressure: Pressure[value=1012.0, unit=HECTOPASCALS]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: MinimumVisibility[visibility=Visibility[distanceValue=4000.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null], direction=SE]
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -991,6 +1011,7 @@
   conditions.pressure: Pressure[value=29.98, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1040,6 +1061,7 @@
   conditions.pressure: Pressure[value=29.48, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1089,6 +1111,7 @@
   conditions.pressure: Pressure[value=30.16, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1138,6 +1161,7 @@
   conditions.pressure: Pressure[value=29.93, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1187,6 +1211,7 @@
   conditions.pressure: Pressure[value=30.1, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1236,6 +1261,7 @@
   conditions.pressure: Pressure[value=29.86, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1285,6 +1311,7 @@
   conditions.pressure: Pressure[value=30.1, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1334,6 +1361,7 @@
   conditions.pressure: Pressure[value=29.85, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1383,6 +1411,7 @@
   conditions.pressure: null
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1432,6 +1461,7 @@
   conditions.pressure: Pressure[value=30.23, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1481,6 +1511,7 @@
   conditions.pressure: Pressure[value=29.89, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1530,6 +1561,7 @@
   conditions.pressure: Pressure[value=29.92, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1579,6 +1611,7 @@
   conditions.pressure: Pressure[value=29.98, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1628,6 +1661,7 @@
   conditions.pressure: Pressure[value=29.84, unit=INCHES_HG]
   runwayVisualRange: [RunwayVisualRange[runway=32L, visualRangeFeet=1000, variableLow=null, variableHigh=null, prefix=null, trend=null]]
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1677,6 +1711,7 @@
   conditions.pressure: Pressure[value=30.09, unit=INCHES_HG]
   runwayVisualRange: [RunwayVisualRange[runway=08L, visualRangeFeet=null, variableLow=800, variableHigh=1000, prefix=null, trend=N], RunwayVisualRange[runway=08R, visualRangeFeet=null, variableLow=1600, variableHigh=2000, prefix=null, trend=N]]
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1726,6 +1761,7 @@
   conditions.pressure: Pressure[value=30.09, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1775,6 +1811,7 @@
   conditions.pressure: Pressure[value=29.95, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1824,6 +1861,7 @@
   conditions.pressure: Pressure[value=30.15, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1873,6 +1911,7 @@
   conditions.pressure: Pressure[value=29.99, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1922,6 +1961,7 @@
   conditions.pressure: Pressure[value=30.19, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -1971,6 +2011,7 @@
   conditions.pressure: Pressure[value=29.91, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2020,6 +2061,7 @@
   conditions.pressure: Pressure[value=29.93, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2069,6 +2111,7 @@
   conditions.pressure: Pressure[value=30.05, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2118,6 +2161,7 @@
   conditions.pressure: Pressure[value=1008.0, unit=HECTOPASCALS]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: true
@@ -2167,6 +2211,7 @@
   conditions.pressure: Pressure[value=29.89, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2216,6 +2261,7 @@
   conditions.pressure: Pressure[value=1011.0, unit=HECTOPASCALS]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2265,6 +2311,7 @@
   conditions.pressure: Pressure[value=29.47, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2314,6 +2361,7 @@
   conditions.pressure: Pressure[value=1017.0, unit=HECTOPASCALS]
   runwayVisualRange: [RunwayVisualRange[runway=23R, visualRangeFeet=450, variableLow=null, variableHigh=null, prefix=null, trend=N], RunwayVisualRange[runway=23L, visualRangeFeet=350, variableLow=null, variableHigh=null, prefix=null, trend=N]]
   runwayStates: [RunwayState[runway=23R, deposit=DAMP, extent=NOT_REPORTED, depth=NOT_SIGNIFICANT, depthMm=null, friction=MEASURED, frictionValue=0.6, cleared=false, reportNotUpdated=false], RunwayState[runway=23L, deposit=WET_OR_WATER_PATCHES, extent=NOT_REPORTED, depth=MILLIMETRES, depthMm=1, friction=MEASURED, frictionValue=0.5, cleared=false, reportNotUpdated=false]]
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: true
@@ -2333,6 +2381,7 @@
   conditions.pressure: Pressure[value=1014.0, unit=HECTOPASCALS]
   runwayVisualRange: []
   runwayStates: [RunwayState[runway=05R, deposit=CLEAR_AND_DRY, extent=PERCENT_51_TO_100, depth=LESS_THAN_1_MM, depthMm=0, friction=MEASURED, frictionValue=0.6, cleared=false, reportNotUpdated=false]]
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: true
@@ -2352,6 +2401,7 @@
   conditions.pressure: Pressure[value=988.0, unit=HECTOPASCALS]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: [PresentWeather[intensity=null, descriptor=null, precipitation=DZRA, obscuration=null, other=null, rawCode=DZRA]]
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2371,6 +2421,7 @@
   conditions.pressure: Pressure[value=1010.0, unit=HECTOPASCALS]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: [PresentWeather[intensity=null, descriptor=SH, precipitation=RA, obscuration=null, other=null, rawCode=SHRA]]
   recentWeatherNotObservable: false
   noSignificantChange: true
@@ -2390,6 +2441,7 @@
   conditions.pressure: Pressure[value=30.15, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2446,6 +2498,7 @@
   conditions.pressure: Pressure[value=30.15, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2495,6 +2548,7 @@
   conditions.pressure: Pressure[value=29.9, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2544,6 +2598,7 @@
   conditions.pressure: Pressure[value=29.8, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2593,6 +2648,7 @@
   conditions.pressure: Pressure[value=30.01, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2642,6 +2698,7 @@
   conditions.pressure: Pressure[value=30.2, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2691,6 +2748,7 @@
   conditions.pressure: Pressure[value=30.12, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2754,6 +2812,7 @@
   conditions.pressure: Pressure[value=30.0, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2803,6 +2862,7 @@
   conditions.pressure: Pressure[value=1024.0, unit=HECTOPASCALS]
   runwayVisualRange: []
   runwayStates: [RunwayState[runway=23, deposit=DRY_SNOW, extent=PERCENT_26_TO_50, depth=MILLIMETRES, depthMm=1, friction=MEASURED, frictionValue=0.6, cleared=false, reportNotUpdated=false]]
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: true
@@ -2852,6 +2912,7 @@
   conditions.pressure: Pressure[value=1007.0, unit=HECTOPASCALS]
   runwayVisualRange: []
   runwayStates: [RunwayState[runway=34L, deposit=null, extent=null, depth=null, depthMm=null, friction=MEASURED, frictionValue=0.62, cleared=true, reportNotUpdated=false]]
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: true
@@ -2901,6 +2962,7 @@
   conditions.pressure: Pressure[value=30.09, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -2950,6 +3012,7 @@
   conditions.pressure: Pressure[value=30.18, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
@@ -3006,6 +3069,7 @@
   conditions.pressure: Pressure[value=30.33, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
+  minimumVisibility: null
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false

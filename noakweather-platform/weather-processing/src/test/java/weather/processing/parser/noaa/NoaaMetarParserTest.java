@@ -1034,6 +1034,108 @@ class NoaaMetarParserTest {
         assertThat(data.getUnparsedMainBody()).isEqualTo(group);
     }
 
+    // ==================== Minimum visibility group ====================
+
+    @Test
+    @DisplayName("Minimum visibility: UEEE prevailing preserved, minimum and direction stored")
+    void testMinimumVisibility_PrevailingPreservedAndMinimumStored_UEEE() {
+        NoaaMetarData data = parseData(
+                "METAR UEEE 180000Z 07001MPS 0350 0250SW R23/0450N FG VV003 M40/M43 Q1027 NOSIG");
+
+        assertThat(data.getVisibility().distanceValue()).isEqualTo(350.0);
+        assertThat(data.getVisibility().unit()).isEqualTo("M");
+        assertThat(data.getMinimumVisibility()).isEqualTo(MinimumVisibility.meters(250, "SW"));
+        assertThat(data.getUnparsedMainBody()).isNull();
+    }
+
+    @Test
+    @DisplayName("Minimum visibility: 9999 prevailing with minimum toward NW")
+    void testMinimumVisibility_WithUnlimitedPrevailing() {
+        NoaaMetarData data = parseData("METAR EDDF 180020Z 24008KT 9999 1100NW FEW020 05/03 Q1012");
+
+        assertThat(data.getVisibility().distanceValue()).isEqualTo(9999.0);
+        assertThat(data.getMinimumVisibility()).isEqualTo(MinimumVisibility.meters(1100, "NW"));
+    }
+
+    @Test
+    @DisplayName("Minimum visibility: no direction stored as null direction")
+    void testMinimumVisibility_WithoutDirection() {
+        NoaaMetarData data = parseData("METAR EGLL 180020Z 24008KT 1200 0800 BR OVC003 05/05 Q1012");
+
+        assertThat(data.getVisibility().distanceValue()).isEqualTo(1200.0);
+        assertThat(data.getMinimumVisibility()).isEqualTo(MinimumVisibility.meters(800, null));
+    }
+
+    @Test
+    @DisplayName("Minimum visibility: not below prevailing is stored with a WARNING issue")
+    void testMinimumVisibility_NotBelowPrevailing_Warns() {
+        ParseResult<NoaaWeatherData> result = parser.parse(
+                "METAR EGLL 180020Z 24008KT 0800 1200NE BR OVC003 05/05 Q1012");
+
+        assertThat(result.isSuccess()).isTrue();
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getVisibility().distanceValue()).isEqualTo(800.0);
+        assertThat(data.getMinimumVisibility()).isEqualTo(MinimumVisibility.meters(1200, "NE"));
+        assertThat(result.getIssues()).singleElement().satisfies(issue -> {
+            assertThat(issue.kind()).isEqualTo(ParseIssueKind.WARNING);
+            assertThat(issue.handler()).isEqualTo("minimumVisibility");
+            assertThat(issue.text()).isEqualTo("1200NE");
+            assertThat(issue.component()).isEqualTo("MinimumVisibility.distanceValue");
+        });
+    }
+
+    @Test
+    @DisplayName("Minimum visibility: ENGM three-digit value stays in unparsedMainBody")
+    void testMinimumVisibility_ThreeDigit_StaysUnparsed_ENGM() {
+        NoaaMetarData data = parseData("METAR ENGM 011150Z 19006KT 0500 300SW DZ FG VV002 07/06 Q1012");
+
+        assertThat(data.getVisibility().distanceValue()).isEqualTo(500.0);
+        assertThat(data.getMinimumVisibility()).isNull();
+        assertThat(data.getUnparsedMainBody()).isEqualTo("300SW");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {
+            "METAR KJFK 180051Z 19005KT 10SM FEW100 16/M03 A3012",
+            "METAR EGLL 180020Z 24008KT CAVOK 05/03 Q1012",
+            "METAR EDDF 180020Z 24008KT 9999NDV FEW020 05/03 Q1012",
+            "METAR EDDF 180020Z 24008KT 9999 FEW020 05/03 Q1012"
+    })
+    @DisplayName("Minimum visibility: none without a second metric group")
+    void testMinimumVisibility_AbsentWithoutSecondGroup(String metar) {
+        assertThat(parseData(metar).getMinimumVisibility()).isNull();
+    }
+
+    @Test
+    @DisplayName("Minimum visibility: state does not carry over between reports")
+    void testMinimumVisibility_StateResetBetweenReports() {
+        parseData("METAR UEEE 180000Z 07001MPS 0350 0250SW FG VV003 M40/M43 Q1027");
+
+        // A single metric group must be the prevailing visibility, not a minimum
+        NoaaMetarData second = parseData("METAR EDDF 180020Z 24008KT 4000 BR FEW020 05/03 Q1012");
+
+        assertThat(second.getVisibility().distanceValue()).isEqualTo(4000.0);
+        assertThat(second.getMinimumVisibility()).isNull();
+    }
+
+    @Test
+    @DisplayName("Minimum visibility (#241): invalid direction is rejected; prevailing preserved")
+    void testMinimumVisibility_InvalidDirection_Rejected() {
+        ParseResult<NoaaWeatherData> result = parser.parse(
+                "METAR UEEE 180000Z 07001MPS 0350 0250EW FG VV003 M40/M43 Q1027");
+
+        assertThat(result.isSuccess()).isTrue();
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getVisibility().distanceValue()).isEqualTo(350.0);
+        assertThat(data.getMinimumVisibility()).isNull();
+        assertThat(result.getIssues()).singleElement().satisfies(issue -> {
+            assertThat(issue.kind()).isEqualTo(ParseIssueKind.REJECTED);
+            assertThat(issue.handler()).isEqualTo("minimumVisibility");
+            assertThat(issue.text()).isEqualTo("0250EW");
+            assertThat(issue.component()).isEqualTo("MinimumVisibility.direction");
+        });
+    }
+
     // ========== VISIBILITY TESTS ==========
 
     @Test
