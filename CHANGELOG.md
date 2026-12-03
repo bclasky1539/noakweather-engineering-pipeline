@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## Version 1.35.2-SNAPSHOT - December 3, 2026
+
+### Fixed
+- METAR minimum visibility group (VNVNVNVNDv) no longer overwrites the prevailing visibility (#241). A four-digit meter group that follows a metric prevailing visibility (for example `0350 0250SW`) is stored as the minimum visibility with its direction and the prevailing visibility is preserved.
+
+### Added
+- `MinimumVisibility` value object (distance in meters, compass direction or null).
+- `minimumVisibility` field on `NoaaWeatherData` (METAR/SPECI only; null for products that do not carry it). New nullable top-level field in the Bronze JSON; the Glue/Athena impact is reviewed under #123.
+- Parse issues for the minimum visibility group: WARNING when the minimum is not below the prevailing visibility and REJECTED for an invalid direction (for example `0250EW`), with the prevailing visibility preserved.
+- UAT discovery watch patterns for #223 (malformed cloud group) and #241 (minimum visibility).
+
+### Changed
+- Golden output renders `minimumVisibility`; TTPP prevailing visibility corrected from 4000 m to 9000 m.
+- UAT discovery script: status updates for closed issues.
+
+### Not changed
+- Three-digit minimum visibility (`0500 300SW`, ENGM) is not recognized and remains in `unparsedMainBody` (station coding error, Reviewed / No Action).
+- TAF parsing and the shared condition handlers are unchanged.
+
 ## Version 1.35.1-SNAPSHOT - November 30, 2026
 
 ### Fixed
