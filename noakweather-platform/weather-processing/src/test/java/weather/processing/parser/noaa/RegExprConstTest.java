@@ -30,6 +30,7 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static weather.processing.parser.noaa.RegExprConst.WIND_PATTERN;
 
 /**
  * Tests for RegExprConst pattern compilation and basic matching behavior.
@@ -62,7 +63,7 @@ class RegExprConstTest {
     void testAllPatternsCompile() {
         // If any pattern failed to compile, class loading would fail
         assertThat(RegExprConst.STATION_DAY_TIME_VALTMPER_PATTERN).isNotNull();
-        assertThat(RegExprConst.WIND_PATTERN).isNotNull();
+        assertThat(WIND_PATTERN).isNotNull();
         assertThat(RegExprConst.VISIBILITY_PATTERN).isNotNull();
         assertThat(RegExprConst.TEMP_DEWPOINT_PATTERN).isNotNull();
         assertThat(RegExprConst.ALTIMETER_PATTERN).isNotNull();
@@ -89,7 +90,7 @@ class RegExprConstTest {
     @Test
     void testWindPattern() {
         String input = "28016KT ";
-        Matcher matcher = RegExprConst.WIND_PATTERN.matcher(input);
+        Matcher matcher = WIND_PATTERN.matcher(input);
 
         assertThat(matcher.find()).isTrue();
         assertThat(matcher.group("dir")).isEqualTo("280");
@@ -100,12 +101,42 @@ class RegExprConstTest {
     @Test
     void testWindPattern_WithGusts() {
         String input = "18016G28KT ";
-        Matcher matcher = RegExprConst.WIND_PATTERN.matcher(input);
+        Matcher matcher = WIND_PATTERN.matcher(input);
 
         assertThat(matcher.find()).isTrue();
         assertThat(matcher.group("dir")).isEqualTo("180");
         assertThat(matcher.group("speed")).isEqualTo("16");
         assertThat(matcher.group("gust")).isEqualTo("28");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "'02012G22KTKT ', KT",
+            "'02012KTKT ', KT",
+            "'05008MPSMPS ', MPS",
+            "'05008G15MPSMPS ', MPS",
+            "'27015KMHKMH ', KMH"
+    })
+    void testWindPattern_DuplicatedUnit_CapturesDuplicate(String input, String unit) {
+        Matcher matcher = WIND_PATTERN.matcher(input);
+
+        assertThat(matcher.find()).isTrue();
+        assertThat(matcher.group("units")).isEqualTo(unit);
+        assertThat(matcher.group("dupunits")).isEqualTo(unit);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"02012KTT ", "02012KTSKTS ", "02012KTMPS ", "02012KTK ", "02012KKT "})
+    void testWindPattern_MalformedUnit_DoesNotMatch(String input) {
+        assertThat(WIND_PATTERN.matcher(input).find()).isFalse();
+    }
+
+    @Test
+    void testWindPattern_SingleUnit_NoDuplicate() {
+        Matcher matcher = WIND_PATTERN.matcher("02012G22KT ");
+
+        assertThat(matcher.find()).isTrue();
+        assertThat(matcher.group("dupunits")).isNull();
     }
 
     @ParameterizedTest

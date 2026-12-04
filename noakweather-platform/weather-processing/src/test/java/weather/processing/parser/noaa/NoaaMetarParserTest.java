@@ -88,8 +88,7 @@ class NoaaMetarParserTest {
      * @throws AssertionError if data is not present
      */
     private NoaaWeatherData extractData(ParseResult<NoaaWeatherData> result) {
-        return result.getData()
-                .orElseThrow(() -> new AssertionError("NoaaWeatherData: Expected successful parse to contain data"));
+        return result.getData().orElseThrow(() -> new AssertionError("NoaaWeatherData: Expected successful parse to contain data"));
     }
 
     private NoaaMetarData parseData(String metar) {
@@ -107,8 +106,7 @@ class NoaaMetarParserTest {
      * @throws AssertionError if data is not present
      */
     private NoaaMetarData extractMetarData(ParseResult<NoaaWeatherData> result) {
-        return (NoaaMetarData) result.getData()
-                .orElseThrow(() -> new AssertionError("NoaaMetarData: Expected successful parse to contain data"));
+        return (NoaaMetarData) result.getData().orElseThrow(() -> new AssertionError("NoaaMetarData: Expected successful parse to contain data"));
     }
 
     @Test
@@ -235,11 +233,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR  KJFK  251651Z  28016KT  10SM', KJFK",
-            "'METAR KORD 251651Z VRB03KT 10SM FEW250', KORD",
-            "'METAR PANC 251651Z 28016KT 10SM M05/M12 A3015', PANC"
-    })
+    @CsvSource({"'METAR  KJFK  251651Z  28016KT  10SM', KJFK", "'METAR KORD 251651Z VRB03KT 10SM FEW250', KORD", "'METAR PANC 251651Z 28016KT 10SM M05/M12 A3015', PANC"})
     @DisplayName("Should parse METAR with various formats and extract correct station ID")
     void testParseMetarVariousFormats(String metar, String expectedStationId) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -323,6 +317,8 @@ class NoaaMetarParserTest {
         assertNotNull(result.getErrorMessage());
     }
 
+    // ========== WIND TESTS ==========
+
     @Test
     @DisplayName("Should parse wind with direction and speed")
     void testParseWindBasic() {
@@ -404,6 +400,67 @@ class NoaaMetarParserTest {
         assertEquals(0, data.getWind().speedValue());
     }
 
+    // ========== DUPLICATED WIND UNIT TESTS (Issue #236) ==========
+
+    @Test
+    @DisplayName("Should parse MHTE wind with a duplicated KT unit and record a WARNING (Issue #236)")
+    void testParseWind_DuplicatedUnit_MHTE() {
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR MHTE 261800Z 02012G22KTKT 9999 SCT023 BKN070 27/23 Q1018 A3006");
+
+        assertThat(result.isSuccess()).isTrue();
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getWind().directionDegrees()).isEqualTo(20);
+        assertThat(data.getWind().speedValue()).isEqualTo(12);
+        assertThat(data.getWind().gustValue()).isEqualTo(22);
+        assertThat(data.getWind().unit()).isEqualTo("KT");
+        assertThat(data.getVisibility().distanceValue()).isEqualTo(9999.0);
+        assertThat(data.getTemperature().celsius()).isEqualTo(27.0);
+        assertThat(data.getUnparsedMainBody()).isNull();
+
+        assertThat(result.getIssues()).filteredOn(issue -> issue.kind() == ParseIssueKind.WARNING).singleElement().satisfies(issue -> {
+            assertThat(issue.section()).isEqualTo("METAR main body");
+            assertThat(issue.handler()).isEqualTo("wind");
+            assertThat(issue.text()).isEqualTo("02012G22KTKT");
+            assertThat(issue.component()).isEqualTo("Wind.unit");
+            assertThat(issue.rejectedValue()).isEqualTo("KTKT");
+            assertThat(issue.reason()).isEqualTo("Duplicated wind unit KTKT corrected to KT");
+        });
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"02012G22KTKT,   20, 12, 22, KT,  KTKT", "02012KTKT,      20, 12,   , KT,  KTKT", "05008MPSMPS,    50,  8,   , MPS, MPSMPS", "05008G15MPSMPS, 50,  8, 15, MPS, MPSMPS"})
+    @DisplayName("Should parse a wind group with a duplicated unit as the single-unit group, with a WARNING (Issue #236)")
+    void testParseWind_DuplicatedUnit_ParsedWithWarning(String group, int direction, int speed, Integer gust, String unit, String duplicated) {
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR UUEE 261800Z " + group + " 9999 FEW020 M05/M08 Q1027");
+
+        assertThat(result.isSuccess()).isTrue();
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getWind().directionDegrees()).isEqualTo(direction);
+        assertThat(data.getWind().speedValue()).isEqualTo(speed);
+        assertThat(data.getWind().gustValue()).isEqualTo(gust);
+        assertThat(data.getWind().unit()).isEqualTo(unit);
+        assertThat(data.getUnparsedMainBody()).isNull();
+
+        assertThat(result.getIssues()).singleElement().satisfies(issue -> {
+            assertThat(issue.kind()).isEqualTo(ParseIssueKind.WARNING);
+            assertThat(issue.text()).isEqualTo(group);
+            assertThat(issue.rejectedValue()).isEqualTo(duplicated);
+        });
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"02012KTT", "02012KTSKTS", "02012KTMPS", "02012G22KTK"})
+    @DisplayName("Should leave a wind group with any other malformed unit in unparsedMainBody (Issue #236)")
+    void testParseWind_MalformedUnit_StaysUnparsed(String group) {
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR UUEE 261800Z " + group + " 9999 FEW020 M05/M08 Q1027");
+
+        assertThat(result.isSuccess()).isTrue();
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getWind()).isNull();
+        assertThat(data.getUnparsedMainBody()).isEqualTo(group);
+        assertThat(result.getIssues()).noneMatch(issue -> issue.kind() == ParseIssueKind.WARNING);
+    }
+
     @Test
     @DisplayName("Should correctly identify SPECI report type")
     void testParseSpeciReport() {
@@ -458,8 +515,7 @@ class NoaaMetarParserTest {
             "'2025/11/14 22:52 METAR KJFK 142252Z 19005KT', 14, 'With issue date'",
 
             // Test case 3: Year wrap-around (December to January)
-            "'2025/01/02 10:00 METAR KJFK 312359Z 19005KT', 31, 'Year wrap-around to previous December'"
-    })
+            "'2025/01/02 10:00 METAR KJFK 312359Z 19005KT', 31, 'Year wrap-around to previous December'"})
     @DisplayName("Should handle month and year wrap-around scenarios")
     void testParseObsTimeWrapAround(String metar, int expectedDay, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -471,21 +527,12 @@ class NoaaMetarParserTest {
         assertNotNull(data.getObservationTime(), "Observation time should not be null: " + scenario);
 
         // Verify the day matches (helps validate correct month/year calculation)
-        LocalDateTime obsTime = LocalDateTime.ofInstant(
-                data.getObservationTime(),
-                ZoneOffset.UTC
-        );
-        assertEquals(expectedDay, obsTime.getDayOfMonth(),
-                "Day of month should match for: " + scenario);
+        LocalDateTime obsTime = LocalDateTime.ofInstant(data.getObservationTime(), ZoneOffset.UTC);
+        assertEquals(expectedDay, obsTime.getDayOfMonth(), "Day of month should match for: " + scenario);
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 251651Z AUTO 19005KT', AUTO",
-            "'METAR KJFK 251651Z COR 19005KT', COR",
-            "'METAR KJFK 251651Z AMD 19005KT', AMD",
-            "'METAR KJFK 251651Z RTD 19005KT', RTD"
-    })
+    @CsvSource({"'METAR KJFK 251651Z AUTO 19005KT', AUTO", "'METAR KJFK 251651Z COR 19005KT', COR", "'METAR KJFK 251651Z AMD 19005KT', AMD", "'METAR KJFK 251651Z RTD 19005KT', RTD"})
     @DisplayName("Should parse various report modifiers")
     void testParseReportModifiers(String metar, String expectedModifier) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -498,8 +545,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "METAR KJFK 251651Z 28016KT 10SM FEW250",          // Standard METAR
+    @ValueSource(strings = {"METAR KJFK 251651Z 28016KT 10SM FEW250",          // Standard METAR
             "SPECI KJFK 251651Z 19005KT",                       // SPECI report
             "2025/11/14 22:52 METAR KJFK 142252Z 19005KT",     // Date/time prefix
             "  METAR KJFK 251651Z 19005KT  ",                  // Leading/trailing spaces
@@ -519,8 +565,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "TAF KJFK 251651Z",                                // TAF, not METAR
+    @ValueSource(strings = {"TAF KJFK 251651Z",                                // TAF, not METAR
             "This is not METAR data",                          // Random text
             "XMETAR KJFK 251651Z",                             // Invalid prefix
             "METAR_KJFK 251651Z",                              // No space after METAR
@@ -533,11 +578,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 251651Z 19005KT UNKNOWNTOKEN 10SM', 'Unparsed main body token'",
-            "'METAR KJFK 251651Z 19005KT RMK UNKNOWNREMARK', 'Unparsed remark token'",
-            "'METAR KJFK 251651Z XXXXX 10SM', 'Malformed wind data'"
-    })
+    @CsvSource({"'METAR KJFK 251651Z 19005KT UNKNOWNTOKEN 10SM', 'Unparsed main body token'", "'METAR KJFK 251651Z 19005KT RMK UNKNOWNREMARK', 'Unparsed remark token'", "'METAR KJFK 251651Z XXXXX 10SM', 'Malformed wind data'"})
     @DisplayName("Should handle unparsed and malformed tokens gracefully")
     void testParseWithUnparsedOrMalformedTokens(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -547,8 +588,7 @@ class NoaaMetarParserTest {
             assertNotNull(result.getErrorMessage(), "Should have error message: " + scenario);
         } else {
             NoaaWeatherData data = extractData(result);
-            assertEquals("KJFK", data.getStationId(),
-                    "Should still parse station: " + scenario);
+            assertEquals("KJFK", data.getStationId(), "Should still parse station: " + scenario);
         }
     }
 
@@ -567,35 +607,22 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // US Format - Statute Miles
-            "'METAR KJFK 251651Z 19005KT 10SM', 10.0, SM, false, false, 'Whole number SM'",
-            "'METAR KJFK 251651Z 19005KT 1/2SM', 0.5, SM, false, false, 'Fraction SM'",
-            "'METAR KJFK 251651Z 19005KT 1 1/2SM', 1.5, SM, false, false, 'Mixed fraction SM'",
-            "'METAR KJFK 251651Z 19005KT P6SM', 6.0, SM, false, true, 'Greater than SM'",
-            "'METAR KJFK 251651Z 19005KT M1/4SM', 0.25, SM, true, false, 'Less than SM'",
+            "'METAR KJFK 251651Z 19005KT 10SM', 10.0, SM, false, false, 'Whole number SM'", "'METAR KJFK 251651Z 19005KT 1/2SM', 0.5, SM, false, false, 'Fraction SM'", "'METAR KJFK 251651Z 19005KT 1 1/2SM', 1.5, SM, false, false, 'Mixed fraction SM'", "'METAR KJFK 251651Z 19005KT P6SM', 6.0, SM, false, true, 'Greater than SM'", "'METAR KJFK 251651Z 19005KT M1/4SM', 0.25, SM, true, false, 'Less than SM'",
 
             // International Format - Meters
-            "'METAR EGLL 251651Z 19005KT 9999 FEW250', 9999.0, M, false, false, 'Unlimited visibility meters'",
-            "'METAR EGLL 251651Z 19005KT 0800 FEW250', 800.0, M, false, false, 'Low visibility meters'",
-            "'METAR EGLL 251651Z 19005KT M0400 FEW250', 400.0, M, true, false, 'Less than meters'",
-            "'METAR EGLL 251651Z 19005KT P9999 FEW250', 9999.0, M, false, true, 'Greater than meters'"
-    })
+            "'METAR EGLL 251651Z 19005KT 9999 FEW250', 9999.0, M, false, false, 'Unlimited visibility meters'", "'METAR EGLL 251651Z 19005KT 0800 FEW250', 800.0, M, false, false, 'Low visibility meters'", "'METAR EGLL 251651Z 19005KT M0400 FEW250', 400.0, M, true, false, 'Less than meters'", "'METAR EGLL 251651Z 19005KT P9999 FEW250', 9999.0, M, false, true, 'Greater than meters'"})
     @DisplayName("Should parse visibility in various formats")
-    void testParseVisibility(String metar, double expectedDistance, String expectedUnit,
-                             boolean expectedLessThan, boolean expectedGreaterThan, String scenario) {
+    void testParseVisibility(String metar, double expectedDistance, String expectedUnit, boolean expectedLessThan, boolean expectedGreaterThan, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertTrue(result.isSuccess(), "Should parse successfully: " + scenario);
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getVisibility(), "Visibility should not be null: " + scenario);
-        assertEquals(expectedDistance, data.getVisibility().distanceValue(),
-                "Distance value should match: " + scenario);
-        assertEquals(expectedUnit, data.getVisibility().unit(),
-                "Unit should match: " + scenario);
-        assertEquals(expectedLessThan, data.getVisibility().lessThan(),
-                "LessThan flag should match: " + scenario);
-        assertEquals(expectedGreaterThan, data.getVisibility().greaterThan(),
-                "GreaterThan flag should match: " + scenario);
+        assertEquals(expectedDistance, data.getVisibility().distanceValue(), "Distance value should match: " + scenario);
+        assertEquals(expectedUnit, data.getVisibility().unit(), "Unit should match: " + scenario);
+        assertEquals(expectedLessThan, data.getVisibility().lessThan(), "LessThan flag should match: " + scenario);
+        assertEquals(expectedGreaterThan, data.getVisibility().greaterThan(), "GreaterThan flag should match: " + scenario);
     }
 
     @Test
@@ -645,24 +672,13 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // Simple RVR with trend (no FT: metres)
-            "'METAR KJFK 251651Z 19005KT R22R/0400N', 22R, 400, , , , N, M, 'RVR with no-change trend'",
-            "'METAR KJFK 251651Z 19005KT R24/P2000N', 24, 2000, , , P, N, M, 'RVR greater than with trend'",
-            "'METAR KJFK 251651Z 19005KT R23R/0450N', 23R, 450, , , , N, M, 'RVR with right designator'",
-            "'METAR KJFK 251651Z 19005KT R23L/0350D', 23L, 350, , , , D, M, 'RVR with falling trend'",
-            "'METAR KJFK 251651Z 19005KT R22C/1200U', 22C, 1200, , , , U, M, 'RVR with rising trend and center designator'",
-            "'METAR KJFK 251651Z 19005KT R04L/M0400N', 04L, 400, , , M, N, M, 'RVR less than'",
+            "'METAR KJFK 251651Z 19005KT R22R/0400N', 22R, 400, , , , N, M, 'RVR with no-change trend'", "'METAR KJFK 251651Z 19005KT R24/P2000N', 24, 2000, , , P, N, M, 'RVR greater than with trend'", "'METAR KJFK 251651Z 19005KT R23R/0450N', 23R, 450, , , , N, M, 'RVR with right designator'", "'METAR KJFK 251651Z 19005KT R23L/0350D', 23L, 350, , , , D, M, 'RVR with falling trend'", "'METAR KJFK 251651Z 19005KT R22C/1200U', 22C, 1200, , , , U, M, 'RVR with rising trend and center designator'", "'METAR KJFK 251651Z 19005KT R04L/M0400N', 04L, 400, , , M, N, M, 'RVR less than'",
             // Variable RVR
-            "'METAR KJFK 251651Z 19005KT R23L/0900V6000FT', 23L, , 900, 6000, , , FT, 'Variable RVR with FT unit'",
-            "'METAR KJFK 251651Z 19005KT R22R/1200V1800N', 22R, , 1200, 1800, , N, M, 'Variable RVR with trend'",
-            "'METAR KJFK 251651Z 19005KT R04R/P6000VP6000FT', 04R, , 6000, 6000, P, , FT, 'Variable RVR with P prefix'",
+            "'METAR KJFK 251651Z 19005KT R23L/0900V6000FT', 23L, , 900, 6000, , , FT, 'Variable RVR with FT unit'", "'METAR KJFK 251651Z 19005KT R22R/1200V1800N', 22R, , 1200, 1800, , N, M, 'Variable RVR with trend'", "'METAR KJFK 251651Z 19005KT R04R/P6000VP6000FT', 04R, , 6000, 6000, P, , FT, 'Variable RVR with P prefix'",
             // Multiple RVR entries
-            "'METAR KJFK 251651Z 19005KT R23R/0450N R23L/0350N', 23L, 350, , , , N, M, 'Multiple RVR - verify last one'"
-    })
+            "'METAR KJFK 251651Z 19005KT R23R/0450N R23L/0350N', 23L, 350, , , , N, M, 'Multiple RVR - verify last one'"})
     @DisplayName("Should parse runway visual range (RVR) correctly")
-    void testParseRunwayVisualRange(String metar, String expectedRunway,
-                                    Integer expectedVisualRange, Integer expectedVarLow,
-                                    Integer expectedVarHigh, String expectedPrefix,
-                                    String expectedTrend, String expectedUnit) {
+    void testParseRunwayVisualRange(String metar, String expectedRunway, Integer expectedVisualRange, Integer expectedVarLow, Integer expectedVarHigh, String expectedPrefix, String expectedTrend, String expectedUnit) {
         // Parse METAR
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -847,21 +863,11 @@ class NoaaMetarParserTest {
     @ParameterizedTest(name = "{6}")
     @CsvSource({
             // Fixed RVR, FT unit
-            "R28L/1200FT,      28L, 1200,     ,     ,  , 'Fixed RVR FT, no suffix'",
-            "R28L/1200FT/U,    28L, 1200,     ,     , U, 'Fixed RVR FT, upward trend'",
-            "R28L/1200FT/D,    28L, 1200,     ,     , D, 'Fixed RVR FT, downward trend'",
-            "R28L/1200FT/N,    28L, 1200,     ,     , N, 'Fixed RVR FT, no-change trend'",
+            "R28L/1200FT,      28L, 1200,     ,     ,  , 'Fixed RVR FT, no suffix'", "R28L/1200FT/U,    28L, 1200,     ,     , U, 'Fixed RVR FT, upward trend'", "R28L/1200FT/D,    28L, 1200,     ,     , D, 'Fixed RVR FT, downward trend'", "R28L/1200FT/N,    28L, 1200,     ,     , N, 'Fixed RVR FT, no-change trend'",
             // Variable RVR, FT unit
-            "R08L/0800V1000FT,   08L, , 800, 1000,  , 'Variable RVR FT, no suffix'",
-            "R08L/0800V1000FT/U, 08L, , 800, 1000, U, 'Variable RVR FT, upward trend'",
-            "R08L/0800V1000FT/D, 08L, , 800, 1000, D, 'Variable RVR FT, downward trend'",
-            "R08L/0800V1000FT/N, 08L, , 800, 1000, N, 'Variable RVR FT, no-change trend'"
-    })
+            "R08L/0800V1000FT,   08L, , 800, 1000,  , 'Variable RVR FT, no suffix'", "R08L/0800V1000FT/U, 08L, , 800, 1000, U, 'Variable RVR FT, upward trend'", "R08L/0800V1000FT/D, 08L, , 800, 1000, D, 'Variable RVR FT, downward trend'", "R08L/0800V1000FT/N, 08L, , 800, 1000, N, 'Variable RVR FT, no-change trend'"})
     @DisplayName("Should parse RVR trend suffix and continue parsing the main body")
-    void testParseRvrTrendSuffixContinuesMainBody(String rvrGroup, String expectedRunway,
-                                                  Integer expectedVisualRange, Integer expectedVarLow,
-                                                  Integer expectedVarHigh, String expectedTrend,
-                                                  String description) {
+    void testParseRvrTrendSuffixContinuesMainBody(String rvrGroup, String expectedRunway, Integer expectedVisualRange, Integer expectedVarLow, Integer expectedVarHigh, String expectedTrend, String description) {
         String metar = "METAR CYVR 081500Z 11004KT 1/2SM " + rvrGroup + " FG VV002 10/10 A3009";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -883,16 +889,13 @@ class NoaaMetarParserTest {
         assertThat(rvr.trend()).as("Trend").isEqualTo(expectedTrend);
 
         // Everything after the RVR group was consumed
-        assertThat(data.getUnparsedMainBody())
-                .as("Tokens after the RVR group should not be left unparsed")
-                .isNullOrEmpty();
+        assertThat(data.getUnparsedMainBody()).as("Tokens after the RVR group should not be left unparsed").isNullOrEmpty();
     }
 
     @Test
     @DisplayName("Should parse CYVR variable RVR with /N on both runways (Issue #113)")
     void testParseCyvrVariableRvrWithTrendSuffix() {
-        String metar = "METAR CYVR 081500Z 11004KT 1/2SM R08L/0800V1000FT/N R08R/1600V2000FT/N "
-                + "FG VV002 10/10 A3009 RMK FG8 SLP192";
+        String metar = "METAR CYVR 081500Z 11004KT 1/2SM R08L/0800V1000FT/N R08R/1600V2000FT/N " + "FG VV002 10/10 A3009 RMK FG8 SLP192";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
         assertThat(result.isSuccess()).isTrue();
@@ -934,9 +937,7 @@ class NoaaMetarParserTest {
 
         // The bad group must not be silently consumed or turned into an RVR
         assertThat(data.getRvrForRunway("28L")).isNull();
-        assertThat(data.getUnparsedMainBody())
-                .as("Unrecognized RVR group should surface in unparsedMainBody")
-                .startsWith("R28L/1200FT/X");
+        assertThat(data.getUnparsedMainBody()).as("Unrecognized RVR group should surface in unparsedMainBody").startsWith("R28L/1200FT/X");
     }
 
     /**
@@ -964,8 +965,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse UAAA RVR and runway state groups separately (Issue #121)")
     void testParseUaaaRvrAndRunwayState() {
-        String metar = "2017/04/01 23:30 UAAA 012330Z 20002MPS 180V240 0100 R23R/0450N R23L/0350N "
-                + "FG VV002 01/00 Q1017 R23R/1///60 R23L/2/0150 NOSIG";
+        String metar = "2017/04/01 23:30 UAAA 012330Z 20002MPS 180V240 0100 R23R/0450N R23L/0350N " + "FG VV002 01/00 Q1017 R23R/1///60 R23L/2/0150 NOSIG";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
         assertThat(result.isSuccess()).isTrue();
@@ -981,9 +981,7 @@ class NoaaMetarParserTest {
         assertThat(data.getRvrForRunway("23L").getVisualRangeFeet()).isEqualTo(1148);
         assertThat(data.getMinimumRvrFeet()).isEqualTo(1148);
 
-        assertThat(data.getRunwayStates()).containsExactly(
-                RunwayState.fromCodes("23R", "1", "/", "//", "60"),
-                RunwayState.fromCodes("23L", "2", "/", "01", "50"));
+        assertThat(data.getRunwayStates()).containsExactly(RunwayState.fromCodes("23R", "1", "/", "//", "60"), RunwayState.fromCodes("23L", "2", "/", "01", "50"));
 
         assertThat(data.getUnparsedMainBody()).isNullOrEmpty();
     }
@@ -1004,18 +1002,9 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({
-            "R27/451291, 27,  DRY_SNOW,     BRAKING_POOR",
-            "R09/899299, 09,  COMPACTED_OR_ROLLED_SNOW, UNRELIABLE",
-            "R10/5998//, 10,  WET_SNOW,     NOT_REPORTED",
-            "R10///99//, 10,  NOT_REPORTED, NOT_REPORTED",
-            "R24/CLRD93, 24,  ,             BRAKING_MEDIUM",
-            "R24///////, 24,  ,             "
-    })
+    @CsvSource({"R27/451291, 27,  DRY_SNOW,     BRAKING_POOR", "R09/899299, 09,  COMPACTED_OR_ROLLED_SNOW, UNRELIABLE", "R10/5998//, 10,  WET_SNOW,     NOT_REPORTED", "R10///99//, 10,  NOT_REPORTED, NOT_REPORTED", "R24/CLRD93, 24,  ,             BRAKING_MEDIUM", "R24///////, 24,  ,             "})
     @DisplayName("Should parse runway state groups and continue parsing the main body")
-    void testParseRunwayStateContinuesMainBody(String group, String expectedRunway,
-                                               RunwayDeposit expectedDeposit,
-                                               FrictionCoefficient expectedFriction) {
+    void testParseRunwayStateContinuesMainBody(String group, String expectedRunway, RunwayDeposit expectedDeposit, FrictionCoefficient expectedFriction) {
         String metar = "METAR XXXX 111200Z 00000KT 9999 " + group + " M05/M07 Q1020";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -1054,8 +1043,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Minimum visibility: UEEE prevailing preserved, minimum and direction stored")
     void testMinimumVisibility_PrevailingPreservedAndMinimumStored_UEEE() {
-        NoaaMetarData data = parseData(
-                "METAR UEEE 180000Z 07001MPS 0350 0250SW R23/0450N FG VV003 M40/M43 Q1027 NOSIG");
+        NoaaMetarData data = parseData("METAR UEEE 180000Z 07001MPS 0350 0250SW R23/0450N FG VV003 M40/M43 Q1027 NOSIG");
 
         assertThat(data.getVisibility().distanceValue()).isEqualTo(350.0);
         assertThat(data.getVisibility().unit()).isEqualTo("M");
@@ -1084,8 +1072,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Minimum visibility: not below prevailing is stored with a WARNING issue")
     void testMinimumVisibility_NotBelowPrevailing_Warns() {
-        ParseResult<NoaaWeatherData> result = parser.parse(
-                "METAR EGLL 180020Z 24008KT 0800 1200NE BR OVC003 05/05 Q1012");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR EGLL 180020Z 24008KT 0800 1200NE BR OVC003 05/05 Q1012");
 
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
@@ -1110,12 +1097,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {
-            "METAR KJFK 180051Z 19005KT 10SM FEW100 16/M03 A3012",
-            "METAR EGLL 180020Z 24008KT CAVOK 05/03 Q1012",
-            "METAR EDDF 180020Z 24008KT 9999NDV FEW020 05/03 Q1012",
-            "METAR EDDF 180020Z 24008KT 9999 FEW020 05/03 Q1012"
-    })
+    @ValueSource(strings = {"METAR KJFK 180051Z 19005KT 10SM FEW100 16/M03 A3012", "METAR EGLL 180020Z 24008KT CAVOK 05/03 Q1012", "METAR EDDF 180020Z 24008KT 9999NDV FEW020 05/03 Q1012", "METAR EDDF 180020Z 24008KT 9999 FEW020 05/03 Q1012"})
     @DisplayName("Minimum visibility: none without a second metric group")
     void testMinimumVisibility_AbsentWithoutSecondGroup(String metar) {
         assertThat(parseData(metar).getMinimumVisibility()).isNull();
@@ -1136,8 +1118,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Minimum visibility: invalid direction is rejected; prevailing preserved")
     void testMinimumVisibility_InvalidDirection_Rejected() {
-        ParseResult<NoaaWeatherData> result = parser.parse(
-                "METAR UEEE 180000Z 07001MPS 0350 0250EW FG VV003 M40/M43 Q1027");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR UEEE 180000Z 07001MPS 0350 0250EW FG VV003 M40/M43 Q1027");
 
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
@@ -1172,41 +1153,27 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // Simple precipitation
-            "'METAR KJFK 251651Z 19005KT 10SM RA', RA, , , RA, , , 'Simple rain'",
-            "'METAR KJFK 251651Z 19005KT 10SM SN', SN, , , SN, , , 'Simple snow'",
-            "'METAR KJFK 251651Z 19005KT 10SM DZ', DZ, , , DZ, , , 'Simple drizzle'",
+            "'METAR KJFK 251651Z 19005KT 10SM RA', RA, , , RA, , , 'Simple rain'", "'METAR KJFK 251651Z 19005KT 10SM SN', SN, , , SN, , , 'Simple snow'", "'METAR KJFK 251651Z 19005KT 10SM DZ', DZ, , , DZ, , , 'Simple drizzle'",
 
             // With intensity
-            "'METAR KJFK 251651Z 19005KT 10SM -RA', -RA, -, , RA, , , 'Light rain'",
-            "'METAR KJFK 251651Z 19005KT 10SM +TSRA', +TSRA, +, TS, RA, , , 'Heavy thunderstorm with rain'",
-            "'METAR KJFK 251651Z 19005KT 10SM -SN', -SN, -, , SN, , , 'Light snow'",
+            "'METAR KJFK 251651Z 19005KT 10SM -RA', -RA, -, , RA, , , 'Light rain'", "'METAR KJFK 251651Z 19005KT 10SM +TSRA', +TSRA, +, TS, RA, , , 'Heavy thunderstorm with rain'", "'METAR KJFK 251651Z 19005KT 10SM -SN', -SN, -, , SN, , , 'Light snow'",
 
             // With descriptor
-            "'METAR KJFK 251651Z 19005KT 10SM SHSN', SHSN, , SH, SN, , , 'Snow showers'",
-            "'METAR KJFK 251651Z 19005KT 10SM FZDZ', FZDZ, , FZ, DZ, , , 'Freezing drizzle'",
-            "'METAR KJFK 251651Z 19005KT 10SM TSRA', TSRA, , TS, RA, , , 'Thunderstorm with rain'",
-            "'METAR KJFK 251651Z 19005KT 10SM BLSN', BLSN, , BL, SN, , , 'Blowing snow'",
+            "'METAR KJFK 251651Z 19005KT 10SM SHSN', SHSN, , SH, SN, , , 'Snow showers'", "'METAR KJFK 251651Z 19005KT 10SM FZDZ', FZDZ, , FZ, DZ, , , 'Freezing drizzle'", "'METAR KJFK 251651Z 19005KT 10SM TSRA', TSRA, , TS, RA, , , 'Thunderstorm with rain'", "'METAR KJFK 251651Z 19005KT 10SM BLSN', BLSN, , BL, SN, , , 'Blowing snow'",
 
             // Obscuration
-            "'METAR KJFK 251651Z 19005KT 3SM BR', BR, , , , BR, , 'Mist'",
-            "'METAR KJFK 251651Z 19005KT 1/2SM FG', FG, , , , FG, , 'Fog'",
-            "'METAR KJFK 251651Z 19005KT 5SM HZ', HZ, , , , HZ, , 'Haze'",
+            "'METAR KJFK 251651Z 19005KT 3SM BR', BR, , , , BR, , 'Mist'", "'METAR KJFK 251651Z 19005KT 1/2SM FG', FG, , , , FG, , 'Fog'", "'METAR KJFK 251651Z 19005KT 5SM HZ', HZ, , , , HZ, , 'Haze'",
 
             // Other phenomena
-            "'METAR KJFK 251651Z 19005KT 10SM SQ', SQ, , , , , SQ, 'Squall'",
-            "'METAR KJFK 251651Z 19005KT 10SM FC', FC, , , , , FC, 'Funnel cloud'",
+            "'METAR KJFK 251651Z 19005KT 10SM SQ', SQ, , , , , SQ, 'Squall'", "'METAR KJFK 251651Z 19005KT 10SM FC', FC, , , , , FC, 'Funnel cloud'",
 
             // Vicinity
-            "'METAR KJFK 251651Z 19005KT 10SM VCFG', VCFG, VC, , , FG, , 'Fog in vicinity'",
-            "'METAR KJFK 251651Z 19005KT 10SM VCTS', VCTS, VC, TS, , , , 'Thunderstorm in vicinity'",
+            "'METAR KJFK 251651Z 19005KT 10SM VCFG', VCFG, VC, , , FG, , 'Fog in vicinity'", "'METAR KJFK 251651Z 19005KT 10SM VCTS', VCTS, VC, TS, , , , 'Thunderstorm in vicinity'",
 
             // No significant weather
-            "'METAR KJFK 251651Z 19005KT 10SM NSW', NSW, , , , , NSW, 'No significant weather'"
-    })
+            "'METAR KJFK 251651Z 19005KT 10SM NSW', NSW, , , , , NSW, 'No significant weather'"})
     @DisplayName("Should parse present weather correctly")
-    void testParsePresentWeather(String metar, String expectedRaw, String expectedIntensity,
-                                 String expectedDescriptor, String expectedPrecipitation,
-                                 String expectedObscuration, String expectedOther) {
+    void testParsePresentWeather(String metar, String expectedRaw, String expectedIntensity, String expectedDescriptor, String expectedPrecipitation, String expectedObscuration, String expectedOther) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertTrue(result.isSuccess(), "Should parse successfully");
@@ -1444,9 +1411,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should not create a weather entry from the lone '-' in a spaced range (CYCG, #229)")
     void testLoneHyphenInRemarks_NoWeatherEntry_CYCG() {
-        ParseResult<NoaaWeatherData> result = parser.parse(
-                "METAR CYCG 241800Z 13002KT 3SM -SN FEW005 SCT017 OVC038 01/00 A3026 "
-                        + "RMK ST2SC1SC5 LO CLD S - NE SLP270");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR CYCG 241800Z 13002KT 3SM -SN FEW005 SCT017 OVC038 01/00 A3026 " + "RMK ST2SC1SC5 LO CLD S - NE SLP270");
 
         NoaaMetarData data = extractMetarData(result);
         assertThat(data.getRemarks().directionalWeather()).as("no 'Light: NE' entry").isNull();
@@ -1454,18 +1419,16 @@ class NoaaMetarParserTest {
         assertThat(data.getRemarks().seaLevelPressure()).isNotNull();
 
         // The real light snow in the main body is unaffected
-        assertThat(data.getConditions().presentWeather()).singleElement()
-                .satisfies(wx -> {
-                    assertThat(wx.isLight()).isTrue();
-                    assertThat(wx.precipitation()).isEqualTo("SN");
-                });
+        assertThat(data.getConditions().presentWeather()).singleElement().satisfies(wx -> {
+            assertThat(wx.isLight()).isTrue();
+            assertThat(wx.precipitation()).isEqualTo("SN");
+        });
     }
 
     @Test
     @DisplayName("Should leave a lone '-' in the main body unparsed, not as weather")
     void testLoneHyphenInMainBody_Unparsed() {
-        ParseResult<NoaaWeatherData> result =
-                parser.parse("METAR KJFK 151751Z 27012KT 10SM - FEW250 22/12 A3012");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KJFK 151751Z 27012KT 10SM - FEW250 22/12 A3012");
 
         NoaaMetarData data = extractMetarData(result);
         assertThat(data.getConditions().presentWeather()).isEmpty();
@@ -1518,17 +1481,9 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({
-            "'RERA',          RE,  ,   RA",
-            "'RETSRA',        RE,  TS, RA",
-            "'REFZRA',        RE,  FZ, RA",
-            "'REBLSN',        RE,  BL, SN",
-            "'RESHRASN',      RE,  SH, RASN",
-            "'REUP',          RE,  ,   UP"
-    })
+    @CsvSource({"'RERA',          RE,  ,   RA", "'RETSRA',        RE,  TS, RA", "'REFZRA',        RE,  FZ, RA", "'REBLSN',        RE,  BL, SN", "'RESHRASN',      RE,  SH, RASN", "'REUP',          RE,  ,   UP"})
     @DisplayName("Should parse single and combined recent weather codes")
-    void testParseRecentWeatherCodes(String group, String prefix, String expectedDescriptor,
-                                     String expectedPrecipitation) {
+    void testParseRecentWeatherCodes(String group, String prefix, String expectedDescriptor, String expectedPrecipitation) {
         String metar = "METAR XXXX 111200Z 00000KT 9999 FEW030 10/05 Q1015 " + group;
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -1553,9 +1508,7 @@ class NoaaMetarParserTest {
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRecentWeather())
-                .extracting(PresentWeather::rawCode)
-                .containsExactly("SN", "BLSN");
+        assertThat(data.getRecentWeather()).extracting(PresentWeather::rawCode).containsExactly("SN", "BLSN");
         assertThat(data.isNoSignificantChange()).isTrue();
         assertThat(data.getUnparsedMainBody()).isNullOrEmpty();
     }
@@ -1624,33 +1577,21 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // Simple cloud layers
-            "'METAR KJFK 251651Z 19005KT 10SM FEW250', FEW, 25000, , 'Few at 25000 feet'",
-            "'METAR KJFK 251651Z 19005KT 10SM SCT100', SCATTERED, 10000, , 'Scattered at 10000 feet'",
-            "'METAR KJFK 251651Z 19005KT 10SM BKN050', BROKEN, 5000, , 'Broken at 5000 feet'",
-            "'METAR KJFK 251651Z 19005KT 10SM OVC020', OVERCAST, 2000, , 'Overcast at 2000 feet'",
+            "'METAR KJFK 251651Z 19005KT 10SM FEW250', FEW, 25000, , 'Few at 25000 feet'", "'METAR KJFK 251651Z 19005KT 10SM SCT100', SCATTERED, 10000, , 'Scattered at 10000 feet'", "'METAR KJFK 251651Z 19005KT 10SM BKN050', BROKEN, 5000, , 'Broken at 5000 feet'", "'METAR KJFK 251651Z 19005KT 10SM OVC020', OVERCAST, 2000, , 'Overcast at 2000 feet'",
 
             // With cloud type
-            "'METAR KJFK 251651Z 19005KT 3SM BKN050CB', BROKEN, 5000, CB, 'Broken with cumulonimbus'",
-            "'METAR KJFK 251651Z 19005KT 5SM SCT040TCU', SCATTERED, 4000, TCU, 'Scattered with towering cumulus'",
+            "'METAR KJFK 251651Z 19005KT 3SM BKN050CB', BROKEN, 5000, CB, 'Broken with cumulonimbus'", "'METAR KJFK 251651Z 19005KT 5SM SCT040TCU', SCATTERED, 4000, TCU, 'Scattered with towering cumulus'",
 
             // Clear sky conditions
-            "'METAR KJFK 251651Z 19005KT 10SM SKC', SKC, , , 'Sky clear'",
-            "'METAR KJFK 251651Z 19005KT 10SM CLR', CLR, , , 'Clear'",
-            "'METAR KJFK 251651Z 19005KT 10SM NSC', NSC, , , 'No significant clouds'",
+            "'METAR KJFK 251651Z 19005KT 10SM SKC', SKC, , , 'Sky clear'", "'METAR KJFK 251651Z 19005KT 10SM CLR', CLR, , , 'Clear'", "'METAR KJFK 251651Z 19005KT 10SM NSC', NSC, , , 'No significant clouds'",
 
             // Vertical visibility
-            "'METAR KJFK 251651Z 19005KT 1/4SM VV008', VERTICAL_VISIBILITY, 800, , 'Vertical visibility 800 feet'",
-            "'METAR KJFK 251651Z 19005KT 1SM VV002', VERTICAL_VISIBILITY, 200, , 'Vertical visibility 200 feet'",
+            "'METAR KJFK 251651Z 19005KT 1/4SM VV008', VERTICAL_VISIBILITY, 800, , 'Vertical visibility 800 feet'", "'METAR KJFK 251651Z 19005KT 1SM VV002', VERTICAL_VISIBILITY, 200, , 'Vertical visibility 200 feet'",
 
             // Various heights
-            "'METAR KJFK 251651Z 19005KT 10SM FEW015', FEW, 1500, , 'Few at 1500 feet'",
-            "'METAR KJFK 251651Z 19005KT 10SM SCT035', SCATTERED, 3500, , 'Scattered at 3500 feet'",
-            "'METAR KJFK 251651Z 19005KT 10SM BKN008', BROKEN, 800, , 'Broken at 800 feet'",
-            "'METAR KJFK 251651Z 19005KT 10SM OVC012', OVERCAST, 1200, , 'Overcast at 1200 feet'"
-    })
+            "'METAR KJFK 251651Z 19005KT 10SM FEW015', FEW, 1500, , 'Few at 1500 feet'", "'METAR KJFK 251651Z 19005KT 10SM SCT035', SCATTERED, 3500, , 'Scattered at 3500 feet'", "'METAR KJFK 251651Z 19005KT 10SM BKN008', BROKEN, 800, , 'Broken at 800 feet'", "'METAR KJFK 251651Z 19005KT 10SM OVC012', OVERCAST, 1200, , 'Overcast at 1200 feet'"})
     @DisplayName("Should parse sky condition correctly")
-    void testParseSkyCondition(String metar, SkyCoverage expectedCoverage, Integer expectedHeightFeet,
-                               String expectedCloudType, String scenario) {
+    void testParseSkyCondition(String metar, SkyCoverage expectedCoverage, Integer expectedHeightFeet, String expectedCloudType, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertTrue(result.isSuccess(), "Should parse successfully: " + scenario);
@@ -1748,16 +1689,9 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({
-            "BKN030ACC,  BROKEN,     3000, ACC,  'Broken with altocumulus castellanus'",
-            "SCT045ACSL, SCATTERED,  4500, ACSL, 'Scattered with standing lenticular altocumulus'",
-            "FEW020CF,   FEW,        2000, CF,   'Few cumuliform'",
-            "OVC010SF,   OVERCAST,   1000, SF,   'Overcast stratiform'"
-    })
+    @CsvSource({"BKN030ACC,  BROKEN,     3000, ACC,  'Broken with altocumulus castellanus'", "SCT045ACSL, SCATTERED,  4500, ACSL, 'Scattered with standing lenticular altocumulus'", "FEW020CF,   FEW,        2000, CF,   'Few cumuliform'", "OVC010SF,   OVERCAST,   1000, SF,   'Overcast stratiform'"})
     @DisplayName("Should accept every CloudTypeAbbreviation code on a sky layer (Issue #140)")
-    void testParseSkyCondition_ExtendedCloudTypes(String group, SkyCoverage expectedCoverage,
-                                                  int expectedHeightFeet, String expectedCloudType,
-                                                  String scenario) {
+    void testParseSkyCondition_ExtendedCloudTypes(String group, SkyCoverage expectedCoverage, int expectedHeightFeet, String expectedCloudType, String scenario) {
         String metar = "METAR KJFK 121853Z 28016KT 10SM " + group + " 16/03 A3015";
 
         try (LogCapture rejected = LogCapture.of("weather.processing.parser.noaa.Rejected", Level.DEBUG)) {
@@ -1866,10 +1800,7 @@ class NoaaMetarParserTest {
         assertThat(skyConditions).hasSize(4);
 
         // Verify the lowest ceiling (BKN)
-        SkyCondition ceiling = skyConditions.stream()
-                .filter(SkyCondition::isCeiling)
-                .findFirst()
-                .orElse(null);
+        SkyCondition ceiling = skyConditions.stream().filter(SkyCondition::isCeiling).findFirst().orElse(null);
 
         assertThat(ceiling).isNotNull();
         assertThat(ceiling.coverage()).isEqualTo(SkyCoverage.BROKEN);
@@ -1974,35 +1905,24 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // Positive temperatures
-            "'METAR KJFK 251651Z 19005KT 10SM 22/12 A3015', 22.0, 12.0, 'Warm day'",
-            "'METAR KJFK 251651Z 19005KT 10SM 15/08 A3015', 15.0, 8.0, 'Mild day'",
-            "'METAR KJFK 251651Z 19005KT 10SM 30/20 A3015', 30.0, 20.0, 'Hot day'",
+            "'METAR KJFK 251651Z 19005KT 10SM 22/12 A3015', 22.0, 12.0, 'Warm day'", "'METAR KJFK 251651Z 19005KT 10SM 15/08 A3015', 15.0, 8.0, 'Mild day'", "'METAR KJFK 251651Z 19005KT 10SM 30/20 A3015', 30.0, 20.0, 'Hot day'",
 
             // Negative temperatures with M prefix
-            "'METAR KJFK 251651Z 19005KT 10SM M05/M12 A3015', -5.0, -12.0, 'Cold with negative dewpoint'",
-            "'METAR KJFK 251651Z 19005KT 10SM M15/M20 A3015', -15.0, -20.0, 'Very cold'",
-            "'METAR KJFK 251651Z 19005KT 10SM M01/M05 A3015', -1.0, -5.0, 'Below freezing'",
+            "'METAR KJFK 251651Z 19005KT 10SM M05/M12 A3015', -5.0, -12.0, 'Cold with negative dewpoint'", "'METAR KJFK 251651Z 19005KT 10SM M15/M20 A3015', -15.0, -20.0, 'Very cold'", "'METAR KJFK 251651Z 19005KT 10SM M01/M05 A3015', -1.0, -5.0, 'Below freezing'",
 
             // Freezing point
-            "'METAR KJFK 251651Z 19005KT 10SM 00/M01 A3015', 0.0, -1.0, 'At freezing point'",
-            "'METAR KJFK 251651Z 19005KT 10SM 01/00 A3015', 1.0, 0.0, 'Just above freezing'",
+            "'METAR KJFK 251651Z 19005KT 10SM 00/M01 A3015', 0.0, -1.0, 'At freezing point'", "'METAR KJFK 251651Z 19005KT 10SM 01/00 A3015', 1.0, 0.0, 'Just above freezing'",
 
             // Temperature without dewpoint
-            "'METAR KJFK 251651Z 19005KT 10SM 22/ A3015', 22.0, , 'Temperature only'",
-            "'METAR KJFK 251651Z 19005KT 10SM 15/ A3015', 15.0, , 'No dewpoint reported'",
+            "'METAR KJFK 251651Z 19005KT 10SM 22/ A3015', 22.0, , 'Temperature only'", "'METAR KJFK 251651Z 19005KT 10SM 15/ A3015', 15.0, , 'No dewpoint reported'",
 
             // Mixed positive/negative
-            "'METAR KJFK 251651Z 19005KT 10SM 05/M02 A3015', 5.0, -2.0, 'Positive temp, negative dewpoint'",
-            "'METAR KJFK 251651Z 19005KT 10SM 02/M05 A3015', 2.0, -5.0, 'Cool with frost'",
+            "'METAR KJFK 251651Z 19005KT 10SM 05/M02 A3015', 5.0, -2.0, 'Positive temp, negative dewpoint'", "'METAR KJFK 251651Z 19005KT 10SM 02/M05 A3015', 2.0, -5.0, 'Cool with frost'",
 
             // Single digit temperatures
-            "'METAR KJFK 251651Z 19005KT 10SM 08/05 A3015', 8.0, 5.0, 'Single digit positive'",
-            "'METAR KJFK 251651Z 19005KT 10SM M08/M12 A3015', -8.0, -12.0, 'Single digit negative'",
+            "'METAR KJFK 251651Z 19005KT 10SM 08/05 A3015', 8.0, 5.0, 'Single digit positive'", "'METAR KJFK 251651Z 19005KT 10SM M08/M12 A3015', -8.0, -12.0, 'Single digit negative'",
             // #180 - two-digit forms next to the rejected truncated ones
-            "'METAR KJFK 251651Z 19005KT 10SM 04/00 A3015', 4.0, 0.0, 'Two-digit zero dewpoint'",
-            "'METAR KJFK 251651Z 19005KT 10SM 04/M01 A3015', 4.0, -1.0, 'Two-digit negative dewpoint'",
-            "'METAR KJFK 251651Z 19005KT 10SM 04/// A3015', 4.0, , 'Missing dewpoint (//) keeps temperature'"
-    })
+            "'METAR KJFK 251651Z 19005KT 10SM 04/00 A3015', 4.0, 0.0, 'Two-digit zero dewpoint'", "'METAR KJFK 251651Z 19005KT 10SM 04/M01 A3015', 4.0, -1.0, 'Two-digit negative dewpoint'", "'METAR KJFK 251651Z 19005KT 10SM 04/// A3015', 4.0, , 'Missing dewpoint (//) keeps temperature'"})
     @DisplayName("Should parse temperature and dewpoint correctly")
     void testParseTemperature(String metar, Double expectedTemp, Double expectedDewpoint, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -2016,25 +1936,19 @@ class NoaaMetarParserTest {
         Temperature temp = data.getTemperature();
 
         // Assert temperature
-        assertEquals(expectedTemp, temp.celsius(), 0.01,
-                "Temperature mismatch for: " + scenario);
+        assertEquals(expectedTemp, temp.celsius(), 0.01, "Temperature mismatch for: " + scenario);
 
         // Assert dewpoint
         if (expectedDewpoint != null) {
             assertNotNull(temp.dewpointCelsius(), "Dewpoint should not be null for: " + scenario);
-            assertEquals(expectedDewpoint, temp.dewpointCelsius(), 0.01,
-                    "Dewpoint mismatch for: " + scenario);
+            assertEquals(expectedDewpoint, temp.dewpointCelsius(), 0.01, "Dewpoint mismatch for: " + scenario);
         } else {
             assertNull(temp.dewpointCelsius(), "Dewpoint should be null for: " + scenario);
         }
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 251651Z 19005KT 10SM // A3015', 'Missing temperature (//)' ",
-            "'METAR KJFK 251651Z 19005KT 10SM XX/XX A3015', 'Missing temperature (XX)'",
-            "'METAR KJFK 251651Z 19005KT 10SM MM/MM A3015', 'Missing temperature (MM)'"
-    })
+    @CsvSource({"'METAR KJFK 251651Z 19005KT 10SM // A3015', 'Missing temperature (//)' ", "'METAR KJFK 251651Z 19005KT 10SM XX/XX A3015', 'Missing temperature (XX)'", "'METAR KJFK 251651Z 19005KT 10SM MM/MM A3015', 'Missing temperature (MM)'"})
     @DisplayName("Should handle missing temperature indicators")
     void testParseMissingTemperature(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -2220,8 +2134,7 @@ class NoaaMetarParserTest {
     // ==================== DEW POINT ABOVE TEMPERATURE ====================
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({
-            "05/06,   5.0,  6.0",    // K36K 190555Z
+    @CsvSource({"05/06,   5.0,  6.0",    // K36K 190555Z
             "M02/M01, -2.0, -1.0",   // K46D 250555Z
             "M04/M03, -4.0, -3.0",   // K36K 260555Z
             "M01/00,  -1.0, 0.0",    // across zero
@@ -2229,8 +2142,7 @@ class NoaaMetarParserTest {
     })
     @DisplayName("Should keep temperature and dewpoint with a WARNING when the dewpoint is within tolerance above the temperature")
     void testTempDewpoint_DewpointAboveWithinTolerance_Warning(String group, double celsius, double dewpoint) {
-        ParseResult<NoaaWeatherData> result =
-                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 " + group + " A3012");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 " + group + " A3012");
 
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
@@ -2250,15 +2162,10 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({
-            "05/08,   5.0,  8.0",
-            "10/15,   10.0, 15.0",
-            "M05/M02, -5.0, -2.0"
-    })
+    @CsvSource({"05/08,   5.0,  8.0", "10/15,   10.0, 15.0", "M05/M02, -5.0, -2.0"})
     @DisplayName("Should keep the temperature and drop only the dewpoint when it is beyond tolerance above the temperature")
     void testTempDewpoint_DewpointAboveBeyondTolerance_DewpointRejected(String group, double celsius, double dewpoint) {
-        ParseResult<NoaaWeatherData> result =
-                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 " + group + " A3012");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 " + group + " A3012");
 
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
@@ -2280,8 +2187,7 @@ class NoaaMetarParserTest {
     @ValueSource(strings = {"05/05", "M01/M01", "M00/00", "22/12"})
     @DisplayName("Should raise no issue when the dewpoint is at or below the temperature")
     void testTempDewpoint_DewpointAtOrBelow_NoIssue(String group) {
-        ParseResult<NoaaWeatherData> result =
-                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 " + group + " A3012");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 " + group + " A3012");
 
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
@@ -2291,11 +2197,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {
-            "K36K 190555Z AUTO 22004KT 2SM BR CLR 05/06 A3018 RMK AO2 VIS 3/4V5",
-            "K46D 250555Z AUTO 16008KT 5SM BR OVC003 M02/M01 A3033 RMK AO2",
-            "K36K 260555Z AUTO 06004KT 10SM BKN029 BKN033 M04/M03 A3042"
-    })
+    @ValueSource(strings = {"K36K 190555Z AUTO 22004KT 2SM BR CLR 05/06 A3018 RMK AO2 VIS 3/4V5", "K46D 250555Z AUTO 16008KT 5SM BR OVC003 M02/M01 A3033 RMK AO2", "K36K 260555Z AUTO 06004KT 10SM BKN029 BKN033 M04/M03 A3042"})
     @DisplayName("Should keep temperature and dewpoint from the real reports in #221")
     void testTempDewpoint_RealReports_221(String metar) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -2305,15 +2207,13 @@ class NoaaMetarParserTest {
         assertThat(data.getTemperature()).isNotNull();
         assertThat(data.getTemperature().dewpointCelsius()).isNotNull();
         assertThat(data.getUnparsedMainBody()).isNull();
-        assertThat(result.getIssues()).extracting(ParseIssue::kind)
-                .containsExactly(ParseIssueKind.WARNING);
+        assertThat(result.getIssues()).extracting(ParseIssue::kind).containsExactly(ParseIssueKind.WARNING);
     }
 
     @Test
     @DisplayName("Should apply the same tolerance to the remarks T-group: within tolerance is a WARNING")
     void testHourlyTemperature_DewpointAboveWithinTolerance_Warning() {
-        ParseResult<NoaaWeatherData> result =
-                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 05/04 A3012 RMK AO2 T00500058");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 05/04 A3012 RMK AO2 T00500058");
 
         NoaaMetarData data = extractMetarData(result);
         assertThat(data.getRemarks().preciseTemperature().celsius()).isEqualTo(5.0);
@@ -2331,8 +2231,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should keep the remarks T-group temperature and drop a dewpoint beyond tolerance")
     void testHourlyTemperature_DewpointAboveBeyondTolerance_DewpointRejected() {
-        ParseResult<NoaaWeatherData> result =
-                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 05/04 A3012 RMK AO2 T00500080");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 05/04 A3012 RMK AO2 T00500080");
 
         NoaaMetarData data = extractMetarData(result);
         assertThat(data.getRemarks().preciseTemperature().celsius()).isEqualTo(5.0);
@@ -2350,26 +2249,20 @@ class NoaaMetarParserTest {
     @DisplayName("Should count a tenths excess of exactly 2.0 as within tolerance despite floating point")
     void testHourlyTemperature_TenthsAtToleranceBoundary_Warning() {
         // T1003 0017 → -0.3 / +1.7: 2.0 in tenths, 1.9999... or 2.0000...1 in doubles
-        ParseResult<NoaaWeatherData> result =
-                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 M00/M01 A3012 RMK AO2 T10030017");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 M00/M01 A3012 RMK AO2 T10030017");
 
-        assertThat(result.getIssues()).singleElement()
-                .satisfies(issue -> assertThat(issue.kind()).isEqualTo(ParseIssueKind.WARNING));
+        assertThat(result.getIssues()).singleElement().satisfies(issue -> assertThat(issue.kind()).isEqualTo(ParseIssueKind.WARNING));
         assertThat(extractMetarData(result).getRemarks().preciseTemperature().dewpointCelsius()).isEqualTo(1.7);
     }
 
     @Test
     @DisplayName("Should log an accepted questionable dewpoint at DEBUG on the Warning category, not as a rejection")
     void testDewpointWarningLoggedOnWarningCategory() {
-        try (LogCapture warnings = LogCapture.of("weather.processing.parser.noaa.Warning", Level.DEBUG);
-             LogCapture rejected = LogCapture.of("weather.processing.parser.noaa.Rejected", Level.DEBUG)) {
+        try (LogCapture warnings = LogCapture.of("weather.processing.parser.noaa.Warning", Level.DEBUG); LogCapture rejected = LogCapture.of("weather.processing.parser.noaa.Rejected", Level.DEBUG)) {
 
             parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 05/06 A3012");
 
-            assertThat(warnings.events()).singleElement()
-                    .extracting(event -> event.getMessage().getFormattedMessage())
-                    .asString()
-                    .startsWith("Warning tempDewpoint '05/06' [Temperature.dewpointCelsius]");
+            assertThat(warnings.events()).singleElement().extracting(event -> event.getMessage().getFormattedMessage()).asString().startsWith("Warning tempDewpoint '05/06' [Temperature.dewpointCelsius]");
             assertThat(rejected.events()).isEmpty();
         }
     }
@@ -2377,8 +2270,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should record a repeated dewpoint warning once per report")
     void testTempDewpoint_RepeatedGroup_WarningRecordedOnce() {
-        ParseResult<NoaaWeatherData> result =
-                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 05/06 05/06 A3012");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 05/06 05/06 A3012");
 
         assertThat(result.isSuccess()).isTrue();
         assertThat(extractMetarData(result).getTemperature().dewpointCelsius()).isEqualTo(6.0);
@@ -2393,28 +2285,19 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // North American format (A prefix)
-            "'METAR KJFK 251651Z 19005KT 10SM A3015', 30.15, INCHES_HG, 'Standard North American format'",
-            "'METAR KJFK 251651Z 19005KT 10SM A2992', 29.92, INCHES_HG, 'Standard sea level pressure'",
-            "'METAR KJFK 251651Z 19005KT 10SM A3050', 30.50, INCHES_HG, 'High pressure'",
-            "'METAR KJFK 251651Z 19005KT 10SM A2950', 29.50, INCHES_HG, 'Low pressure'",
+            "'METAR KJFK 251651Z 19005KT 10SM A3015', 30.15, INCHES_HG, 'Standard North American format'", "'METAR KJFK 251651Z 19005KT 10SM A2992', 29.92, INCHES_HG, 'Standard sea level pressure'", "'METAR KJFK 251651Z 19005KT 10SM A3050', 30.50, INCHES_HG, 'High pressure'", "'METAR KJFK 251651Z 19005KT 10SM A2950', 29.50, INCHES_HG, 'Low pressure'",
 
             // International format (Q prefix)
-            "'METAR EGLL 251651Z 19005KT 10SM Q1013', 1013.0, HECTOPASCALS, 'Standard international format'",
-            "'METAR EGLL 251651Z 19005KT 10SM Q0998', 998.0, HECTOPASCALS, 'Low pressure hPa'",
-            "'METAR EGLL 251651Z 19005KT 10SM Q1030', 1030.0, HECTOPASCALS, 'High pressure hPa'",
-            "'METAR EGLL 251651Z 19005KT 10SM Q0950', 950.0, HECTOPASCALS, 'Very low pressure (hurricane)'",
+            "'METAR EGLL 251651Z 19005KT 10SM Q1013', 1013.0, HECTOPASCALS, 'Standard international format'", "'METAR EGLL 251651Z 19005KT 10SM Q0998', 998.0, HECTOPASCALS, 'Low pressure hPa'", "'METAR EGLL 251651Z 19005KT 10SM Q1030', 1030.0, HECTOPASCALS, 'High pressure hPa'", "'METAR EGLL 251651Z 19005KT 10SM Q0950', 950.0, HECTOPASCALS, 'Very low pressure (hurricane)'",
 
             // QNH format
-            "'METAR EGLL 251651Z 19005KT 10SM QNH1013', 1013.0, HECTOPASCALS, 'QNH format'",
-            "'METAR EGLL 251651Z 19005KT 10SM QNH1025', 1025.0, HECTOPASCALS, 'QNH high pressure'",
+            "'METAR EGLL 251651Z 19005KT 10SM QNH1013', 1013.0, HECTOPASCALS, 'QNH format'", "'METAR EGLL 251651Z 19005KT 10SM QNH1025', 1025.0, HECTOPASCALS, 'QNH high pressure'",
 
             // Older INS suffix format
-            "'METAR KJFK 251651Z 19005KT 10SM 2992INS', 29.92, INCHES_HG, 'INS suffix format'",
-            "'METAR KJFK 251651Z 19005KT 10SM 3015INS', 30.15, INCHES_HG, 'INS suffix high pressure'",
+            "'METAR KJFK 251651Z 19005KT 10SM 2992INS', 29.92, INCHES_HG, 'INS suffix format'", "'METAR KJFK 251651Z 19005KT 10SM 3015INS', 30.15, INCHES_HG, 'INS suffix high pressure'",
 
             // No prefix (value-based detection)
-            "'METAR EGLL 251651Z 19005KT 10SM 998', 998.0, HECTOPASCALS, 'No prefix - 3 digits hPa'"
-    })
+            "'METAR EGLL 251651Z 19005KT 10SM 998', 998.0, HECTOPASCALS, 'No prefix - 3 digits hPa'"})
     @DisplayName("Should parse altimeter/pressure correctly")
     void testParseAltimeter(String metar, Double expectedValue, PressureUnit expectedUnit, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -2428,10 +2311,8 @@ class NoaaMetarParserTest {
         Pressure pressure = data.getPressure();
 
         // Assert pressure value and unit
-        assertEquals(expectedValue, pressure.value(), 0.01,
-                "Pressure value mismatch for: " + scenario);
-        assertEquals(expectedUnit, pressure.unit(),
-                "Pressure unit mismatch for: " + scenario);
+        assertEquals(expectedValue, pressure.value(), 0.01, "Pressure value mismatch for: " + scenario);
+        assertEquals(expectedUnit, pressure.unit(), "Pressure unit mismatch for: " + scenario);
     }
 
     @Test
@@ -2729,12 +2610,7 @@ class NoaaMetarParserTest {
     @DisplayName("Should parse pressure from multiple formats in sequence")
     void testMultipleAltimeterFormats() {
         // Test different formats parse correctly
-        String[] metars = {
-                "METAR KJFK 251651Z 19005KT 10SM A3015",
-                "METAR EGLL 251651Z 19005KT 10SM Q1013",
-                "METAR KJFK 251651Z 19005KT 10SM QNH1013",
-                "METAR KJFK 251651Z 19005KT 10SM 2992INS"
-        };
+        String[] metars = {"METAR KJFK 251651Z 19005KT 10SM A3015", "METAR EGLL 251651Z 19005KT 10SM Q1013", "METAR KJFK 251651Z 19005KT 10SM QNH1013", "METAR KJFK 251651Z 19005KT 10SM 2992INS"};
 
         for (String metar : metars) {
             ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -2771,22 +2647,15 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM FEW250 22/12 A3015 RMK AO2', 'No NOSIG'",
-            "'METAR KJFK 121853Z 28016KT 10SM FEW250 22/12 A3015', 'No NOSIG or RMK'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM FEW250 22/12 A3015 RMK AO2', 'No NOSIG'", "'METAR KJFK 121853Z 28016KT 10SM FEW250 22/12 A3015', 'No NOSIG or RMK'"})
     @DisplayName("Should have false noSignificantChange when NOSIG not present")
     void testNoSignificantChange_NotPresent(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
-        assertThat(data.isNoSignificantChange())
-                .as("NOSIG should be false: %s", scenario)
-                .isFalse();
+        assertThat(data.isNoSignificantChange()).as("NOSIG should be false: %s", scenario).isFalse();
     }
 
     // ========== REMARKS PARSING TESTS ==========
@@ -2856,8 +2725,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse manually augmented station type - KBLV real-world (AO2A)")
     void testParseAutomatedStationType_Augmented_KBLV() {
-        String metar = "METAR KBLV 011657Z AUTO 25015G30KT 210V290 3/8SM " +
-                "R32L/1000FT FG BKN005 01/M01 A2984 RMK A02A SLP034";
+        String metar = "METAR KBLV 011657Z AUTO 25015G30KT 210V290 3/8SM " + "R32L/1000FT FG BKN005 01/M01 A2984 RMK A02A SLP034";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -2867,12 +2735,10 @@ class NoaaMetarParserTest {
         assertNotNull(data.getRemarks(), "Remarks should not be null");
         assertEquals(AutomatedStationType.AO2A, data.getRemarks().automatedStationType());
         assertTrue(data.getRemarks().hasPrecipitationDiscriminator());
-        assertTrue(data.getRemarks().automatedStationType().hasManualAugmentation(),
-                "A02A should indicate manual augmentation");
+        assertTrue(data.getRemarks().automatedStationType().hasManualAugmentation(), "A02A should indicate manual augmentation");
 
         assertNotNull(data.getRemarks().seaLevelPressure());
-        assertEquals(1003.4, data.getRemarks().seaLevelPressure().toHectopascals(), 0.1,
-                "SLP034 should decode to 1003.4 hPa");
+        assertEquals(1003.4, data.getRemarks().seaLevelPressure().toHectopascals(), 0.1, "SLP034 should decode to 1003.4 hPa");
 
         assertNull(data.getRemarks().freeText());
     }
@@ -2891,8 +2757,7 @@ class NoaaMetarParserTest {
         assertEquals(AutomatedStationType.AO2A, data.getRemarks().automatedStationType());
 
         if (data.getRemarks().freeText() != null) {
-            assertTrue(data.getRemarks().freeText().isBlank(),
-                    "Free text should be blank when only AO2A present");
+            assertTrue(data.getRemarks().freeText().isBlank(), "Free text should be blank when only AO2A present");
         }
     }
 
@@ -2913,8 +2778,7 @@ class NoaaMetarParserTest {
 
         // SLP121 should be parsed
         assertNotNull(data.getRemarks().seaLevelPressure(), "Sea level pressure should be parsed");
-        assertEquals(1012.1, data.getRemarks().seaLevelPressure().toHectopascals(), 0.1,
-                "SLP121 should decode to 1012.1 hPa");
+        assertEquals(1012.1, data.getRemarks().seaLevelPressure().toHectopascals(), 0.1, "SLP121 should decode to 1012.1 hPa");
 
         // T-group should be parsed
         assertNotNull(data.getRemarks().preciseTemperature(), "Precise temperature should be parsed");
@@ -2923,17 +2787,12 @@ class NoaaMetarParserTest {
 
         // No unparsed free text should remain (all remarks parsed)
         if (data.getRemarks().freeText() != null) {
-            assertTrue(data.getRemarks().freeText().isBlank(),
-                    "All remarks should be parsed");
+            assertTrue(data.getRemarks().freeText().isBlank(), "All remarks should be parsed");
         }
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM FEW250 22/12 A3015', 'No RMK section'",
-            "'METAR KJFK 121853Z 28016KT 10SM FEW250 22/12 A3015 RMK', 'Empty RMK section'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK   ', 'RMK with only whitespace'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM FEW250 22/12 A3015', 'No RMK section'", "'METAR KJFK 121853Z 28016KT 10SM FEW250 22/12 A3015 RMK', 'Empty RMK section'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK   ', 'RMK with only whitespace'"})
     @DisplayName("Should handle METARs with missing or empty remarks")
     void testParseMetarWithMissingOrEmptyRemarks(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -2943,8 +2802,7 @@ class NoaaMetarParserTest {
 
         // Remarks should be null or empty
         if (data.getRemarks() != null) {
-            assertTrue(data.getRemarks().isEmpty(),
-                    "Remarks should be empty for: " + scenario);
+            assertTrue(data.getRemarks().isEmpty(), "Remarks should be empty for: " + scenario);
         }
     }
 
@@ -2977,8 +2835,7 @@ class NoaaMetarParserTest {
         assertEquals(AutomatedStationType.AO2, data.getRemarks().automatedStationType());
         // Free text should be null or blank since AO2 was the only remark
         if (data.getRemarks().freeText() != null) {
-            assertTrue(data.getRemarks().freeText().isBlank(),
-                    "Free text should be blank when only AO2 present");
+            assertTrue(data.getRemarks().freeText().isBlank(), "Free text should be blank when only AO2 present");
         }
     }
 
@@ -2999,8 +2856,7 @@ class NoaaMetarParserTest {
 
         // SLP210 should be parsed
         assertNotNull(data.getRemarks().seaLevelPressure(), "Sea level pressure should be parsed");
-        assertEquals(1021.0, data.getRemarks().seaLevelPressure().toHectopascals(), 0.1,
-                "SLP210 should decode to 1021.0 hPa");
+        assertEquals(1021.0, data.getRemarks().seaLevelPressure().toHectopascals(), 0.1, "SLP210 should decode to 1021.0 hPa");
 
         // T-group should be parsed
         assertNotNull(data.getRemarks().preciseTemperature());
@@ -3036,15 +2892,9 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO1', AO1, false, 'AO1 without precipitation discriminator'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2', AO2, true, 'AO2 with precipitation discriminator'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK A01', AO1, false, 'A01 OCR error corrected to AO1'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK A02', AO2, true, 'A02 OCR error corrected to AO2'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO1', AO1, false, 'AO1 without precipitation discriminator'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2', AO2, true, 'AO2 with precipitation discriminator'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK A01', AO1, false, 'A01 OCR error corrected to AO1'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK A02', AO2, true, 'A02 OCR error corrected to AO2'"})
     @DisplayName("Should parse various automated station types correctly")
-    void testParseVariousAutomatedStationTypes(String metar, AutomatedStationType expectedType,
-                                               boolean expectedHasDiscriminator, String scenario) {
+    void testParseVariousAutomatedStationTypes(String metar, AutomatedStationType expectedType, boolean expectedHasDiscriminator, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertTrue(result.isSuccess(), "Should parse successfully: " + scenario);
@@ -3056,28 +2906,20 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO1A', AO1, false, 'AO1A - no precip discriminator, augmented'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2A', AO2, true, 'AO2A - with precip discriminator, augmented'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK A01A', AO1, false, 'A01A OCR error corrected to AO1A'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK A02A', AO2, true, 'A02A OCR error corrected to AO2A'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO1A', AO1, false, 'AO1A - no precip discriminator, augmented'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2A', AO2, true, 'AO2A - with precip discriminator, augmented'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK A01A', AO1, false, 'A01A OCR error corrected to AO1A'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK A02A', AO2, true, 'A02A OCR error corrected to AO2A'"})
     @DisplayName("Should parse augmented automated station types correctly")
-    void testParseAugmentedAutomatedStationTypes(String metar, AutomatedStationType expectedBaseType,
-                                                 boolean expectedHasDiscriminator, String scenario) {
+    void testParseAugmentedAutomatedStationTypes(String metar, AutomatedStationType expectedBaseType, boolean expectedHasDiscriminator, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertTrue(result.isSuccess(), "Should parse successfully: " + scenario);
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks(), scenario);
-        assertTrue(data.getRemarks().automatedStationType().hasManualAugmentation(),
-                "Should be augmented: " + scenario);
+        assertTrue(data.getRemarks().automatedStationType().hasManualAugmentation(), "Should be augmented: " + scenario);
         assertEquals(expectedHasDiscriminator, data.getRemarks().hasPrecipitationDiscriminator(), scenario);
 
         // Confirm it resolved to the matching augmented constant, not just any augmented type
-        AutomatedStationType expectedAugmented = expectedBaseType == AutomatedStationType.AO1
-                ? AutomatedStationType.AO1A : AutomatedStationType.AO2A;
+        AutomatedStationType expectedAugmented = expectedBaseType == AutomatedStationType.AO1 ? AutomatedStationType.AO1A : AutomatedStationType.AO2A;
         assertEquals(expectedAugmented, data.getRemarks().automatedStationType(), scenario);
     }
 
@@ -3107,8 +2949,7 @@ class NoaaMetarParserTest {
 
         // SLP201 should be parsed
         assertNotNull(data.getRemarks().seaLevelPressure(), "Sea level pressure should be parsed");
-        assertEquals(1020.1, data.getRemarks().seaLevelPressure().toHectopascals(), 0.1,
-                "SLP201 should decode to 1020.1 hPa");
+        assertEquals(1020.1, data.getRemarks().seaLevelPressure().toHectopascals(), 0.1, "SLP201 should decode to 1020.1 hPa");
 
         // T02330139 should be parsed
         assertNotNull(data.getRemarks().preciseTemperature());
@@ -3133,8 +2974,7 @@ class NoaaMetarParserTest {
 
         // SLP210 should be parsed
         assertNotNull(data.getRemarks().seaLevelPressure(), "Sea level pressure should be parsed");
-        assertEquals(1021.0, data.getRemarks().seaLevelPressure().toHectopascals(), 0.1,
-                "SLP210 should decode to 1021.0 hPa");
+        assertEquals(1021.0, data.getRemarks().seaLevelPressure().toHectopascals(), 0.1, "SLP210 should decode to 1021.0 hPa");
 
         // T-group should be parsed
         assertNotNull(data.getRemarks().preciseTemperature());
@@ -3157,8 +2997,7 @@ class NoaaMetarParserTest {
         assertNotNull(data.getRemarks());
         // Invalid digit should result in null automated station type
         // but remarks should still be created with free text
-        assertNull(data.getRemarks().automatedStationType(),
-                "Invalid AO9 should not set automated station type");
+        assertNull(data.getRemarks().automatedStationType(), "Invalid AO9 should not set automated station type");
 
         // The unparsed text should still be captured
         if (data.getRemarks().freeText() != null) {
@@ -3168,8 +3007,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "METAR KJFK 121853Z 28016KT 10SM RMK AO9A",     // Invalid digit 9, with augmentation suffix
+    @ValueSource(strings = {"METAR KJFK 121853Z 28016KT 10SM RMK AO9A",     // Invalid digit 9, with augmentation suffix
             "METAR KJFK 121853Z 28016KT 10SM RMK A03A",     // Invalid digit 3, OCR variant, with augmentation suffix
             "METAR KJFK 121853Z 28016KT 10SM RMK AO0A"      // Invalid digit 0, with augmentation suffix
     })
@@ -3181,8 +3019,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks(), "Should have remarks object");
-        assertNull(data.getRemarks().automatedStationType(),
-                "Invalid AO digit should result in null automated station type, even with augmentation suffix present");
+        assertNull(data.getRemarks().automatedStationType(), "Invalid AO digit should result in null automated station type, even with augmentation suffix present");
     }
 
     @Test
@@ -3197,8 +3034,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks());
-        assertNull(data.getRemarks().automatedStationType(),
-                "Malformed pattern should not match");
+        assertNull(data.getRemarks().automatedStationType(), "Malformed pattern should not match");
         assertNotNull(data.getRemarks().freeText());
     }
 
@@ -3231,8 +3067,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks());
-        assertNull(data.getRemarks().automatedStationType(),
-                "AO3 is invalid, should be null");
+        assertNull(data.getRemarks().automatedStationType(), "AO3 is invalid, should be null");
     }
 
     @Test
@@ -3252,8 +3087,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "METAR KJFK 121853Z 28016KT 10SM RMK AO5",     // Invalid digit 5
+    @ValueSource(strings = {"METAR KJFK 121853Z 28016KT 10SM RMK AO5",     // Invalid digit 5
             "METAR KJFK 121853Z 28016KT 10SM RMK AO7",     // Invalid digit 7
             "METAR KJFK 121853Z 28016KT 10SM RMK A03",     // Invalid digit 3
             "METAR KJFK 121853Z 28016KT 10SM RMK A04"      // Invalid digit 4
@@ -3266,8 +3100,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks(), "Should have remarks object");
-        assertNull(data.getRemarks().automatedStationType(),
-                "Invalid AO digit should result in null automated station type");
+        assertNull(data.getRemarks().automatedStationType(), "Invalid AO digit should result in null automated station type");
     }
 
     // ========== SEA LEVEL PRESSURE PARSING TESTS ==========
@@ -3275,20 +3108,13 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // High values (>= 500): add 900
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP982', 998.2, 'High pressure - hurricane level'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP500', 950.0, 'Boundary high value'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SLP982', 998.2, 'High without AO2'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP982', 998.2, 'High pressure - hurricane level'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP500', 950.0, 'Boundary high value'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SLP982', 998.2, 'High without AO2'",
 
             // Low values (< 500): add 1000
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 1021.0, 'Standard pressure'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP145', 1014.5, 'Normal pressure'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP499', 1049.9, 'Boundary low value'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SLP210', 1021.0, 'Low without AO2'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 1021.0, 'Standard pressure'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP145', 1014.5, 'Normal pressure'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP499', 1049.9, 'Boundary low value'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SLP210', 1021.0, 'Low without AO2'",
 
             // Edge cases
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP000', 1000.0, 'Minimum value'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP999', 999.9, 'Maximum value'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP000', 1000.0, 'Minimum value'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP999', 999.9, 'Maximum value'"})
     @DisplayName("Should parse sea level pressure correctly")
     void testParseSeaLevelPressure(String metar, double expectedHPa, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -3297,12 +3123,10 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks(), "Remarks should not be null: " + scenario);
-        assertNotNull(data.getRemarks().seaLevelPressure(),
-                "Sea level pressure should not be null: " + scenario);
+        assertNotNull(data.getRemarks().seaLevelPressure(), "Sea level pressure should not be null: " + scenario);
 
         double actualHPa = data.getRemarks().seaLevelPressure().toHectopascals();
-        assertEquals(expectedHPa, actualHPa, 0.1,
-                "Sea level pressure mismatch for: " + scenario);
+        assertEquals(expectedHPa, actualHPa, 0.1, "Sea level pressure mismatch for: " + scenario);
     }
 
     @Test
@@ -3316,8 +3140,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks());
-        assertNull(data.getRemarks().seaLevelPressure(),
-                "SLPNO should result in null pressure");
+        assertNull(data.getRemarks().seaLevelPressure(), "SLPNO should result in null pressure");
 
         // AO2 should be parsed
         assertEquals(AutomatedStationType.AO2, data.getRemarks().automatedStationType());
@@ -3448,11 +3271,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP055', 1005.5, 'Extremely high pressure'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP920', 992.0, 'Extremely low pressure (hurricane level)'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP500', 950.0, 'Boundary value 500 (uses 900 + 50.0)'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP055', 1005.5, 'Extremely high pressure'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP920', 992.0, 'Extremely low pressure (hurricane level)'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP500', 950.0, 'Boundary value 500 (uses 900 + 50.0)'"})
     @DisplayName("Should handle extreme and boundary sea level pressure values")
     void testParseExtremePressureValues(String metar, double expectedHPa, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -3460,10 +3279,8 @@ class NoaaMetarParserTest {
         assertTrue(result.isSuccess(), "Should parse successfully: " + scenario);
         NoaaMetarData data = extractMetarData(result);
 
-        assertNotNull(data.getRemarks().seaLevelPressure(),
-                "Sea level pressure should not be null: " + scenario);
-        assertEquals(expectedHPa, data.getRemarks().seaLevelPressure().toHectopascals(), 0.1,
-                "Sea level pressure mismatch for: " + scenario);
+        assertNotNull(data.getRemarks().seaLevelPressure(), "Sea level pressure should not be null: " + scenario);
+        assertEquals(expectedHPa, data.getRemarks().seaLevelPressure().toHectopascals(), 0.1, "Sea level pressure mismatch for: " + scenario);
     }
 
     @Test
@@ -3501,8 +3318,7 @@ class NoaaMetarParserTest {
             "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK T12781289', -27.8, -28.9, 'Very cold conditions'",
 
             // Very hot
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK T04670311', 46.7, 31.1, 'Very hot conditions'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK T04670311', 46.7, 31.1, 'Very hot conditions'"})
     @DisplayName("Should parse T-group with temperature and dewpoint")
     void testParseHourlyTemperatureWithDewpoint(String metar, double expectedTemp, double expectedDewpt, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -3511,18 +3327,14 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks(), "Remarks should not be null: " + scenario);
-        assertNotNull(data.getRemarks().preciseTemperature(),
-                "Precise temperature should not be null: " + scenario);
+        assertNotNull(data.getRemarks().preciseTemperature(), "Precise temperature should not be null: " + scenario);
 
         // Verify temperature
-        assertEquals(expectedTemp, data.getRemarks().preciseTemperature().celsius(), 0.1,
-                "Temperature mismatch for: " + scenario);
+        assertEquals(expectedTemp, data.getRemarks().preciseTemperature().celsius(), 0.1, "Temperature mismatch for: " + scenario);
 
         // Verify dewpoint
-        assertNotNull(data.getRemarks().preciseTemperature().dewpointCelsius(),
-                "Dewpoint should not be null: " + scenario);
-        assertEquals(expectedDewpt, data.getRemarks().preciseTemperature().dewpointCelsius(), 0.1,
-                "Dewpoint mismatch for: " + scenario);
+        assertNotNull(data.getRemarks().preciseTemperature().dewpointCelsius(), "Dewpoint should not be null: " + scenario);
+        assertEquals(expectedDewpt, data.getRemarks().preciseTemperature().dewpointCelsius(), 0.1, "Dewpoint mismatch for: " + scenario);
     }
 
     @Test
@@ -3542,8 +3354,7 @@ class NoaaMetarParserTest {
         assertEquals(23.3, data.getRemarks().preciseTemperature().celsius(), 0.1);
 
         // Dewpoint should be null (not reported)
-        assertNull(data.getRemarks().preciseTemperature().dewpointCelsius(),
-                "Dewpoint should be null when not reported");
+        assertNull(data.getRemarks().preciseTemperature().dewpointCelsius(), "Dewpoint should be null when not reported");
     }
 
     @Test
@@ -3580,8 +3391,7 @@ class NoaaMetarParserTest {
 
         // No unparsed free text should remain
         if (data.getRemarks().freeText() != null) {
-            assertTrue(data.getRemarks().freeText().isBlank(),
-                    "All remarks should be parsed, no free text expected");
+            assertTrue(data.getRemarks().freeText().isBlank(), "All remarks should be parsed, no free text expected");
         }
     }
 
@@ -3683,18 +3493,11 @@ class NoaaMetarParserTest {
         assertEquals(13.9, data.getRemarks().preciseTemperature().dewpointCelsius(), 0.1);
 
         // T-group should be more precise
-        assertNotEquals(data.getTemperature().celsius(),
-                data.getRemarks().preciseTemperature().celsius(),
-                "T-group should provide more precise temperature");
+        assertNotEquals(data.getTemperature().celsius(), data.getRemarks().preciseTemperature().celsius(), "T-group should provide more precise temperature");
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM RMK T0000', 0.0, 'Zero degrees'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK T1000', -0.0, 'Negative zero'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK T0001', 0.1, 'Just above freezing'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK T1001', -0.1, 'Just below freezing'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM RMK T0000', 0.0, 'Zero degrees'", "'METAR KJFK 121853Z 28016KT 10SM RMK T1000', -0.0, 'Negative zero'", "'METAR KJFK 121853Z 28016KT 10SM RMK T0001', 0.1, 'Just above freezing'", "'METAR KJFK 121853Z 28016KT 10SM RMK T1001', -0.1, 'Just below freezing'"})
     @DisplayName("Should handle freezing point edge cases")
     void testFreezingPointEdgeCases(String metar, double expectedTemp, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -3703,8 +3506,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks().preciseTemperature());
-        assertEquals(expectedTemp, data.getRemarks().preciseTemperature().celsius(), 0.1,
-                scenario);
+        assertEquals(expectedTemp, data.getRemarks().preciseTemperature().celsius(), 0.1, scenario);
     }
 
     @Test
@@ -3742,14 +3544,9 @@ class NoaaMetarParserTest {
             "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PK WND 180P105/0830', 180, 105, 8, 30, 'Speed 105kt'",
 
             // Different directions
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PK WND 090045/1215', 90, 45, 12, 15, 'East wind'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PK WND 180050/2359', 180, 50, 23, 59, 'South wind at end of hour'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PK WND 270038/0000', 270, 38, 0, 0, 'West wind at midnight'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PK WND 360042/1800', 360, 42, 18, 0, 'North wind'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PK WND 090045/1215', 90, 45, 12, 15, 'East wind'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PK WND 180050/2359', 180, 50, 23, 59, 'South wind at end of hour'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PK WND 270038/0000', 270, 38, 0, 0, 'West wind at midnight'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PK WND 360042/1800', 360, 42, 18, 0, 'North wind'"})
     @DisplayName("Should parse peak wind with complete data")
-    void testParsePeakWind(String metar, int expectedDir, int expectedSpeed,
-                           int expectedHour, int expectedMin, String scenario) {
+    void testParsePeakWind(String metar, int expectedDir, int expectedSpeed, int expectedHour, int expectedMin, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertTrue(result.isSuccess(), "Should parse successfully: " + scenario);
@@ -3874,8 +3671,7 @@ class NoaaMetarParserTest {
         // 280° is W or WNW
         String cardinal = peakWind.getCardinalDirection();
         assertNotNull(cardinal);
-        assertTrue(cardinal.equals("W") || cardinal.equals("WNW"),
-                "280° should be W or WNW, got: " + cardinal);
+        assertTrue(cardinal.equals("W") || cardinal.equals("WNW"), "280° should be W or WNW, got: " + cardinal);
     }
 
     @Test
@@ -3893,13 +3689,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM RMK PK WND 000025/1200', 0, 'North (0°)'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK PK WND 090030/1200', 90, 'East (90°)'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK PK WND 180035/1200', 180, 'South (180°)'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK PK WND 270040/1200', 270, 'West (270°)'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK PK WND 360045/1200', 360, 'North (360°)'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM RMK PK WND 000025/1200', 0, 'North (0°)'", "'METAR KJFK 121853Z 28016KT 10SM RMK PK WND 090030/1200', 90, 'East (90°)'", "'METAR KJFK 121853Z 28016KT 10SM RMK PK WND 180035/1200', 180, 'South (180°)'", "'METAR KJFK 121853Z 28016KT 10SM RMK PK WND 270040/1200', 270, 'West (270°)'", "'METAR KJFK 121853Z 28016KT 10SM RMK PK WND 360045/1200', 360, 'North (360°)'"})
     @DisplayName("Should handle all cardinal directions")
     void testPeakWindCardinalDirections(String metar, int expectedDir, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -3923,8 +3713,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks().peakWind());
-        assertEquals(145, data.getRemarks().peakWind().speedKnots(),
-                "P prefix should be stripped, speed should be 145kt");
+        assertEquals(145, data.getRemarks().peakWind().speedKnots(), "P prefix should be stripped, speed should be 145kt");
     }
 
     @Test
@@ -3940,8 +3729,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNull(data.getRemarks().peakWind());
-        assertEquals("PK WND 280P105/", data.getRemarks().freeText(),
-                "Group surfaces whole rather than being stored with no time");
+        assertEquals("PK WND 280P105/", data.getRemarks().freeText(), "Group surfaces whole rather than being stored with no time");
     }
 
     @Test
@@ -3973,14 +3761,9 @@ class NoaaMetarParserTest {
             "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 WSHFT 1530 FROPA', 15, 30, true, 'Wind shift with FROPA'",
 
             // Different times
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK WSHFT 0815', 8, 15, false, 'Morning wind shift'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK WSHFT 2145 FROPA', 21, 45, true, 'Evening FROPA'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK WSHFT 0000', 0, 0, false, 'Midnight wind shift'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK WSHFT 2359 FROPA', 23, 59, true, 'End of hour FROPA'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK WSHFT 0815', 8, 15, false, 'Morning wind shift'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK WSHFT 2145 FROPA', 21, 45, true, 'Evening FROPA'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK WSHFT 0000', 0, 0, false, 'Midnight wind shift'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK WSHFT 2359 FROPA', 23, 59, true, 'End of hour FROPA'"})
     @DisplayName("Should parse wind shift with complete data")
-    void testParseWindShift(String metar, Integer expectedHour, Integer expectedMin,
-                            boolean expectedFropa, String scenario) {
+    void testParseWindShift(String metar, Integer expectedHour, Integer expectedMin, boolean expectedFropa, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertTrue(result.isSuccess(), "Should parse successfully: " + scenario);
@@ -4034,8 +3817,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse wind shift in complete remarks")
     void testParseWindShiftWithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 PK WND 28032/1530 WSHFT 1545 FROPA";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 PK WND 28032/1530 WSHFT 1545 FROPA";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -4113,15 +3895,13 @@ class NoaaMetarParserTest {
         String metar1 = "METAR KJFK 121853Z 28016KT 10SM RMK WSHFT 1530";
         ParseResult<NoaaWeatherData> result1 = parser.parse(metar1);
         NoaaMetarData data1 = extractMetarData(result1);
-        assertFalse(data1.getRemarks().windShift().frontalPassage(),
-                "Should be false without FROPA");
+        assertFalse(data1.getRemarks().windShift().frontalPassage(), "Should be false without FROPA");
 
         // With FROPA
         String metar2 = "METAR KJFK 121853Z 28016KT 10SM RMK WSHFT 1530 FROPA";
         ParseResult<NoaaWeatherData> result2 = parser.parse(metar2);
         NoaaMetarData data2 = extractMetarData(result2);
-        assertTrue(data2.getRemarks().windShift().frontalPassage(),
-                "Should be true with FROPA");
+        assertTrue(data2.getRemarks().windShift().frontalPassage(), "Should be true with FROPA");
     }
 
     @Test
@@ -4145,12 +3925,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM RMK WSHFT 0000', 0, 0, 'Midnight'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK WSHFT 0100', 1, 0, 'One AM'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK WSHFT 1200', 12, 0, 'Noon'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK WSHFT 2300', 23, 0, 'Eleven PM'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM RMK WSHFT 0000', 0, 0, 'Midnight'", "'METAR KJFK 121853Z 28016KT 10SM RMK WSHFT 0100', 1, 0, 'One AM'", "'METAR KJFK 121853Z 28016KT 10SM RMK WSHFT 1200', 12, 0, 'Noon'", "'METAR KJFK 121853Z 28016KT 10SM RMK WSHFT 2300', 23, 0, 'Eleven PM'"})
     @DisplayName("Should handle edge case times")
     void testWindShiftEdgeCaseTimes(String metar, int expectedHour, int expectedMin, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -4324,8 +4099,7 @@ class NoaaMetarParserTest {
 
         assertThat(directionalWeather.presentWeather()).isNotNull();
         assertThat(directionalWeather.hasDirections()).isTrue();
-        assertThat(directionalWeather.directionSegments()).
-                extracting(DirectionSegment::getSummary).containsExactly("E", "SE");
+        assertThat(directionalWeather.directionSegments()).extracting(DirectionSegment::getSummary).containsExactly("E", "SE");
 
         assertThat(data.getRemarks().freeText()).isNull();
     }
@@ -4351,19 +4125,9 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({
-            "'SH DSNT N',  SH,   DSNT, N,     false",
-            "'SHRA OHD',   SHRA, OHD,  ,      false",
-            "'VCSH E SE',  VCSH, ,     'E SE', false",
-            "'-RA ALQDS',  -RA,  ,     ,      true",
-            "VCSH,         VCSH, ,     ,      false",
-            "VCSH-NE,      VCSH, ,     NE,    false",
-            "VCSH-NE,      VCSH, ,     NE,    false",
-            "'SH DSNT S-SW', SH, DSNT, S-SW,  false"
-    })
+    @CsvSource({"'SH DSNT N',  SH,   DSNT, N,     false", "'SHRA OHD',   SHRA, OHD,  ,      false", "'VCSH E SE',  VCSH, ,     'E SE', false", "'-RA ALQDS',  -RA,  ,     ,      true", "VCSH,         VCSH, ,     ,      false", "VCSH-NE,      VCSH, ,     NE,    false", "VCSH-NE,      VCSH, ,     NE,    false", "'SH DSNT S-SW', SH, DSNT, S-SW,  false"})
     @DisplayName("Should store a remark weather code with its location, directions or ALQDS")
-    void testDirectionalWeatherLocationForms(String remark, String weather, String location,
-                                             String directions, boolean allQuadrants) {
+    void testDirectionalWeatherLocationForms(String remark, String weather, String location, String directions, boolean allQuadrants) {
         NoaaMetarData data = parseData("METAR KJFK 121853Z 28016KT 10SM A3015 RMK " + remark + " SLP210");
 
         DirectionalWeather dw = data.getRemarks().directionalWeather();
@@ -4373,8 +4137,7 @@ class NoaaMetarParserTest {
         if (directions == null) {
             assertThat(dw.directionSegments()).isNull();
         } else {
-            assertThat(dw.directionSegments()).
-                    extracting(DirectionSegment::getSummary).containsExactly(directions.split(" "));
+            assertThat(dw.directionSegments()).extracting(DirectionSegment::getSummary).containsExactly(directions.split(" "));
         }
         assertThat(dw.allQuadrants()).isEqualTo(allQuadrants);
         assertThat(data.getRemarks().freeText()).as(remark).isNull();
@@ -4396,29 +4159,22 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // Simple fractions
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 VIS 1/2V2', 0.5, 2.0, '', '', 'Half mile varying to 2'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 1/4V1', 0.25, 1.0, '', '', 'Quarter mile varying to 1'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 3/4V2', 0.75, 2.0, '', '', 'Three quarters varying to 2'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 VIS 1/2V2', 0.5, 2.0, '', '', 'Half mile varying to 2'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 1/4V1', 0.25, 1.0, '', '', 'Quarter mile varying to 1'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 3/4V2', 0.75, 2.0, '', '', 'Three quarters varying to 2'",
 
             // Mixed numbers
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 1 1/2V3', 1.5, 3.0, '', '', 'One and a half varying to 3'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 2 1/4V5', 2.25, 5.0, '', '', 'Two and a quarter varying to 5'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 1 1/2V3', 1.5, 3.0, '', '', 'One and a half varying to 3'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 2 1/4V5', 2.25, 5.0, '', '', 'Two and a quarter varying to 5'",
 
             // Whole numbers
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 2V4', 2.0, 4.0, '', '', 'Two varying to four'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 1V10', 1.0, 10.0, '', '', 'One varying to ten'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 2V4', 2.0, 4.0, '', '', 'Two varying to four'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 1V10', 1.0, 10.0, '', '', 'One varying to ten'"})
     @DisplayName("Should parse variable visibility with various formats")
-    void testParseVariableVisibility(String metar, double expectedMin, double expectedMax,
-                                     String expectedDir, String expectedLoc, String scenario) {
+    void testParseVariableVisibility(String metar, double expectedMin, double expectedMax, String expectedDir, String expectedLoc, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertTrue(result.isSuccess(), "Should parse successfully: " + scenario);
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks(), "Remarks should not be null: " + scenario);
-        assertNotNull(data.getRemarks().variableVisibility(),
-                "Variable visibility should not be null: " + scenario);
+        assertNotNull(data.getRemarks().variableVisibility(), "Variable visibility should not be null: " + scenario);
 
         VariableVisibility varVis = data.getRemarks().variableVisibility();
 
@@ -4449,16 +4205,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM RMK VIS NE 2V4', NE, 'Northeast'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK VIS SE 1V3', SE, 'Southeast'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK VIS SW 1/2V2', SW, 'Southwest'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK VIS NW 3V5', NW, 'Northwest'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK VIS N 2V4', N, 'North'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK VIS E 1V3', E, 'East'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK VIS S 2V5', S, 'South'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK VIS W 1V4', W, 'West'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM RMK VIS NE 2V4', NE, 'Northeast'", "'METAR KJFK 121853Z 28016KT 10SM RMK VIS SE 1V3', SE, 'Southeast'", "'METAR KJFK 121853Z 28016KT 10SM RMK VIS SW 1/2V2', SW, 'Southwest'", "'METAR KJFK 121853Z 28016KT 10SM RMK VIS NW 3V5', NW, 'Northwest'", "'METAR KJFK 121853Z 28016KT 10SM RMK VIS N 2V4', N, 'North'", "'METAR KJFK 121853Z 28016KT 10SM RMK VIS E 1V3', E, 'East'", "'METAR KJFK 121853Z 28016KT 10SM RMK VIS S 2V5', S, 'South'", "'METAR KJFK 121853Z 28016KT 10SM RMK VIS W 1V4', W, 'West'"})
     @DisplayName("Should parse variable visibility with all cardinal directions")
     void testParseVariableVisibilityWithDirections(String metar, String expectedDir, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -4474,8 +4221,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse variable visibility in complete remarks")
     void testParseVariableVisibilityWithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 PK WND 28032/1530 VIS 1/2V2";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 PK WND 28032/1530 VIS 1/2V2";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -4619,15 +4365,9 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM RMK VIS 1/8V1/4', 0.125, 0.25, 'Very low visibility'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK VIS 1/4V1/2', 0.25, 0.5, 'Low visibility'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK VIS 5V10', 5.0, 10.0, 'High visibility'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK VIS 8V10', 8.0, 10.0, 'Good to excellent'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM RMK VIS 1/8V1/4', 0.125, 0.25, 'Very low visibility'", "'METAR KJFK 121853Z 28016KT 10SM RMK VIS 1/4V1/2', 0.25, 0.5, 'Low visibility'", "'METAR KJFK 121853Z 28016KT 10SM RMK VIS 5V10', 5.0, 10.0, 'High visibility'", "'METAR KJFK 121853Z 28016KT 10SM RMK VIS 8V10', 8.0, 10.0, 'Good to excellent'"})
     @DisplayName("Should handle variable visibility edge cases")
-    void testVariableVisibilityEdgeCases(String metar, double expectedMin,
-                                         double expectedMax, String scenario) {
+    void testVariableVisibilityEdgeCases(String metar, double expectedMin, double expectedMax, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertTrue(result.isSuccess(), "Should parse: " + scenario);
@@ -4691,14 +4431,7 @@ class NoaaMetarParserTest {
     // ========== VARIABLE VISIBILITY ERROR COVERAGE TEST ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS V2', 'Missing minimum distance'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 1/2V', 'Missing maximum distance'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS RWY 1/2', 'Without V separator'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS ABCV2', 'Unparseable minimum'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 1/2VABC', 'Unparseable maximum'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 5V2', 'Minimum greater than maximum (triggers validation exception)'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS V2', 'Missing minimum distance'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 1/2V', 'Missing maximum distance'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS RWY 1/2', 'Without V separator'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS ABCV2', 'Unparseable minimum'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 1/2VABC', 'Unparseable maximum'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 5V2', 'Minimum greater than maximum (triggers validation exception)'"})
     @DisplayName("Should skip variable visibility for malformed formats")
     void testVariableVisibilityMalformedFormats(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -4708,20 +4441,12 @@ class NoaaMetarParserTest {
 
         // Variable visibility should not be parsed for malformed formats
         if (data.getRemarks() != null) {
-            assertNull(data.getRemarks().variableVisibility(),
-                    "Variable visibility should be null: " + scenario);
+            assertNull(data.getRemarks().variableVisibility(), "Variable visibility should be null: " + scenario);
         }
     }
 
     @ParameterizedTest(name = "{1}")
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 1/2',         'VIS 1/2',         'Missing maximum'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 1/2V',        'VIS 1/2V',        'V with no maximum'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS RWY 1/2',     'VIS RWY 1/2',     'RWY instead of V'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 5V2',         'VIS 5V2',         'Minimum greater than maximum (validation rejects)'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS NE 2',        'VIS NE 2',        'Sector visibility, direction then distance'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 2 RWY11',     'VIS 2 RWY11',     'Visibility at second location'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 1/2',         'VIS 1/2',         'Missing maximum'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 1/2V',        'VIS 1/2V',        'V with no maximum'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS RWY 1/2',     'VIS RWY 1/2',     'RWY instead of V'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 5V2',         'VIS 5V2',         'Minimum greater than maximum (validation rejects)'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS NE 2',        'VIS NE 2',        'Sector visibility, direction then distance'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIS 2 RWY11',     'VIS 2 RWY11',     'Visibility at second location'"})
     @DisplayName("Should leave a rejected or unmodelled VIS remark whole in freeText (Issue #115)")
     void testVariableVisibility_RejectedRemarkSurfacesWhole(String metar, String expectedFreeText, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -4730,16 +4455,13 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertThat(data.getRemarks().variableVisibility()).as(scenario).isNull();
-        assertThat(data.getRemarks().freeText())
-                .as("Nothing may be silently dropped: %s", scenario)
-                .isEqualTo(expectedFreeText);
+        assertThat(data.getRemarks().freeText()).as("Nothing may be silently dropped: %s", scenario).isEqualTo(expectedFreeText);
     }
 
     @Test
     @DisplayName("Should leave sector visibility whole in freeText - KMCO real-world (Issue #115)")
     void testVariableVisibility_SectorVisibility_KMCO() {
-        String metar = "2026/10/08 15:53 KMCO 081553Z 06005KT 3SM -RA BR FEW009 SCT020 BKN032 BKN130 26/24 A2993 " +
-                "RMK RAB35 VIS N-NE 2";
+        String metar = "2026/10/08 15:53 KMCO 081553Z 06005KT 3SM -RA BR FEW009 SCT020 BKN032 BKN130 26/24 A2993 " + "RMK RAB35 VIS N-NE 2";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -4748,16 +4470,13 @@ class NoaaMetarParserTest {
 
         assertThat(data.getRemarks().variableVisibility()).isNull();
         assertThat(data.getRemarks().weatherEvents()).isNotEmpty();
-        assertThat(data.getRemarks().freeText())
-                .as("Whole VIS N-NE 2 surfaces, not the fragment -NE 2")
-                .isEqualTo("VIS N-NE 2");
+        assertThat(data.getRemarks().freeText()).as("Whole VIS N-NE 2 surfaces, not the fragment -NE 2").isEqualTo("VIS N-NE 2");
     }
 
     @Test
     @DisplayName("Should leave Canadian sector visibility whole in freeText - CYLK real-world (Issue #115)")
     void testVariableVisibility_SectorVisibility_CYLK() {
-        String metar = "2026/10/08 17:45 CYLK 081745Z 07004KT 050V110 6SM -SN BR FEW008 SCT014 OVC020 01/00 A3005 " +
-                "RMK ST2SC4SC2 VIS 1/2 E-SE-SW-W SLP190";
+        String metar = "2026/10/08 17:45 CYLK 081745Z 07004KT 050V110 6SM -SN BR FEW008 SCT014 OVC020 01/00 A3005 " + "RMK ST2SC4SC2 VIS 1/2 E-SE-SW-W SLP190";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -4766,9 +4485,7 @@ class NoaaMetarParserTest {
 
         assertThat(data.getRemarks().variableVisibility()).isNull();
         assertThat(data.getRemarks().seaLevelPressure()).isNotNull();
-        assertThat(data.getRemarks().freeText())
-                .as("Whole VIS 1/2 E-SE-SW-W surfaces; VIS 1/2 is no longer consumed")
-                .isEqualTo("VIS 1/2 E-SE-SW-W");
+        assertThat(data.getRemarks().freeText()).as("Whole VIS 1/2 E-SE-SW-W surfaces; VIS 1/2 is no longer consumed").isEqualTo("VIS 1/2 E-SE-SW-W");
     }
 
     @Test
@@ -4806,18 +4523,13 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // Tower visibility - fractions
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS 1/2', 0.5, 'Half mile'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS 1/4', 0.25, 'Quarter mile'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS 3/4', 0.75, 'Three quarters'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS 1/2', 0.5, 'Half mile'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS 1/4', 0.25, 'Quarter mile'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS 3/4', 0.75, 'Three quarters'",
 
             // Tower visibility - mixed numbers
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS 1 1/2', 1.5, 'One and a half'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS 2 1/4', 2.25, 'Two and a quarter'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS 1 1/2', 1.5, 'One and a half'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS 2 1/4', 2.25, 'Two and a quarter'",
 
             // Tower visibility - whole numbers
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS 2', 2.0, 'Two miles'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS 5', 5.0, 'Five miles'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS 2', 2.0, 'Two miles'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS 5', 5.0, 'Five miles'"})
     @DisplayName("Should parse tower visibility with various formats")
     void testParseTowerVisibility(String metar, double expectedVis, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -4826,8 +4538,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks(), "Remarks should not be null: " + scenario);
-        assertNotNull(data.getRemarks().towerVisibility(),
-                "Tower visibility should not be null: " + scenario);
+        assertNotNull(data.getRemarks().towerVisibility(), "Tower visibility should not be null: " + scenario);
 
         Visibility towerVis = data.getRemarks().towerVisibility();
         Double visSM = towerVis.toStatuteMiles();
@@ -4841,18 +4552,13 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // Surface visibility - fractions
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS 1/2', 0.5, 'Half mile'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS 1/4', 0.25, 'Quarter mile'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS 3/4', 0.75, 'Three quarters'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS 1/2', 0.5, 'Half mile'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS 1/4', 0.25, 'Quarter mile'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS 3/4', 0.75, 'Three quarters'",
 
             // Surface visibility - mixed numbers
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS 1 1/2', 1.5, 'One and a half'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS 2 1/4', 2.25, 'Two and a quarter'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS 1 1/2', 1.5, 'One and a half'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS 2 1/4', 2.25, 'Two and a quarter'",
 
             // Surface visibility - whole numbers
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS 1', 1.0, 'One mile'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS 3', 3.0, 'Three miles'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS 1', 1.0, 'One mile'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS 3', 3.0, 'Three miles'"})
     @DisplayName("Should parse surface visibility with various formats")
     void testParseSurfaceVisibility(String metar, double expectedVis, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -4861,8 +4567,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks(), "Remarks should not be null: " + scenario);
-        assertNotNull(data.getRemarks().surfaceVisibility(),
-                "Surface visibility should not be null: " + scenario);
+        assertNotNull(data.getRemarks().surfaceVisibility(), "Surface visibility should not be null: " + scenario);
 
         Visibility surfaceVis = data.getRemarks().surfaceVisibility();
         Double visSM = surfaceVis.toStatuteMiles();
@@ -4876,8 +4581,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse tower visibility with other remarks")
     void testParseTowerVisibilityWithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 TWR VIS 1 1/2";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 TWR VIS 1 1/2";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -4900,8 +4604,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse surface visibility with other remarks")
     void testParseSurfaceVisibilityWithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 SFC VIS 1/4 T02330139";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 SFC VIS 1/4 T02330139";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -4969,14 +4672,7 @@ class NoaaMetarParserTest {
     // ========== ERROR HANDLING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS', 'TWR VIS missing distance'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS', 'SFC VIS missing distance'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS ABC', 'TWR VIS unparseable distance'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS XYZ', 'SFC VIS unparseable distance'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS  ', 'TWR VIS blank distance'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS  ', 'SFC VIS blank distance'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS', 'TWR VIS missing distance'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS', 'SFC VIS missing distance'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS ABC', 'TWR VIS unparseable distance'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS XYZ', 'SFC VIS unparseable distance'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TWR VIS  ', 'TWR VIS blank distance'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SFC VIS  ', 'SFC VIS blank distance'"})
     @DisplayName("Should skip tower/surface visibility for malformed formats")
     void testTowerSurfaceVisibilityMalformedFormats(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -4986,10 +4682,8 @@ class NoaaMetarParserTest {
 
         // Tower/Surface visibility should not be parsed for malformed formats
         if (data.getRemarks() != null) {
-            assertNull(data.getRemarks().towerVisibility(),
-                    "Tower visibility should be null: " + scenario);
-            assertNull(data.getRemarks().surfaceVisibility(),
-                    "Surface visibility should be null: " + scenario);
+            assertNull(data.getRemarks().towerVisibility(), "Tower visibility should be null: " + scenario);
+            assertNull(data.getRemarks().surfaceVisibility(), "Surface visibility should be null: " + scenario);
         }
     }
 
@@ -5056,20 +4750,14 @@ class NoaaMetarParserTest {
         assertFalse(data.getRemarks().cloudTypes().isEmpty(), "Should have cloud types");
 
         // Verify SF cloud type is parsed
-        assertTrue(data.getRemarks().cloudTypes().stream()
-                        .anyMatch(ct -> "SF".equals(ct.cloudType())),
-                "Should contain SF cloud type");
+        assertTrue(data.getRemarks().cloudTypes().stream().anyMatch(ct -> "SF".equals(ct.cloudType())), "Should contain SF cloud type");
 
         // Verify oktas
-        CloudType sf = data.getRemarks().cloudTypes().stream()
-                .filter(ct -> "SF".equals(ct.cloudType()))
-                .findFirst()
-                .orElseThrow();
+        CloudType sf = data.getRemarks().cloudTypes().stream().filter(ct -> "SF".equals(ct.cloudType())).findFirst().orElseThrow();
         assertEquals(3, sf.oktas(), "SF should have coverage of 3 oktas");
 
         // Surface visibility should be null
-        assertNull(data.getRemarks().surfaceVisibility(),
-                "Surface visibility should be null when only SF cloud type present");
+        assertNull(data.getRemarks().surfaceVisibility(), "Surface visibility should be null when only SF cloud type present");
     }
 
     @Test
@@ -5110,17 +4798,13 @@ class NoaaMetarParserTest {
         // Verify SF cloud type is parsed
         assertNotNull(data.getRemarks().cloudTypes());
         assertFalse(data.getRemarks().cloudTypes().isEmpty());
-        assertTrue(data.getRemarks().cloudTypes().stream()
-                        .anyMatch(ct -> "SF".equals(ct.cloudType()) && ct.oktas() == 4),
-                "Should contain SF cloud type with 4 oktas");
+        assertTrue(data.getRemarks().cloudTypes().stream().anyMatch(ct -> "SF".equals(ct.cloudType()) && ct.oktas() == 4), "Should contain SF cloud type with 4 oktas");
 
         // Verify SFC VIS is parsed
-        assertNotNull(data.getRemarks().surfaceVisibility(),
-                "Surface visibility should not be null");
+        assertNotNull(data.getRemarks().surfaceVisibility(), "Surface visibility should not be null");
         Double surfaceVisSM = data.getRemarks().surfaceVisibility().toStatuteMiles();
         assertNotNull(surfaceVisSM, "Surface visibility in SM should not be null");
-        assertEquals(1.5, surfaceVisSM, 0.01,
-                "Surface visibility should be 1.5 SM");
+        assertEquals(1.5, surfaceVisSM, 0.01, "Surface visibility should be 1.5 SM");
     }
 
     @Test
@@ -5139,14 +4823,11 @@ class NoaaMetarParserTest {
         assertNotNull(data.getRemarks().surfaceVisibility());
         Double surfaceVisSM = data.getRemarks().surfaceVisibility().toStatuteMiles();
         assertNotNull(surfaceVisSM, "Surface visibility in SM should not be null");
-        assertEquals(2.0, surfaceVisSM, 0.01,
-                "Surface visibility should be 2.0 SM");
+        assertEquals(2.0, surfaceVisSM, 0.01, "Surface visibility should be 2.0 SM");
 
         // Verify SF cloud type is parsed
         assertNotNull(data.getRemarks().cloudTypes());
-        assertTrue(data.getRemarks().cloudTypes().stream()
-                        .anyMatch(ct -> "SF".equals(ct.cloudType()) && ct.oktas() == 3),
-                "Should contain SF cloud type with 3 oktas");
+        assertTrue(data.getRemarks().cloudTypes().stream().anyMatch(ct -> "SF".equals(ct.cloudType()) && ct.oktas() == 3), "Should contain SF cloud type with 3 oktas");
     }
 
     @Test
@@ -5166,19 +4847,15 @@ class NoaaMetarParserTest {
         assertEquals(3, data.getRemarks().cloudTypes().size(), "Should have 3 cloud types");
 
         List<CloudType> cloudTypes = data.getRemarks().cloudTypes();
-        assertTrue(cloudTypes.stream().anyMatch(ct -> "CU".equals(ct.cloudType()) && ct.oktas() == 2),
-                "Should contain CU with 2 oktas");
-        assertTrue(cloudTypes.stream().anyMatch(ct -> "SF".equals(ct.cloudType()) && ct.oktas() == 4),
-                "Should contain SF with 4 oktas");
-        assertTrue(cloudTypes.stream().anyMatch(ct -> "AC".equals(ct.cloudType()) && ct.oktas() == 1),
-                "Should contain AC with 1 okta");
+        assertTrue(cloudTypes.stream().anyMatch(ct -> "CU".equals(ct.cloudType()) && ct.oktas() == 2), "Should contain CU with 2 oktas");
+        assertTrue(cloudTypes.stream().anyMatch(ct -> "SF".equals(ct.cloudType()) && ct.oktas() == 4), "Should contain SF with 4 oktas");
+        assertTrue(cloudTypes.stream().anyMatch(ct -> "AC".equals(ct.cloudType()) && ct.oktas() == 1), "Should contain AC with 1 okta");
 
         // Verify SFC VIS
         assertNotNull(data.getRemarks().surfaceVisibility());
         Double surfaceVisSM = data.getRemarks().surfaceVisibility().toStatuteMiles();
         assertNotNull(surfaceVisSM, "Surface visibility in SM should not be null");
-        assertEquals(0.75, surfaceVisSM, 0.01,
-                "Surface visibility should be 0.75 SM");
+        assertEquals(0.75, surfaceVisSM, 0.01, "Surface visibility should be 0.75 SM");
     }
 
     @Test
@@ -5195,10 +4872,7 @@ class NoaaMetarParserTest {
         assertNotNull(data.getRemarks().cloudTypes());
 
         // Verify SF cloud type with location but no oktas
-        CloudType sf = data.getRemarks().cloudTypes().stream()
-                .filter(ct -> "SF".equals(ct.cloudType()))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("SF cloud type should be present"));
+        CloudType sf = data.getRemarks().cloudTypes().stream().filter(ct -> "SF".equals(ct.cloudType())).findFirst().orElseThrow(() -> new AssertionError("SF cloud type should be present"));
 
         assertEquals("SF", sf.cloudType());
         assertNull(sf.oktas(), "Oktas should be null when not specified");
@@ -5208,8 +4882,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should handle complex remarks with SF, SFC VIS, and TWR VIS")
     void testParse_ComplexRemarks_WithSF_SFC_VIS_AndTWR_VIS() {
-        String metar = "METAR KJFK 121853Z 28016KT 10SM A3015 RMK " +
-                "TWR VIS 2 SF3 SFC VIS 1/2 CU2";
+        String metar = "METAR KJFK 121853Z 28016KT 10SM A3015 RMK " + "TWR VIS 2 SF3 SFC VIS 1/2 CU2";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -5233,23 +4906,14 @@ class NoaaMetarParserTest {
         // Verify cloud types
         assertNotNull(data.getRemarks().cloudTypes());
         assertEquals(2, data.getRemarks().cloudTypes().size());
-        assertTrue(data.getRemarks().cloudTypes().stream()
-                .anyMatch(ct -> "SF".equals(ct.cloudType()) && ct.oktas() == 3));
-        assertTrue(data.getRemarks().cloudTypes().stream()
-                .anyMatch(ct -> "CU".equals(ct.cloudType()) && ct.oktas() == 2));
+        assertTrue(data.getRemarks().cloudTypes().stream().anyMatch(ct -> "SF".equals(ct.cloudType()) && ct.oktas() == 3));
+        assertTrue(data.getRemarks().cloudTypes().stream().anyMatch(ct -> "CU".equals(ct.cloudType()) && ct.oktas() == 2));
     }
 
     // ========== HOURLY PRECIPITATION PARSING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK P0015', 0.15, 'Quarter inch'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK P0009', 0.09, 'Less than tenth'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK P0025', 0.25, 'Quarter inch'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK P0125', 1.25, 'Over an inch'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK P0000', 0.0, 'Zero precipitation'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK P0001', 0.01, 'Minimal measurable'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK P0015', 0.15, 'Quarter inch'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK P0009', 0.09, 'Less than tenth'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK P0025', 0.25, 'Quarter inch'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK P0125', 1.25, 'Over an inch'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK P0000', 0.0, 'Zero precipitation'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK P0001', 0.01, 'Minimal measurable'"})
     @DisplayName("Should parse hourly precipitation amounts")
     void testParseHourlyPrecipitation(String metar, double expectedInches, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -5258,8 +4922,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks(), "Remarks should not be null: " + scenario);
-        assertNotNull(data.getRemarks().hourlyPrecipitation(),
-                "Hourly precipitation should not be null: " + scenario);
+        assertNotNull(data.getRemarks().hourlyPrecipitation(), "Hourly precipitation should not be null: " + scenario);
 
         PrecipitationAmount precip = data.getRemarks().hourlyPrecipitation();
         assertEquals(1, precip.periodHours(), scenario);
@@ -5293,8 +4956,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse predominant cloud types - PTYA real-world (8/378)")
     void testParsePredominantCloudTypes_PTYA() {
-        String metar = "METAR PTYA 260255Z 26008KT 12SM SCT016CB BKN130 OVC300 27/26 A2989 " +
-                "RMK SHRAB09E30 CB S-W-N-NE MOV E SLP122 60016 8/378 T02720260 58015";
+        String metar = "METAR PTYA 260255Z 26008KT 12SM SCT016CB BKN130 OVC300 27/26 A2989 " + "RMK SHRAB09E30 CB S-W-N-NE MOV E SLP122 60016 8/378 T02720260 58015";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -5302,20 +4964,16 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertThat(data.getRemarks().predominantCloudTypes()).isNotNull();
-        assertThat(data.getRemarks().predominantCloudTypes().lowCloud())
-                .isEqualTo(LowCloudType.CUMULONIMBUS_CALVUS);
-        assertThat(data.getRemarks().predominantCloudTypes().middleCloud())
-                .isEqualTo(MiddleCloudType.ALTOCUMULUS_MULTI_LEVEL_OR_WITH_ALTOSTRATUS_OR_OPACUS);
-        assertThat(data.getRemarks().predominantCloudTypes().highCloud())
-                .isEqualTo(HighCloudType.CIRROSTRATUS_NOT_INVADING_NOT_COVERING);
+        assertThat(data.getRemarks().predominantCloudTypes().lowCloud()).isEqualTo(LowCloudType.CUMULONIMBUS_CALVUS);
+        assertThat(data.getRemarks().predominantCloudTypes().middleCloud()).isEqualTo(MiddleCloudType.ALTOCUMULUS_MULTI_LEVEL_OR_WITH_ALTOSTRATUS_OR_OPACUS);
+        assertThat(data.getRemarks().predominantCloudTypes().highCloud()).isEqualTo(HighCloudType.CIRROSTRATUS_NOT_INVADING_NOT_COVERING);
         assertThat(data.getRemarks().freeText()).isNull();
     }
 
     @Test
     @DisplayName("Should parse predominant cloud types - NSTU real-world (8/87/, obscured high layer)")
     void testParsePredominantCloudTypes_NSTU() {
-        String metar = "METAR NSTU 260250Z 13011KT 12SM BKN015TCU BKN040 OVC100 28/24 A2992 " +
-                "RMK TCU NW-NE-SE SLP132 8/87/ T02800240 56012";
+        String metar = "METAR NSTU 260250Z 13011KT 12SM BKN015TCU BKN040 OVC100 28/24 A2992 " + "RMK TCU NW-NE-SE SLP132 8/87/ T02800240 56012";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -5323,12 +4981,9 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertThat(data.getRemarks().predominantCloudTypes()).isNotNull();
-        assertThat(data.getRemarks().predominantCloudTypes().lowCloud())
-                .isEqualTo(LowCloudType.CUMULUS_AND_STRATOCUMULUS_DIFFERENT_LEVELS);
-        assertThat(data.getRemarks().predominantCloudTypes().middleCloud())
-                .isEqualTo(MiddleCloudType.ALTOCUMULUS_MULTI_LEVEL_OR_WITH_ALTOSTRATUS_OR_OPACUS);
-        assertThat(data.getRemarks().predominantCloudTypes().highCloud())
-                .isEqualTo(HighCloudType.OBSCURED);
+        assertThat(data.getRemarks().predominantCloudTypes().lowCloud()).isEqualTo(LowCloudType.CUMULUS_AND_STRATOCUMULUS_DIFFERENT_LEVELS);
+        assertThat(data.getRemarks().predominantCloudTypes().middleCloud()).isEqualTo(MiddleCloudType.ALTOCUMULUS_MULTI_LEVEL_OR_WITH_ALTOSTRATUS_OR_OPACUS);
+        assertThat(data.getRemarks().predominantCloudTypes().highCloud()).isEqualTo(HighCloudType.OBSCURED);
         assertThat(data.getRemarks().freeText()).isNull();
     }
 
@@ -5367,13 +5022,7 @@ class NoaaMetarParserTest {
     // ========== 6-HOUR PRECIPITATION PARSING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 60009', 0.09, '6-hour - less than tenth'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 60015', 0.15, '6-hour - quarter inch'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 60025', 0.25, '6-hour - quarter inch'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 60125', 1.25, '6-hour - over an inch'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 60000', 0.0, '6-hour - zero'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 60009', 0.09, '6-hour - less than tenth'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 60015', 0.15, '6-hour - quarter inch'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 60025', 0.25, '6-hour - quarter inch'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 60125', 1.25, '6-hour - over an inch'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 60000', 0.0, '6-hour - zero'"})
     @DisplayName("Should parse 6-hour precipitation amounts")
     void testParseSixHourPrecipitation(String metar, double expectedInches, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -5382,8 +5031,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks(), "Remarks should not be null: " + scenario);
-        assertNotNull(data.getRemarks().sixHourPrecipitation(),
-                "6-hour precipitation should not be null: " + scenario);
+        assertNotNull(data.getRemarks().sixHourPrecipitation(), "6-hour precipitation should not be null: " + scenario);
 
         PrecipitationAmount precip = data.getRemarks().sixHourPrecipitation();
         assertEquals(6, precip.periodHours(), scenario);
@@ -5415,13 +5063,7 @@ class NoaaMetarParserTest {
     // ========== 24-HOUR PRECIPITATION PARSING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 70009', 0.09, '24-hour - less than tenth'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 70125', 1.25, '24-hour - over an inch'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 70250', 2.50, '24-hour - two and a half'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 71000', 10.0, '24-hour - ten inches'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 70000', 0.0, '24-hour - zero'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 70009', 0.09, '24-hour - less than tenth'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 70125', 1.25, '24-hour - over an inch'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 70250', 2.50, '24-hour - two and a half'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 71000', 10.0, '24-hour - ten inches'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 70000', 0.0, '24-hour - zero'"})
     @DisplayName("Should parse 24-hour precipitation amounts")
     void testParseTwentyFourHourPrecipitation(String metar, double expectedInches, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -5430,8 +5072,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks(), "Remarks should not be null: " + scenario);
-        assertNotNull(data.getRemarks().twentyFourHourPrecipitation(),
-                "24-hour precipitation should not be null: " + scenario);
+        assertNotNull(data.getRemarks().twentyFourHourPrecipitation(), "24-hour precipitation should not be null: " + scenario);
 
         PrecipitationAmount precip = data.getRemarks().twentyFourHourPrecipitation();
         assertEquals(24, precip.periodHours(), scenario);
@@ -5465,8 +5106,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse hourly precipitation with other remarks")
     void testParseHourlyPrecipitationWithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 P0015";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 P0015";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -5551,14 +5191,7 @@ class NoaaMetarParserTest {
 // ========== ERROR HANDLING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PABCD', 'Hourly - invalid characters'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 6ABCD', '6-hour - invalid characters'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 7WXYZ', '24-hour - invalid characters'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 6    ', '6-hour - blank value'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 7    ', '24-hour - blank value'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK P    ', 'Hourly - blank value'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PABCD', 'Hourly - invalid characters'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 6ABCD', '6-hour - invalid characters'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 7WXYZ', '24-hour - invalid characters'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 6    ', '6-hour - blank value'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 7    ', '24-hour - blank value'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK P    ', 'Hourly - blank value'"})
     @DisplayName("Should skip precipitation for malformed formats")
     void testPrecipitationMalformedFormats(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -5568,12 +5201,9 @@ class NoaaMetarParserTest {
 
         // Precipitation should not be parsed for malformed formats
         if (data.getRemarks() != null) {
-            assertNull(data.getRemarks().hourlyPrecipitation(),
-                    "Hourly precipitation should be null: " + scenario);
-            assertNull(data.getRemarks().sixHourPrecipitation(),
-                    "6-hour precipitation should be null: " + scenario);
-            assertNull(data.getRemarks().twentyFourHourPrecipitation(),
-                    "24-hour precipitation should be null: " + scenario);
+            assertNull(data.getRemarks().hourlyPrecipitation(), "Hourly precipitation should be null: " + scenario);
+            assertNull(data.getRemarks().sixHourPrecipitation(), "6-hour precipitation should be null: " + scenario);
+            assertNull(data.getRemarks().twentyFourHourPrecipitation(), "24-hour precipitation should be null: " + scenario);
         }
     }
 
@@ -5644,15 +5274,7 @@ class NoaaMetarParserTest {
     // ========== HAIL SIZE PARSING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 1/2', 0.5, 'Half inch'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 3/4', 0.75, 'Three quarters inch'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 1', 1.0, 'One inch (severe)'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 1 3/4', 1.75, 'Golf ball sized'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 2', 2.0, 'Tennis ball sized (significantly severe)'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 2 1/2', 2.5, 'Baseball sized'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 3', 3.0, 'Softball sized'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 1/2', 0.5, 'Half inch'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 3/4', 0.75, 'Three quarters inch'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 1', 1.0, 'One inch (severe)'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 1 3/4', 1.75, 'Golf ball sized'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 2', 2.0, 'Tennis ball sized (significantly severe)'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 2 1/2', 2.5, 'Baseball sized'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 3', 3.0, 'Softball sized'"})
     @DisplayName("Should parse hail sizes")
     void testParseHailSize(String metar, double expectedInches, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -5661,8 +5283,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertNotNull(data.getRemarks(), "Remarks should not be null: " + scenario);
-        assertNotNull(data.getRemarks().hailSize(),
-                "Hail size should not be null: " + scenario);
+        assertNotNull(data.getRemarks().hailSize(), "Hail size should not be null: " + scenario);
 
         HailSize hailSize = data.getRemarks().hailSize();
         assertEquals(expectedInches, hailSize.inches(), 0.001, scenario);
@@ -5726,12 +5347,7 @@ class NoaaMetarParserTest {
     // ========== HAIL SIZE CATEGORY TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 1/2', 'Penny-sized'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 1', 'Quarter-sized'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 1 3/4', 'Tennis ball-sized'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 2 1/2', 'Baseball-sized'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 1/2', 'Penny-sized'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 1', 'Quarter-sized'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 1 3/4', 'Tennis ball-sized'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 2 1/2', 'Baseball-sized'"})
     @DisplayName("Should correctly categorize hail sizes")
     void testHailSizeCategories(String metar, String expectedCategory) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -5748,8 +5364,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse hail size with other remarks")
     void testParseHailSizeWithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 P0015 GR 1 3/4";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 P0015 GR 1 3/4";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -5838,11 +5453,7 @@ class NoaaMetarParserTest {
     // ========== ERROR HANDLING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR ABC', 'Invalid characters'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR XYZ', 'Non-numeric value'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR    ', 'Blank value'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR ABC', 'Invalid characters'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR XYZ', 'Non-numeric value'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR    ', 'Blank value'"})
     @DisplayName("Should skip hail size for malformed formats")
     void testHailSizeMalformedFormats(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -5852,8 +5463,7 @@ class NoaaMetarParserTest {
 
         // Hail size should not be parsed for malformed formats
         if (data.getRemarks() != null) {
-            assertNull(data.getRemarks().hailSize(),
-                    "Hail size should be null: " + scenario);
+            assertNull(data.getRemarks().hailSize(), "Hail size should be null: " + scenario);
         }
     }
 
@@ -5868,8 +5478,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         if (data.getRemarks() != null) {
-            assertNull(data.getRemarks().hailSize(),
-                    "Hail size should be null when value is missing");
+            assertNull(data.getRemarks().hailSize(), "Hail size should be null when value is missing");
         }
     }
 
@@ -5928,38 +5537,28 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // Simple begin only
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK RAB05', RA, , 5, , 'Rain began :05'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SNB30', SN, , 30, , 'Snow began :30'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK RAB05', RA, , 5, , 'Rain began :05'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SNB30', SN, , 30, , 'Snow began :30'",
 
             // Simple end only
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK RAE42', RA, , , 42, 'Rain ended :42'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SNE15', SN, , , 15, 'Snow ended :15'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK RAE42', RA, , , 42, 'Rain ended :42'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SNE15', SN, , , 15, 'Snow ended :15'",
 
             // Begin and end (minute only)
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK RAB15E30', RA, , 15, 30, 'Rain began :15, ended :30'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SNB05E45', SN, , 5, 45, 'Snow began :05, ended :45'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK RAB15E30', RA, , 15, 30, 'Rain began :15, ended :30'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK SNB05E45', SN, , 5, 45, 'Snow began :05, ended :45'",
 
             // Full timestamp (4-digit hhmm format)
             "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK FZRAB1159E1240', FZRA, , 59, 40, 'Freezing rain with full timestamps'",
 
             // Different weather types
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK DZB10E20', DZ, , 10, 20, 'Drizzle'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK BRB10E25', BR, , 10, 25, 'Mist'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK FGB0520E0630', FG, , 20, 30, 'Fog with full timestamps'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK DZB10E20', DZ, , 10, 20, 'Drizzle'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK BRB10E25', BR, , 10, 25, 'Mist'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK FGB0520E0630', FG, , 20, 30, 'Fog with full timestamps'"})
     @DisplayName("Should parse simple weather events")
-    void testParseWeatherEvents(String metar, String expectedCode, String expectedIntensity,
-                                Integer expectedBeginMin, Integer expectedEndMin, String scenario) {
+    void testParseWeatherEvents(String metar, String expectedCode, String expectedIntensity, Integer expectedBeginMin, Integer expectedEndMin, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
         assertThat(data.getRemarks()).as("Remarks should not be null: %s", scenario).isNotNull();
-        assertThat(data.getRemarks().weatherEvents())
-                .as("Weather events should not be empty: %s", scenario)
-                .isNotEmpty()
-                .hasSize(1);
+        assertThat(data.getRemarks().weatherEvents()).as("Weather events should not be empty: %s", scenario).isNotEmpty().hasSize(1);
 
         WeatherEvent event = data.getRemarks().weatherEvents().get(0);
         assertThat(event.weatherCode()).as("Weather code: %s", scenario).isEqualTo(expectedCode);
@@ -6044,9 +5643,7 @@ class NoaaMetarParserTest {
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().weatherEvents())
-                .as("Should have 2 chained events")
-                .hasSize(2);
+        assertThat(data.getRemarks().weatherEvents()).as("Should have 2 chained events").hasSize(2);
 
         // First event: Rain began :15, ended :30
         WeatherEvent rain = data.getRemarks().weatherEvents().get(0);
@@ -6071,9 +5668,7 @@ class NoaaMetarParserTest {
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().weatherEvents())
-                .as("Should have 3 chained events")
-                .hasSize(3);
+        assertThat(data.getRemarks().weatherEvents()).as("Should have 3 chained events").hasSize(3);
 
         // Verify each event
         assertThat(data.getRemarks().weatherEvents().get(0).weatherCode()).isEqualTo("RA");
@@ -6104,8 +5699,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse weather events with other remarks")
     void testParseWeatherEventsWithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 P0015 GR 1 3/4 RAB15E30";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 P0015 GR 1 3/4 RAB15E30";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -6146,35 +5740,21 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210 RAB15E30', 'At end of remarks'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK RAB15E30 AO2 SLP210', 'At beginning of remarks'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 RAB15E30 SLP210', 'In middle of remarks'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210 RAB15E30', 'At end of remarks'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK RAB15E30 AO2 SLP210', 'At beginning of remarks'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 RAB15E30 SLP210', 'In middle of remarks'"})
     @DisplayName("Should parse weather events regardless of position in remarks")
     void testParseWeatherEvents_Position(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().weatherEvents())
-                .as("Should have weather events: %s", scenario)
-                .hasSize(1);
+        assertThat(data.getRemarks().weatherEvents()).as("Should have weather events: %s", scenario).hasSize(1);
 
         WeatherEvent event = data.getRemarks().weatherEvents().get(0);
-        assertThat(event.weatherCode())
-                .as("Weather code should be RA: %s", scenario)
-                .isEqualTo("RA");
-        assertThat(event.beginMinute())
-                .as("Begin minute should be 15: %s", scenario)
-                .isEqualTo(15);
-        assertThat(event.endMinute())
-                .as("End minute should be 30: %s", scenario)
-                .isEqualTo(30);
+        assertThat(event.weatherCode()).as("Weather code should be RA: %s", scenario).isEqualTo("RA");
+        assertThat(event.beginMinute()).as("Begin minute should be 15: %s", scenario).isEqualTo(15);
+        assertThat(event.endMinute()).as("End minute should be 30: %s", scenario).isEqualTo(30);
     }
 
     @Test
@@ -6201,39 +5781,25 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'Remarks without weather events'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks after RMK'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK   ', 'Blank/whitespace-only remarks'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'Remarks without weather events'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks after RMK'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK   ', 'Blank/whitespace-only remarks'"})
     @DisplayName("Should handle METAR with no weather events")
     void testParseMetar_NoWeatherEvents(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
         // Remarks might be null for empty/blank remarks
         if (data.getRemarks() != null) {
-            assertThat(data.getRemarks().weatherEvents())
-                    .as("Weather events should be empty: %s", scenario)
-                    .isEmpty();
+            assertThat(data.getRemarks().weatherEvents()).as("Weather events should be empty: %s", scenario).isEmpty();
         }
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM RMK RAB0000E0030', 0, 0, 0, 30, 'Midnight begin'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK SNB2359', 23, 59, , , 'End of day begin'",
-            "'METAR KJFK 121853Z 28016KT 10SM RMK RAB00E59', , 0, , 59, 'Minute 0 and 59'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM RMK RAB0000E0030', 0, 0, 0, 30, 'Midnight begin'", "'METAR KJFK 121853Z 28016KT 10SM RMK SNB2359', 23, 59, , , 'End of day begin'", "'METAR KJFK 121853Z 28016KT 10SM RMK RAB00E59', , 0, , 59, 'Minute 0 and 59'"})
     @DisplayName("Should handle edge case times")
-    void testWeatherEventsEdgeCaseTimes(String metar, Integer expectedBeginHour,
-                                        Integer expectedBeginMin, Integer expectedEndHour,
-                                        Integer expectedEndMin, String scenario) {
+    void testWeatherEventsEdgeCaseTimes(String metar, Integer expectedBeginHour, Integer expectedBeginMin, Integer expectedEndHour, Integer expectedEndMin, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertThat(result.isSuccess()).as("Should parse: %s", scenario).isTrue();
@@ -6257,8 +5823,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "METAR KJFK 121853Z 28016KT 10SM RMK RAB05",      // Rain began
+    @ValueSource(strings = {"METAR KJFK 121853Z 28016KT 10SM RMK RAB05",      // Rain began
             "METAR KJFK 121853Z 28016KT 10SM RMK SNE30",      // Snow ended
             "METAR KJFK 121853Z 28016KT 10SM RMK FZRAB1159",  // Freezing rain began
             "METAR KJFK 121853Z 28016KT 10SM RMK TSE0240",    // Thunderstorm ended
@@ -6270,14 +5835,10 @@ class NoaaMetarParserTest {
     void testParseVariousWeatherEventFormats(String metar) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Pattern should parse: %s", metar)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Pattern should parse: %s", metar).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
-        assertThat(data.getRemarks().weatherEvents())
-                .as("Should have at least one weather event")
-                .isNotEmpty();
+        assertThat(data.getRemarks().weatherEvents()).as("Should have at least one weather event").isNotEmpty();
     }
 
     @Test
@@ -6310,8 +5871,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse real-world METAR with weather events")
     void testParseRealWorldMetarWithWeatherEvents() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM -RA FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 RAB15E30SNB30";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM -RA FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 RAB15E30SNB30";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -6473,17 +6033,14 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse implied-continuation segment as second event of same type - KMIA real-world")
     void testParseWeatherEvents_ImpliedContinuation_KMIA() {
-        String metar = "METAR KMIA 112253Z 15005KT 10SM FEW023 SCT050 BKN100 BKN220 29/24 A2998 " +
-                "RMK AO2 TSE09B13E46 SLP151";
+        String metar = "METAR KMIA 112253Z 15005KT 10SM FEW023 SCT050 BKN100 BKN220 29/24 A2998 " + "RMK AO2 TSE09B13E46 SLP151";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().weatherEvents())
-                .as("Should have 2 chained TS events - one explicit, one implied continuation")
-                .hasSize(2);
+        assertThat(data.getRemarks().weatherEvents()).as("Should have 2 chained TS events - one explicit, one implied continuation").hasSize(2);
 
         // First event: TS ended :09
         WeatherEvent first = data.getRemarks().weatherEvents().get(0);
@@ -6507,17 +6064,14 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse three chained events with implied continuation and independently-typed segments - KARB real-world")
     void testParseWeatherEvents_ImpliedContinuationAndExplicitChain_KARB() {
-        String metar = "METAR KARB 301153Z 35022G31KT 10SM -RA BKN017 BKN025 OVC039 02/M01 A2948 " +
-                "RMK AO2 UPE12B29E31RAB12SNB15E20 SLP987";
+        String metar = "METAR KARB 301153Z 35022G31KT 10SM -RA BKN017 BKN025 OVC039 02/M01 A2948 " + "RMK AO2 UPE12B29E31RAB12SNB15E20 SLP987";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().weatherEvents())
-                .as("Should have 4 events: UP ended :12, UP (implied) begin:29 end:31, RA begin :12, SN begin:15 end:20")
-                .hasSize(4);
+        assertThat(data.getRemarks().weatherEvents()).as("Should have 4 events: UP ended :12, UP (implied) begin:29 end:31, RA begin :12, SN begin:15 end:20").hasSize(4);
 
         List<WeatherEvent> events = data.getRemarks().weatherEvents();
 
@@ -6592,78 +6146,41 @@ class NoaaMetarParserTest {
     // ========== THUNDERSTORM LOCATION PARSING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TS SE', TS, SE, 'Thunderstorm Southeast'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CB W', CB, W, 'Cumulonimbus West'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TCU N', TCU, N, 'Towering Cumulus North'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIRGA NW', VIRGA, NW, 'Virga Northwest'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TS SE', TS, SE, 'Thunderstorm Southeast'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CB W', CB, W, 'Cumulonimbus West'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TCU N', TCU, N, 'Towering Cumulus North'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VIRGA NW', VIRGA, NW, 'Virga Northwest'"})
     @DisplayName("Should parse simple thunderstorm/cloud locations")
-    void testParseThunderstormLocation_Simple(String metar, String expectedType,
-                                              String expectedDir, String scenario) {
+    void testParseThunderstormLocation_Simple(String metar, String expectedType, String expectedDir, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks())
-                .as("Remarks should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks()).as("Remarks should not be null: %s", scenario).isNotNull();
 
-        assertThat(data.getRemarks().thunderstormLocations())
-                .as("Should have thunderstorm locations: %s", scenario)
-                .hasSize(1);
+        assertThat(data.getRemarks().thunderstormLocations()).as("Should have thunderstorm locations: %s", scenario).hasSize(1);
 
         ThunderstormLocation location = data.getRemarks().thunderstormLocations().get(0);
-        assertThat(location.cloudType())
-                .as("Cloud type mismatch: %s", scenario)
-                .isEqualTo(expectedType);
-        assertThat(location.directionSegments())
-                .as("Direction mismatch: %s", scenario)
-                .containsExactly(new DirectionSegment(List.of(expectedDir)));
-        assertThat(location.locationQualifier())
-                .as("Should have no location qualifier: %s", scenario)
-                .isNull();
-        assertThat(location.movingDirection())
-                .as("Should have no moving direction: %s", scenario)
-                .isNull();
+        assertThat(location.cloudType()).as("Cloud type mismatch: %s", scenario).isEqualTo(expectedType);
+        assertThat(location.directionSegments()).as("Direction mismatch: %s", scenario).containsExactly(new DirectionSegment(List.of(expectedDir)));
+        assertThat(location.locationQualifier()).as("Should have no location qualifier: %s", scenario).isNull();
+        assertThat(location.movingDirection()).as("Should have no moving direction: %s", scenario).isNull();
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CB OHD', OHD, 'Overhead'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TS VC W', VC, 'In vicinity'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TCU DSNT N', DSNT, 'Distant'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CB DSIPTD E', DSIPTD, 'Dissipated'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TS TOP S', TOP, 'At or above level'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CB TR', TR, 'At all quadrants'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TCU ALQDS', ALQDS, 'All quadrants'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CB OHD', OHD, 'Overhead'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TS VC W', VC, 'In vicinity'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TCU DSNT N', DSNT, 'Distant'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CB DSIPTD E', DSIPTD, 'Dissipated'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TS TOP S', TOP, 'At or above level'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CB TR', TR, 'At all quadrants'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TCU ALQDS', ALQDS, 'All quadrants'"})
     @DisplayName("Should parse thunderstorm locations with location qualifiers")
-    void testParseThunderstormLocation_WithQualifiers(String metar, String expectedQualifier,
-                                                      String scenario) {
+    void testParseThunderstormLocation_WithQualifiers(String metar, String expectedQualifier, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().thunderstormLocations())
-                .as("Should have thunderstorm locations: %s", scenario)
-                .hasSize(1);
+        assertThat(data.getRemarks().thunderstormLocations()).as("Should have thunderstorm locations: %s", scenario).hasSize(1);
 
         ThunderstormLocation location = data.getRemarks().thunderstormLocations().get(0);
-        assertThat(location.locationQualifier())
-                .as("Location qualifier mismatch: %s", scenario)
-                .isEqualTo(expectedQualifier);
-        assertThat(location.hasLocationQualifier())
-                .as("Should have location qualifier: %s", scenario)
-                .isTrue();
+        assertThat(location.locationQualifier()).as("Location qualifier mismatch: %s", scenario).isEqualTo(expectedQualifier);
+        assertThat(location.hasLocationQualifier()).as("Should have location qualifier: %s", scenario).isTrue();
     }
 
     @Test
@@ -6716,9 +6233,7 @@ class NoaaMetarParserTest {
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().thunderstormLocations())
-                .as("Should have 2 thunderstorm locations")
-                .hasSize(2);
+        assertThat(data.getRemarks().thunderstormLocations()).as("Should have 2 thunderstorm locations").hasSize(2);
 
         ThunderstormLocation ts = data.getRemarks().thunderstormLocations().get(0);
         assertThat(ts.cloudType()).isEqualTo("TS");
@@ -6756,8 +6271,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse thunderstorm location with other remarks")
     void testParseThunderstormLocation_WithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 P0015 TS SE";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 P0015 TS SE";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -6813,34 +6327,25 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No thunderstorm locations'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No thunderstorm locations'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'", "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'"})
     @DisplayName("Should handle METAR with no thunderstorm locations")
     void testParseMetar_NoThunderstormLocations(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
         // Remarks might be null for empty/blank remarks or no RMK section
         if (data.getRemarks() != null) {
-            assertThat(data.getRemarks().thunderstormLocations())
-                    .as("Thunderstorm locations should be empty: %s", scenario)
-                    .isEmpty();
+            assertThat(data.getRemarks().thunderstormLocations()).as("Thunderstorm locations should be empty: %s", scenario).isEmpty();
         }
     }
 
     @Test
     @DisplayName("Should parse real-world METAR with thunderstorm location")
     void testParseRealWorldMetarWithThunderstormLocation() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM -TSRA FEW015CB BKN250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 CB OHD MOV E";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM -TSRA FEW015CB BKN250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 CB OHD MOV E";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -6872,41 +6377,25 @@ class NoaaMetarParserTest {
 
         // Verify summary
         String summary = location.getSummary();
-        assertThat(summary)
-                .contains("Cumulonimbus")
-                .contains("Overhead")
-                .contains("Moving");
+        assertThat(summary).contains("Cumulonimbus").contains("Overhead").contains("Moving");
     }
 
     // ========== EXCEPT DIRECTION PARSING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR TTPP 021900Z 14006KT 9000 BKN010CB 28/26 Q1012 RMK CB ALQDS XCPT N', N, 'TTPP real-world, single point'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK XCP N', N, 'XCP abbreviation'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK EXCP N', N, 'EXCP abbreviation'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK EXC N', N, 'EXC abbreviation'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK XCPT S', S, 'South'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK XCPT NE', NE, 'Northeast (two-letter point)'"
-    })
+    @CsvSource({"'METAR TTPP 021900Z 14006KT 9000 BKN010CB 28/26 Q1012 RMK CB ALQDS XCPT N', N, 'TTPP real-world, single point'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK XCP N', N, 'XCP abbreviation'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK EXCP N', N, 'EXCP abbreviation'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK EXC N', N, 'EXC abbreviation'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK XCPT S', S, 'South'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK XCPT NE', NE, 'Northeast (two-letter point)'"})
     @DisplayName("Should parse single-point except-direction forms")
     void testParseExceptDirection_SinglePoint(String metar, String expectedPoint, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().exceptDirections())
-                .as("Should have except-direction remarks: %s", scenario)
-                .hasSize(1);
+        assertThat(data.getRemarks().exceptDirections()).as("Should have except-direction remarks: %s", scenario).hasSize(1);
 
         ExceptDirection exceptDirection = data.getRemarks().exceptDirections().get(0);
-        assertThat(exceptDirection.directionSegments())
-                .as("Direction mismatch: %s", scenario)
-                .containsExactly(new DirectionSegment(List.of(expectedPoint)));
+        assertThat(exceptDirection.directionSegments()).as("Direction mismatch: %s", scenario).containsExactly(new DirectionSegment(List.of(expectedPoint)));
     }
 
     @Test
@@ -6921,8 +6410,7 @@ class NoaaMetarParserTest {
 
         assertThat(data.getRemarks().exceptDirections()).hasSize(1);
         ExceptDirection exceptDirection = data.getRemarks().exceptDirections().get(0);
-        assertThat(exceptDirection.directionSegments())
-                .containsExactly(new DirectionSegment(List.of("N", "NE")));
+        assertThat(exceptDirection.directionSegments()).containsExactly(new DirectionSegment(List.of("N", "NE")));
     }
 
     @Test
@@ -6937,10 +6425,7 @@ class NoaaMetarParserTest {
 
         assertThat(data.getRemarks().exceptDirections()).hasSize(1);
         ExceptDirection exceptDirection = data.getRemarks().exceptDirections().get(0);
-        assertThat(exceptDirection.directionSegments()).containsExactly(
-                new DirectionSegment(List.of("N")),
-                new DirectionSegment(List.of("SW"))
-        );
+        assertThat(exceptDirection.directionSegments()).containsExactly(new DirectionSegment(List.of("N")), new DirectionSegment(List.of("SW")));
     }
 
     @Test
@@ -6955,17 +6440,13 @@ class NoaaMetarParserTest {
 
         assertThat(data.getRemarks().exceptDirections()).hasSize(1);
         ExceptDirection exceptDirection = data.getRemarks().exceptDirections().get(0);
-        assertThat(exceptDirection.directionSegments()).containsExactly(
-                new DirectionSegment(List.of("N", "E")),
-                new DirectionSegment(List.of("SE", "S"))
-        );
+        assertThat(exceptDirection.directionSegments()).containsExactly(new DirectionSegment(List.of("N", "E")), new DirectionSegment(List.of("SE", "S")));
     }
 
     @Test
     @DisplayName("Should parse except-direction alongside thunderstorm location - TTPP real-world (CB ALQDS XCPT N)")
     void testParseExceptDirection_WithThunderstormLocation_TTPP() {
-        String metar = "METAR TTPP 021900Z 14006KT 090V180 9000 4000SE TSRA BKN010CB SCT018 " +
-                "28/26 Q1012 TEMPO 5000 TSRA RMK CB ALQDS XCPT N";
+        String metar = "METAR TTPP 021900Z 14006KT 090V180 9000 4000SE TSRA BKN010CB SCT018 " + "28/26 Q1012 TEMPO 5000 TSRA RMK CB ALQDS XCPT N";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -6982,17 +6463,14 @@ class NoaaMetarParserTest {
         // through to freeText
         assertThat(data.getRemarks().exceptDirections()).hasSize(1);
         ExceptDirection exceptDirection = data.getRemarks().exceptDirections().get(0);
-        assertThat(exceptDirection.directionSegments())
-                .containsExactly(new DirectionSegment(List.of("N")));
+        assertThat(exceptDirection.directionSegments()).containsExactly(new DirectionSegment(List.of("N")));
 
         // TEMPO 5000 TSRA in the main body is a separate, unrelated finding
         // (tracked under the TAF-work issue), confirmed still present and not
         // affected by this fix
         assertThat(data.getUnparsedMainBody()).contains("TEMPO 5000 TSRA");
 
-        assertThat(data.getRemarks().freeText())
-                .as("No unparsed except-direction remnant should remain")
-                .isNull();
+        assertThat(data.getRemarks().freeText()).as("No unparsed except-direction remnant should remain").isNull();
     }
 
     @Test
@@ -7005,14 +6483,10 @@ class NoaaMetarParserTest {
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().exceptDirections())
-                .as("Should have 2 independent except-direction remarks")
-                .hasSize(2);
+        assertThat(data.getRemarks().exceptDirections()).as("Should have 2 independent except-direction remarks").hasSize(2);
 
-        assertThat(data.getRemarks().exceptDirections().get(0).directionSegments())
-                .containsExactly(new DirectionSegment(List.of("N")));
-        assertThat(data.getRemarks().exceptDirections().get(1).directionSegments())
-                .containsExactly(new DirectionSegment(List.of("SW")));
+        assertThat(data.getRemarks().exceptDirections().get(0).directionSegments()).containsExactly(new DirectionSegment(List.of("N")));
+        assertThat(data.getRemarks().exceptDirections().get(1).directionSegments()).containsExactly(new DirectionSegment(List.of("SW")));
 
         assertThat(data.getRemarks().thunderstormLocations()).hasSize(1);
     }
@@ -7020,8 +6494,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse except-direction with other remarks")
     void testParseExceptDirection_WithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 XCPT N";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 XCPT N";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -7062,8 +6535,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertThat(data.getRemarks().exceptDirections()).hasSize(1);
-        assertThat(data.getRemarks().exceptDirections().get(0).directionSegments())
-                .containsExactly(new DirectionSegment(List.of("N")));
+        assertThat(data.getRemarks().exceptDirections().get(0).directionSegments()).containsExactly(new DirectionSegment(List.of("N")));
     }
 
     @Test
@@ -7084,31 +6556,22 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No except-direction remark'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No except-direction remark'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'", "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'"})
     @DisplayName("Should handle METAR with no except-direction remarks")
     void testParseMetar_NoExceptDirection(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
         if (data.getRemarks() != null) {
-            assertThat(data.getRemarks().exceptDirections())
-                    .as("Except-direction remarks should be empty: %s", scenario)
-                    .isEmpty();
+            assertThat(data.getRemarks().exceptDirections()).as("Except-direction remarks should be empty: %s", scenario).isEmpty();
         }
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "METAR KJFK 121853Z 28016KT 10SM A3015 RMK EXPCD N",   // "expected" family — out of scope
+    @ValueSource(strings = {"METAR KJFK 121853Z 28016KT 10SM A3015 RMK EXPCD N",   // "expected" family — out of scope
             "METAR KJFK 121853Z 28016KT 10SM A3015 RMK EXPCTD N",  // out of scope
             "METAR KJFK 121853Z 28016KT 10SM A3015 RMK EXPTD N",   // out of scope
             "METAR KJFK 121853Z 28016KT 10SM A3015 RMK EXP N"      // out of scope
@@ -7130,17 +6593,14 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse space-separated continuation clause carrying forward the cloud type - KATL real-world")
     void testParseThunderstormLocation_Continuation_KATL() {
-        String metar = "2026/10/02 18:52 KATL 021852Z 00000KT 10SM SCT028TCU SCT100 BKN180 BKN250 27/21 A3009 " +
-                "RMK AO2 SLP180 TCU NW DSNT N NE S SW MDT CU ALQDS T02720206";
+        String metar = "2026/10/02 18:52 KATL 021852Z 00000KT 10SM SCT028TCU SCT100 BKN180 BKN250 27/21 A3009 " + "RMK AO2 SLP180 TCU NW DSNT N NE S SW MDT CU ALQDS T02720206";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().thunderstormLocations())
-                .as("TCU NW plus the DSNT continuation, two entries")
-                .hasSize(2);
+        assertThat(data.getRemarks().thunderstormLocations()).as("TCU NW plus the DSNT continuation, two entries").hasSize(2);
 
         ThunderstormLocation first = data.getRemarks().thunderstormLocations().get(0);
         assertThat(first.cloudType()).isEqualTo("TCU");
@@ -7148,16 +6608,9 @@ class NoaaMetarParserTest {
         assertThat(first.directionSegments()).containsExactly(new DirectionSegment(List.of("NW")));
 
         ThunderstormLocation continuation = data.getRemarks().thunderstormLocations().get(1);
-        assertThat(continuation.cloudType())
-                .as("Cloud type carried forward from the preceding clause")
-                .isEqualTo("TCU");
+        assertThat(continuation.cloudType()).as("Cloud type carried forward from the preceding clause").isEqualTo("TCU");
         assertThat(continuation.locationQualifier()).isEqualTo("DSNT");
-        assertThat(continuation.directionSegments()).containsExactly(
-                new DirectionSegment(List.of("N")),
-                new DirectionSegment(List.of("NE")),
-                new DirectionSegment(List.of("S")),
-                new DirectionSegment(List.of("SW"))
-        );
+        assertThat(continuation.directionSegments()).containsExactly(new DirectionSegment(List.of("N")), new DirectionSegment(List.of("NE")), new DirectionSegment(List.of("S")), new DirectionSegment(List.of("SW")));
         assertThat(continuation.movingDirection()).isNull();
 
         // Everything around the continuation still parses
@@ -7169,9 +6622,7 @@ class NoaaMetarParserTest {
         assertThat(data.getRemarks().seaLevelPressure().toHectopascals()).isEqualTo(1018.0, within(0.1));
         assertThat(data.getRemarks().preciseTemperature().celsius()).isEqualTo(27.2, within(0.1));
 
-        assertThat(data.getRemarks().freeText())
-                .as("DSNT N NE S SW no longer left orphaned in freeText")
-                .isNull();
+        assertThat(data.getRemarks().freeText()).as("DSNT N NE S SW no longer left orphaned in freeText").isNull();
     }
 
     @Test
@@ -7195,57 +6646,38 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should keep space-separated second point and MOV after a thunderstorm location - KCRP real-world (Issue #114)")
     void testParseThunderstormLocation_SpaceSeparatedPoints_KCRP() {
-        String metar = "2026/10/08 15:51 KCRP 081551Z 04008KT 10SM FEW028 FEW065 FEW250 30/22 A2995 " +
-                "RMK AO2 SLP142 CB DSNT E SE MOV SW TCU DSNT E SE T03000222";
+        String metar = "2026/10/08 15:51 KCRP 081551Z 04008KT 10SM FEW028 FEW065 FEW250 30/22 A2995 " + "RMK AO2 SLP142 CB DSNT E SE MOV SW TCU DSNT E SE T03000222";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().thunderstormLocations())
-                .as("CB clause and TCU clause, two entries")
-                .hasSize(2);
+        assertThat(data.getRemarks().thunderstormLocations()).as("CB clause and TCU clause, two entries").hasSize(2);
 
         ThunderstormLocation cb = data.getRemarks().thunderstormLocations().get(0);
         assertThat(cb.cloudType()).isEqualTo("CB");
         assertThat(cb.locationQualifier()).isEqualTo("DSNT");
-        assertThat(cb.directionSegments())
-                .as("Space-separated points are separate segments, following #106")
-                .containsExactly(
-                        new DirectionSegment(List.of("E")),
-                        new DirectionSegment(List.of("SE"))
-                );
+        assertThat(cb.directionSegments()).as("Space-separated points are separate segments, following #106").containsExactly(new DirectionSegment(List.of("E")), new DirectionSegment(List.of("SE")));
         assertThat(cb.movingDirection()).isEqualTo("SW");
 
         ThunderstormLocation tcu = data.getRemarks().thunderstormLocations().get(1);
         assertThat(tcu.cloudType()).isEqualTo("TCU");
         assertThat(tcu.locationQualifier()).isEqualTo("DSNT");
-        assertThat(tcu.directionSegments()).containsExactly(
-                new DirectionSegment(List.of("E")),
-                new DirectionSegment(List.of("SE"))
-        );
+        assertThat(tcu.directionSegments()).containsExactly(new DirectionSegment(List.of("E")), new DirectionSegment(List.of("SE")));
         assertThat(tcu.movingDirection()).isNull();
 
         // Everything around the thunderstorm locations still parses
         assertThat(data.getRemarks().seaLevelPressure().toHectopascals()).isEqualTo(1014.2, within(0.1));
         assertThat(data.getRemarks().preciseTemperature().celsius()).isEqualTo(30.0, within(0.1));
 
-        assertThat(data.getRemarks().freeText())
-                .as("SE MOV SW SE no longer left in freeText")
-                .isNull();
+        assertThat(data.getRemarks().freeText()).as("SE MOV SW SE no longer left in freeText").isNull();
     }
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({
-            "'CB DSNT E SE',          DSNT, 'E|SE',   ",
-            "'CB DSNT E SE MOV SW',   DSNT, 'E|SE',   SW",
-            "'CB DSNT E-SE MOV SW',   DSNT, 'E-SE',   SW",
-            "'CB DSNT N AND E-SE MOV NE', DSNT, 'N|E-SE', NE"
-    })
+    @CsvSource({"'CB DSNT E SE',          DSNT, 'E|SE',   ", "'CB DSNT E SE MOV SW',   DSNT, 'E|SE',   SW", "'CB DSNT E-SE MOV SW',   DSNT, 'E-SE',   SW", "'CB DSNT N AND E-SE MOV NE', DSNT, 'N|E-SE', NE"})
     @DisplayName("Should model space-separated points as separate segments and hyphenated ranges as one (Issue #114)")
-    void testParseThunderstormLocation_SpaceSeparatedVsRange(String remark, String expectedLoc,
-                                                             String expectedSegments, String expectedMov) {
+    void testParseThunderstormLocation_SpaceSeparatedVsRange(String remark, String expectedLoc, String expectedSegments, String expectedMov) {
         String metar = "METAR KCRP 081551Z 04008KT 10SM FEW028 A2995 RMK AO2 " + remark;
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -7257,9 +6689,7 @@ class NoaaMetarParserTest {
         ThunderstormLocation location = data.getRemarks().thunderstormLocations().get(0);
         assertThat(location.cloudType()).isEqualTo("CB");
         assertThat(location.locationQualifier()).isEqualTo(expectedLoc);
-        assertThat(location.directionSegments())
-                .extracting(DirectionSegment::getSummary)
-                .containsExactly(expectedSegments.split("\\|"));
+        assertThat(location.directionSegments()).extracting(DirectionSegment::getSummary).containsExactly(expectedSegments.split("\\|"));
         assertThat(location.movingDirection()).isEqualTo(expectedMov);
         assertThat(data.getRemarks().freeText()).isNull();
     }
@@ -7282,10 +6712,7 @@ class NoaaMetarParserTest {
 
         ThunderstormLocation tcu = data.getRemarks().thunderstormLocations().get(1);
         assertThat(tcu.cloudType()).isEqualTo("TCU");
-        assertThat(tcu.directionSegments()).containsExactly(
-                new DirectionSegment(List.of("SE")),
-                new DirectionSegment(List.of("S"))
-        );
+        assertThat(tcu.directionSegments()).containsExactly(new DirectionSegment(List.of("SE")), new DirectionSegment(List.of("S")));
         assertThat(tcu.movingDirection()).isNull();
         assertThat(data.getRemarks().freeText()).isNull();
     }
@@ -7303,10 +6730,7 @@ class NoaaMetarParserTest {
         assertThat(data.getRemarks().thunderstormLocations()).hasSize(2);
         ThunderstormLocation continuation = data.getRemarks().thunderstormLocations().get(1);
         assertThat(continuation.cloudType()).isEqualTo("CB");
-        assertThat(continuation.directionSegments()).containsExactly(
-                new DirectionSegment(List.of("N", "NE")),
-                new DirectionSegment(List.of("S", "SW"))
-        );
+        assertThat(continuation.directionSegments()).containsExactly(new DirectionSegment(List.of("N", "NE")), new DirectionSegment(List.of("S", "SW")));
     }
 
     @Test
@@ -7321,10 +6745,7 @@ class NoaaMetarParserTest {
 
         assertThat(data.getRemarks().thunderstormLocations()).hasSize(2);
         ThunderstormLocation continuation = data.getRemarks().thunderstormLocations().get(1);
-        assertThat(continuation.directionSegments()).containsExactly(
-                new DirectionSegment(List.of("N")),
-                new DirectionSegment(List.of("NE"))
-        );
+        assertThat(continuation.directionSegments()).containsExactly(new DirectionSegment(List.of("N")), new DirectionSegment(List.of("NE")));
         assertThat(continuation.movingDirection()).isEqualTo("E");
         assertThat(continuation.isMoving()).isTrue();
     }
@@ -7340,8 +6761,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertThat(data.getRemarks().thunderstormLocations()).hasSize(3);
-        assertThat(data.getRemarks().thunderstormLocations())
-                .allSatisfy(location -> assertThat(location.cloudType()).isEqualTo("TCU"));
+        assertThat(data.getRemarks().thunderstormLocations()).allSatisfy(location -> assertThat(location.cloudType()).isEqualTo("TCU"));
         assertThat(data.getRemarks().thunderstormLocations().get(1).locationQualifier()).isEqualTo("DSNT");
         assertThat(data.getRemarks().thunderstormLocations().get(2).locationQualifier()).isEqualTo("OHD");
         assertThat(data.getRemarks().freeText()).isNull();
@@ -7357,11 +6777,8 @@ class NoaaMetarParserTest {
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().thunderstormLocations().get(1).directionSegments())
-                .containsExactly(new DirectionSegment(List.of("S")));
-        assertThat(data.getRemarks().seaLevelPressure())
-                .as("SLP210 must survive; its S is not a direction")
-                .isNotNull();
+        assertThat(data.getRemarks().thunderstormLocations().get(1).directionSegments()).containsExactly(new DirectionSegment(List.of("S")));
+        assertThat(data.getRemarks().seaLevelPressure()).as("SLP210 must survive; its S is not a direction").isNotNull();
         assertThat(data.getRemarks().seaLevelPressure().toHectopascals()).isEqualTo(1021.0, within(0.1));
     }
 
@@ -7375,12 +6792,8 @@ class NoaaMetarParserTest {
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().thunderstormLocations())
-                .as("No cloud type to carry forward, so nothing is invented")
-                .isEmpty();
-        assertThat(data.getRemarks().freeText())
-                .as("The unrecognized text stays visible for review")
-                .contains("DSNT N NE");
+        assertThat(data.getRemarks().thunderstormLocations()).as("No cloud type to carry forward, so nothing is invented").isEmpty();
+        assertThat(data.getRemarks().freeText()).as("The unrecognized text stays visible for review").contains("DSNT N NE");
     }
 
     @Test
@@ -7406,8 +6819,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse chained-type lightning remark - KELP real-world (IC+CG)")
     void testParseLightningRemark_ChainedTypes_KELP() {
-        String metar = "METAR KELP 260351Z 14010KT 10SM FEW050 SCT085 SCT250 26/18 A3010 " +
-                "RMK AO2 SLP128 FRQ LTGICCG DSNT SE-S CB DSNT SE-S MOV NE T02560178";
+        String metar = "METAR KELP 260351Z 14010KT 10SM FEW050 SCT085 SCT250 26/18 A3010 " + "RMK AO2 SLP128 FRQ LTGICCG DSNT SE-S CB DSNT SE-S MOV NE T02560178";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -7472,17 +6884,14 @@ class NoaaMetarParserTest {
     void testParseLightningRemark_MultipleIndependentRemarks() {
         // Modeled on the confirmed real-world shape: a bare ALQDS remark
         // followed later by a frequency-qualified, chained-type, overhead remark
-        String metar = "METAR KJFK 091253Z 17006KT 2SM +TSRA BKN065CB OVC095 14/11 A2986 " +
-                "RMK AO2 LTG DSNT ALQDS RAB01 SLP110 OCNL LTGICCC OHD TS OHD MOV E P0010 T01390106";
+        String metar = "METAR KJFK 091253Z 17006KT 2SM +TSRA BKN065CB OVC095 14/11 A2986 " + "RMK AO2 LTG DSNT ALQDS RAB01 SLP110 OCNL LTGICCC OHD TS OHD MOV E P0010 T01390106";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().lightningRemarks())
-                .as("Should have 2 independent lightning remarks")
-                .hasSize(2);
+        assertThat(data.getRemarks().lightningRemarks()).as("Should have 2 independent lightning remarks").hasSize(2);
 
         LightningRemark first = data.getRemarks().lightningRemarks().get(0);
         assertThat(first.frequency()).isNull();
@@ -7565,26 +6974,18 @@ class NoaaMetarParserTest {
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().lightningRemarks())
-                .as("One observation seen in two sectors is one remark")
-                .hasSize(1);
+        assertThat(data.getRemarks().lightningRemarks()).as("One observation seen in two sectors is one remark").hasSize(1);
         LightningRemark lightning = data.getRemarks().lightningRemarks().get(0);
         assertThat(lightning.location()).isEqualTo("DSNT");
-        assertThat(lightning.directionSegments()).containsExactly(
-                new DirectionSegment(List.of("S")),
-                new DirectionSegment(List.of("SW"))
-        );
+        assertThat(lightning.directionSegments()).containsExactly(new DirectionSegment(List.of("S")), new DirectionSegment(List.of("SW")));
         assertThat(lightning.allQuadrants()).isFalse();
-        assertThat(data.getRemarks().freeText())
-                .as("AND SW no longer left in freeText")
-                .isNull();
+        assertThat(data.getRemarks().freeText()).as("AND SW no longer left in freeText").isNull();
     }
 
     @Test
     @DisplayName("Should parse lightning AND chain followed by other remarks - KFMY real-world (Issue #117)")
     void testParseLightningRemark_AndChain_KFMY() {
-        String metar = "2026/10/08 17:53 KFMY 081753Z 21010G17KT 10SM SCT027 31/24 A2985 " +
-                "RMK AO2 LTG DSNT N AND NE SLP110 T03110244 10317 20244 55013";
+        String metar = "2026/10/08 17:53 KFMY 081753Z 21010G17KT 10SM SCT027 31/24 A2985 " + "RMK AO2 LTG DSNT N AND NE SLP110 T03110244 10317 20244 55013";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -7592,10 +6993,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertThat(data.getRemarks().lightningRemarks()).hasSize(1);
-        assertThat(data.getRemarks().lightningRemarks().get(0).directionSegments()).containsExactly(
-                new DirectionSegment(List.of("N")),
-                new DirectionSegment(List.of("NE"))
-        );
+        assertThat(data.getRemarks().lightningRemarks().get(0).directionSegments()).containsExactly(new DirectionSegment(List.of("N")), new DirectionSegment(List.of("NE")));
         assertThat(data.getRemarks().seaLevelPressure().toHectopascals()).isEqualTo(1011.0, within(0.1));
         assertThat(data.getRemarks().preciseTemperature().celsius()).isEqualTo(31.1, within(0.1));
         assertThat(data.getRemarks().freeText()).isNull();
@@ -7604,8 +7002,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse lightning AND chain with frequency, types and a range, plus the CB AND chain - KTPA (Issue #117)")
     void testParseLightningRemark_AndChain_KTPA() {
-        String metar = "METAR KTPA 081753Z 21010KT 10SM SCT027 31/24 A2985 " +
-                "RMK AO2 RAB27 SLP123 OCNL LTGIC DSNT SE AND S-SW CB DSNT SE AND S-SW P0001";
+        String metar = "METAR KTPA 081753Z 21010KT 10SM SCT027 31/24 A2985 " + "RMK AO2 RAB27 SLP123 OCNL LTGIC DSNT SE AND S-SW CB DSNT SE AND S-SW P0001";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -7617,30 +7014,18 @@ class NoaaMetarParserTest {
         assertThat(lightning.frequency()).isEqualTo(LightningFrequency.OCCASIONAL);
         assertThat(lightning.types()).containsExactly("IC");
         assertThat(lightning.location()).isEqualTo("DSNT");
-        assertThat(lightning.directionSegments()).containsExactly(
-                new DirectionSegment(List.of("SE")),
-                new DirectionSegment(List.of("S", "SW"))
-        );
+        assertThat(lightning.directionSegments()).containsExactly(new DirectionSegment(List.of("SE")), new DirectionSegment(List.of("S", "SW")));
 
         assertThat(data.getRemarks().thunderstormLocations()).hasSize(1);
         ThunderstormLocation cb = data.getRemarks().thunderstormLocations().get(0);
         assertThat(cb.cloudType()).isEqualTo("CB");
-        assertThat(cb.directionSegments()).containsExactly(
-                new DirectionSegment(List.of("SE")),
-                new DirectionSegment(List.of("S", "SW"))
-        );
+        assertThat(cb.directionSegments()).containsExactly(new DirectionSegment(List.of("SE")), new DirectionSegment(List.of("S", "SW")));
 
         assertThat(data.getRemarks().freeText()).isNull();
     }
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({
-            "'LTG DSNT S AND SW',         'S|SW'",
-            "'LTG DSNT SE AND S-SW',      'SE|S-SW'",
-            "'LTG DSNT NW-N AND E',       'NW-N|E'",
-            "'LTG DSNT NE-SE',            'NE-SE'",
-            "'LTG DSNT N',                'N'"
-    })
+    @CsvSource({"'LTG DSNT S AND SW',         'S|SW'", "'LTG DSNT SE AND S-SW',      'SE|S-SW'", "'LTG DSNT NW-N AND E',       'NW-N|E'", "'LTG DSNT NE-SE',            'NE-SE'", "'LTG DSNT N',                'N'"})
     @DisplayName("Should model lightning AND chains as segments, ranges intact (Issue #117)")
     void testParseLightningRemark_AndChainSegments(String remark, String expectedSegments) {
         String metar = "METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 " + remark;
@@ -7651,32 +7036,22 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertThat(data.getRemarks().lightningRemarks()).hasSize(1);
-        assertThat(data.getRemarks().lightningRemarks().get(0).directionSegments())
-                .extracting(DirectionSegment::getSummary)
-                .containsExactly(expectedSegments.split("\\|"));
+        assertThat(data.getRemarks().lightningRemarks().get(0).directionSegments()).extracting(DirectionSegment::getSummary).containsExactly(expectedSegments.split("\\|"));
         assertThat(data.getRemarks().freeText()).isNull();
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No lightning remark'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No lightning remark'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'", "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'"})
     @DisplayName("Should handle METAR with no lightning remarks")
     void testParseMetar_NoLightningRemarks(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
         if (data.getRemarks() != null) {
-            assertThat(data.getRemarks().lightningRemarks())
-                    .as("Lightning remarks should be empty: %s", scenario)
-                    .isEmpty();
+            assertThat(data.getRemarks().lightningRemarks()).as("Lightning remarks should be empty: %s", scenario).isEmpty();
         }
     }
 
@@ -7702,8 +7077,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse VCSH ALQDS and leave following remarks intact - KBFM real-world")
     void testParseDirectionalWeather_AllQuadrants_KBFM() {
-        String metar = "2026/10/02 18:53 KBFM 021853Z 08004KT 10SM FEW015 BKN031 BKN070 28/25 A2999 " +
-                "RMK AO2 RAE35 TSE13 SLP155 VCSH ALQDS P0016 T02780250";
+        String metar = "2026/10/02 18:53 KBFM 021853Z 08004KT 10SM FEW015 BKN031 BKN070 28/25 A2999 " + "RMK AO2 RAE35 TSE13 SLP155 VCSH ALQDS P0016 T02780250";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -7713,14 +7087,11 @@ class NoaaMetarParserTest {
         DirectionalWeather dw = data.getRemarks().directionalWeather();
         assertThat(dw).isNotNull();
         assertThat(dw.allQuadrants()).isTrue();
-        assertThat(dw.presentWeather().getDescription())
-                .isEqualTo(PresentWeather.parse("VCSH").getDescription());
+        assertThat(dw.presentWeather().getDescription()).isEqualTo(PresentWeather.parse("VCSH").getDescription());
 
         assertThat(data.getRemarks().seaLevelPressure()).isNotNull();
         assertThat(data.getRemarks().preciseTemperature()).isNotNull();
-        assertThat(data.getRemarks().freeText())
-                .as("ALQDS consumed; P0016 and T02780250 parsed by their own handlers")
-                .isNull();
+        assertThat(data.getRemarks().freeText()).as("ALQDS consumed; P0016 and T02780250 parsed by their own handlers").isNull();
     }
 
     @Test
@@ -7754,8 +7125,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse CB OHD AND ALQDS as two locations sharing the cloud type - PTRO real-world")
     void testParseThunderstormLocation_AndQualifier_PTRO() {
-        String metar = "2026/10/02 00:50 PTRO 020050Z 21010G20KT 4SM RA BKN014CB OVC100 26/24 A2991 " +
-                "RMK CB OHD AND ALQDS";
+        String metar = "2026/10/02 00:50 PTRO 020050Z 21010G20KT 4SM RA BKN014CB OVC100 26/24 A2991 " + "RMK CB OHD AND ALQDS";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -7797,48 +7167,30 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // Rising pressure (codes 0-3)
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 50125', 0, 12.5, 'Rising, then falling (code 0)'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 51025', 1, 2.5, 'Rising, then steady (code 1)'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 52015', 2, 1.5, 'Rising (code 2)'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 53010', 3, 1.0, 'Falling or steady, then rising (code 3)'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 50125', 0, 12.5, 'Rising, then falling (code 0)'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 51025', 1, 2.5, 'Rising, then steady (code 1)'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 52015', 2, 1.5, 'Rising (code 2)'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 53010', 3, 1.0, 'Falling or steady, then rising (code 3)'",
 
             // Steady pressure (code 4)
             "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 54000', 4, 0.0, 'Steady (code 4)'",
 
             // Falling pressure (codes 5-8)
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 55008', 5, 0.8, 'Falling, then rising (code 5)'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 56018', 6, 1.8, 'Falling, then steady (code 6)'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 57035', 7, 3.5, 'Falling (code 7)'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 58045', 8, 4.5, 'Rising, then falling (code 8)'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 55008', 5, 0.8, 'Falling, then rising (code 5)'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 56018', 6, 1.8, 'Falling, then steady (code 6)'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 57035', 7, 3.5, 'Falling (code 7)'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 58045', 8, 4.5, 'Rising, then falling (code 8)'"})
     @DisplayName("Should parse 3-hour pressure tendency with all tendency codes")
-    void testParsePressureTendency(String metar, int expectedCode,
-                                   double expectedChangeHPa, String scenario) {
+    void testParsePressureTendency(String metar, int expectedCode, double expectedChangeHPa, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks())
-                .as("Remarks should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks()).as("Remarks should not be null: %s", scenario).isNotNull();
 
-        assertThat(data.getRemarks().pressureTendency())
-                .as("Pressure tendency should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks().pressureTendency()).as("Pressure tendency should not be null: %s", scenario).isNotNull();
 
         PressureTendency tendency = data.getRemarks().pressureTendency();
 
-        assertThat(tendency.tendencyCode())
-                .as("Tendency code mismatch: %s", scenario)
-                .isEqualTo(expectedCode);
+        assertThat(tendency.tendencyCode()).as("Tendency code mismatch: %s", scenario).isEqualTo(expectedCode);
 
-        assertThat(tendency.changeHectopascals())
-                .as("Pressure change mismatch: %s", scenario)
-                .isEqualTo(expectedChangeHPa, within(0.01));
+        assertThat(tendency.changeHectopascals()).as("Pressure change mismatch: %s", scenario).isEqualTo(expectedChangeHPa, within(0.01));
     }
 
     @Test
@@ -7859,42 +7211,28 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 57500', 7, 50.0, 'Maximum valid change (50.0 hPa)'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210 52015', 2, 1.5, 'At end of remarks'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 56018 AO2 SLP210', 6, 1.8, 'At beginning of remarks'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 57500', 7, 50.0, 'Maximum valid change (50.0 hPa)'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210 52015', 2, 1.5, 'At end of remarks'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 56018 AO2 SLP210', 6, 1.8, 'At beginning of remarks'"})
     @DisplayName("Should parse pressure tendency in various positions and edge cases")
-    void testParsePressureTendency_PositionsAndEdgeCases(String metar, int expectedCode,
-                                                         double expectedChangeHPa, String scenario) {
+    void testParsePressureTendency_PositionsAndEdgeCases(String metar, int expectedCode, double expectedChangeHPa, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().pressureTendency())
-                .as("Pressure tendency should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks().pressureTendency()).as("Pressure tendency should not be null: %s", scenario).isNotNull();
 
         PressureTendency tendency = data.getRemarks().pressureTendency();
 
-        assertThat(tendency.tendencyCode())
-                .as("Tendency code mismatch: %s", scenario)
-                .isEqualTo(expectedCode);
+        assertThat(tendency.tendencyCode()).as("Tendency code mismatch: %s", scenario).isEqualTo(expectedCode);
 
-        assertThat(tendency.changeHectopascals())
-                .as("Pressure change mismatch: %s", scenario)
-                .isEqualTo(expectedChangeHPa, within(0.01));
+        assertThat(tendency.changeHectopascals()).as("Pressure change mismatch: %s", scenario).isEqualTo(expectedChangeHPa, within(0.01));
     }
 
     @Test
     @DisplayName("Should parse pressure tendency with other remarks")
     void testParsePressureTendency_WithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 P0015 50125";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 P0015 50125";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -7961,33 +7299,22 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // Missing pressure tendency
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No pressure tendency'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No pressure tendency'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'", "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'",
 
             // Malformed formats
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5ABCD', 'Invalid characters after 5'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 59025', 'Invalid tendency code 9'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5    ', 'Blank value after 5'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5012X', 'Non-numeric pressure value'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5', 'Missing value after 5'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5ABCD', 'Invalid characters after 5'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 59025', 'Invalid tendency code 9'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5    ', 'Blank value after 5'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5012X', 'Non-numeric pressure value'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5', 'Missing value after 5'"})
     @DisplayName("Should handle missing or malformed pressure tendency")
     void testPressureTendency_MissingOrMalformed(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
         // Remarks might be null for empty/blank remarks or no RMK section
         // Pressure tendency should be null for missing or malformed formats
         if (data.getRemarks() != null) {
-            assertThat(data.getRemarks().pressureTendency())
-                    .as("Pressure tendency should be null: %s", scenario)
-                    .isNull();
+            assertThat(data.getRemarks().pressureTendency()).as("Pressure tendency should be null: %s", scenario).isNull();
         }
     }
 
@@ -8053,8 +7380,7 @@ class NoaaMetarParserTest {
         assertThat(tendency).isNotNull();
 
         // 3.5 hPa ≈ 0.103 inHg
-        assertThat(tendency.getChangeInchesHg())
-                .isCloseTo(0.103, within(0.01));
+        assertThat(tendency.getChangeInchesHg()).isCloseTo(0.103, within(0.01));
     }
 
     @Test
@@ -8069,17 +7395,12 @@ class NoaaMetarParserTest {
 
         // Formatted string
         String formatted = tendency.getFormattedChange();
-        assertThat(formatted)
-                .contains("-3.5")  // Negative for falling
+        assertThat(formatted).contains("-3.5")  // Negative for falling
                 .contains("hPa");
 
         // Summary
         String summary = tendency.getSummary();
-        assertThat(summary)
-                .contains("Falling")
-                .contains("-3.5")
-                .contains("hPa")
-                .contains("SIGNIFICANT");
+        assertThat(summary).contains("Falling").contains("-3.5").contains("hPa").contains("SIGNIFICANT");
     }
 
     @Test
@@ -8093,17 +7414,14 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         if (data.getRemarks() != null) {
-            assertThat(data.getRemarks().pressureTendency())
-                    .as("Pressure tendency should be null when value is missing")
-                    .isNull();
+            assertThat(data.getRemarks().pressureTendency()).as("Pressure tendency should be null when value is missing").isNull();
         }
     }
 
     @Test
     @DisplayName("Should parse real-world METAR with pressure tendency")
     void testParseRealWorldMetarWithPressureTendency() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 57035";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 57035";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -8134,27 +7452,19 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 50001', 0.1, 'Smallest measurable change'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 57499', 49.9, 'Near maximum valid change'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 54005', 0.5, 'Steady with minimal change'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 50001', 0.1, 'Smallest measurable change'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 57499', 49.9, 'Near maximum valid change'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 54005', 0.5, 'Steady with minimal change'"})
     @DisplayName("Should handle pressure tendency edge cases")
     void testPressureTendency_EdgeCases(String metar, double expectedChangeHPa, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
         assertThat(data.getRemarks().pressureTendency()).isNotNull();
         PressureTendency tendency = data.getRemarks().pressureTendency();
 
-        assertThat(tendency.changeHectopascals())
-                .as("Pressure change: %s", scenario)
-                .isEqualTo(expectedChangeHPa, within(0.01));
+        assertThat(tendency.changeHectopascals()).as("Pressure change: %s", scenario).isEqualTo(expectedChangeHPa, within(0.01));
     }
 
     @Test
@@ -8162,24 +7472,21 @@ class NoaaMetarParserTest {
     void testPressureTendency_TypeComparison() {
         // Rising
         String risingMetar = "METAR KJFK 121853Z 28016KT 10SM A3015 RMK 51025";
-        PressureTendency rising = extractMetarData(parser.parse(risingMetar))
-                .getRemarks().pressureTendency();
+        PressureTendency rising = extractMetarData(parser.parse(risingMetar)).getRemarks().pressureTendency();
         assertThat(rising.isRising()).isTrue();
         assertThat(rising.isFalling()).isFalse();
         assertThat(rising.isSteady()).isFalse();
 
         // Steady
         String steadyMetar = "METAR KJFK 121853Z 28016KT 10SM A3015 RMK 54000";
-        PressureTendency steady = extractMetarData(parser.parse(steadyMetar))
-                .getRemarks().pressureTendency();
+        PressureTendency steady = extractMetarData(parser.parse(steadyMetar)).getRemarks().pressureTendency();
         assertThat(steady.isRising()).isFalse();
         assertThat(steady.isFalling()).isFalse();
         assertThat(steady.isSteady()).isTrue();
 
         // Falling
         String fallingMetar = "METAR KJFK 121853Z 28016KT 10SM A3015 RMK 57035";
-        PressureTendency falling = extractMetarData(parser.parse(fallingMetar))
-                .getRemarks().pressureTendency();
+        PressureTendency falling = extractMetarData(parser.parse(fallingMetar)).getRemarks().pressureTendency();
         assertThat(falling.isRising()).isFalse();
         assertThat(falling.isFalling()).isTrue();
         assertThat(falling.isSteady()).isFalse();
@@ -8192,28 +7499,20 @@ class NoaaMetarParserTest {
             String metar = String.format("METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5%d015", code);
             ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-            assertThat(result.isSuccess())
-                    .as("Should parse code %d", code)
-                    .isTrue();
+            assertThat(result.isSuccess()).as("Should parse code %d", code).isTrue();
 
             NoaaMetarData data = extractMetarData(result);
-            assertThat(data.getRemarks().pressureTendency())
-                    .as("Should have pressure tendency for code %d", code)
-                    .isNotNull();
+            assertThat(data.getRemarks().pressureTendency()).as("Should have pressure tendency for code %d", code).isNotNull();
 
             PressureTendency tendency = data.getRemarks().pressureTendency();
-            assertThat(tendency.changeHectopascals())
-                    .as("Should have change value for code %d", code)
-                    .isEqualTo(1.5, within(0.01));
+            assertThat(tendency.changeHectopascals()).as("Should have change value for code %d", code).isEqualTo(1.5, within(0.01));
         }
     }
 
     @Test
     @DisplayName("Should parse pressure tendency with complete remarks suite")
     void testPressureTendency_CompleteRemarksSuite() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 PK WND 28032/1530 WSHFT 1545 FROPA " +
-                "P0015 60025 70125 GR 1 3/4 RAB15E30 TS SE 57035";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 PK WND 28032/1530 WSHFT 1545 FROPA " + "P0015 60025 70125 GR 1 3/4 RAB15E30 TS SE 57035";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -8256,33 +7555,25 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // Invalid tendency codes (validation will throw IllegalArgumentException)
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 59025', 'Invalid tendency code 9'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5A025', 'Non-numeric tendency code'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 59025', 'Invalid tendency code 9'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5A025', 'Non-numeric tendency code'",
 
             // Invalid pressure change values (validation will throw)
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 57ABC', 'Non-numeric pressure change'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5712X', 'Invalid characters in pressure'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 57ABC', 'Non-numeric pressure change'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5712X', 'Invalid characters in pressure'",
 
             // Values that exceed validation limits (> 50 hPa)
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 57999', 'Exceeds max valid change (99.9 > 50)'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 50600', 'Exceeds max valid change (60.0 > 50)'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 57999', 'Exceeds max valid change (99.9 > 50)'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 50600', 'Exceeds max valid change (60.0 > 50)'"})
     @DisplayName("Should gracefully handle invalid pressure tendency and continue parsing")
     void testParsePressureTendency_ExceptionHandling(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         // Parser should succeed even with invalid pressure tendency
-        assertThat(result.isSuccess())
-                .as("Parser should handle invalid data gracefully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Parser should handle invalid data gracefully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
         // Pressure tendency should be null (validation failed, exception caught)
         assertThat(data.getRemarks()).isNotNull();
-        assertThat(data.getRemarks().pressureTendency())
-                .as("Invalid pressure tendency should be null: %s", scenario)
-                .isNull();
+        assertThat(data.getRemarks().pressureTendency()).as("Invalid pressure tendency should be null: %s", scenario).isNull();
 
         // But other remarks should still parse (if present)
         // This verifies the parser recovered and continued
@@ -8326,37 +7617,25 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // Edge case: Pattern matches but validation fails
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 50999', 'Code 0, but 99.9 hPa exceeds limit'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 54800', 'Code 4, but 80.0 hPa exceeds limit'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 50999', 'Code 0, but 99.9 hPa exceeds limit'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 54800', 'Code 4, but 80.0 hPa exceeds limit'",
 
             // Negative code (should fail validation)
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5-125', 'Negative tendency code'",
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5-125', 'Negative tendency code'",})
     @DisplayName("Should handle edge cases where pattern matches but validation fails")
     void testParsePressureTendency_ValidationEdgeCases(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().pressureTendency())
-                .as("Pressure tendency should be null: %s", scenario)
-                .isNull();
+        assertThat(data.getRemarks().pressureTendency()).as("Pressure tendency should be null: %s", scenario).isNull();
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 57045', 7,    4.5, 57045, 'Complete group'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 54///', 4,       , 54///, 'Change missing'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5/123',  ,   12.3, 5/123, 'Tendency code missing'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5////',  ,       , 5////, 'Every element missing'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 57045', 7,    4.5, 57045, 'Complete group'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 54///', 4,       , 54///, 'Change missing'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5/123',  ,   12.3, 5/123, 'Tendency code missing'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5////',  ,       , 5////, 'Every element missing'"})
     @DisplayName("Should recognize pressure tendency groups with missing elements - Issue #198")
-    void testParsePressureTendency_MissingElements(String metar, Integer expectedCode, Double expectedChange,
-                                                   String expectedMetarCode, String scenario) {
+    void testParsePressureTendency_MissingElements(String metar, Integer expectedCode, Double expectedChange, String expectedMetarCode, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
         assertThat(result.isSuccess()).as(scenario).isTrue();
@@ -8373,8 +7652,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should recognize 5//// within a full remarks section - MMCM real-world (Issue #198)")
     void testParsePressureTendency_MissingDataGroup_MMCM() {
-        String metar = "METAR MMCM 151143Z 00000KT 4SM OVC008 24/23 A3000 " +
-                "RMK SLP159 5//// 930 8/6// HZY RTS";
+        String metar = "METAR MMCM 151143Z 00000KT 4SM OVC008 24/23 A3000 " + "RMK SLP159 5//// 930 8/6// HZY RTS";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -8386,18 +7664,11 @@ class NoaaMetarParserTest {
         assertThat(remarks.pressureTendency().isMissing()).isTrue();
         // Partially missing predominant cloud type group in the same report parses too
         assertThat(remarks.predominantCloudTypes()).isNotNull();
-        assertThat(remarks.freeText())
-                .doesNotContain("5////")
-                .doesNotContain("8/6//");
+        assertThat(remarks.freeText()).doesNotContain("5////").doesNotContain("8/6//");
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5401/', 5401/, 'Solidus inside the change'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5//12', 5//12, 'Partly missing change'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5/////', 5/////, 'Too many solidi'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 59///', 59///, 'Invalid tendency code with missing change'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5401/', 5401/, 'Solidus inside the change'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5//12', 5//12, 'Partly missing change'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 5/////', 5/////, 'Too many solidi'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 59///', 59///, 'Invalid tendency code with missing change'"})
     @DisplayName("Should leave malformed pressure tendency groups in freeText - Issue #198")
     void testParsePressureTendency_MalformedSolidusGroups(String metar, String expectedFreeText, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -8413,36 +7684,24 @@ class NoaaMetarParserTest {
     // ========== PRESSURE RAPID CHANGE (PRESRR/PRESFR) PARSING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KORD 151551Z 16009KT 7SM -RA FEW045 SCT075 OVC095 20/18 A3002 RMK AO2 RAB12 PRESFR SLP163 P0006 T02000178 $', FALLING, 'PRESFR - falling rapidly (KORD real-world)'",
-            "'METAR CYYZ 151500Z 14008KT 15SM OVC090 18/14 A3020 RMK AC8 PRESFR SLP228 DENSITY ALT 800FT', FALLING, 'PRESFR - falling rapidly (CYYZ real-world)'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PRESRR', RISING, 'PRESRR - rising rapidly'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PRESFR', FALLING, 'PRESFR - falling rapidly'"
-    })
+    @CsvSource({"'METAR KORD 151551Z 16009KT 7SM -RA FEW045 SCT075 OVC095 20/18 A3002 RMK AO2 RAB12 PRESFR SLP163 P0006 T02000178 $', FALLING, 'PRESFR - falling rapidly (KORD real-world)'", "'METAR CYYZ 151500Z 14008KT 15SM OVC090 18/14 A3020 RMK AC8 PRESFR SLP228 DENSITY ALT 800FT', FALLING, 'PRESFR - falling rapidly (CYYZ real-world)'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PRESRR', RISING, 'PRESRR - rising rapidly'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PRESFR', FALLING, 'PRESFR - falling rapidly'"})
     @DisplayName("Should parse pressure rising/falling rapidly (PRESRR/PRESFR)")
     void testParsePressureRapidChange(String metar, PressureRapidChange expected, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks())
-                .as("Remarks should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks()).as("Remarks should not be null: %s", scenario).isNotNull();
 
-        assertThat(data.getRemarks().pressureRapidChange())
-                .as("Pressure rapid change mismatch: %s", scenario)
-                .isEqualTo(expected);
+        assertThat(data.getRemarks().pressureRapidChange()).as("Pressure rapid change mismatch: %s", scenario).isEqualTo(expected);
     }
 
     @Test
     @DisplayName("Should parse PRESFR without blocking downstream remarks - KORD real-world")
     void testParsePressureRapidChange_DoesNotBlockDownstream_KORD() {
-        String metar = "METAR KORD 151551Z 16009KT 7SM -RA FEW045 SCT075 OVC095 20/18 A3002 " +
-                "RMK AO2 RAB12 PRESFR SLP163 P0006 T02000178 $";
+        String metar = "METAR KORD 151551Z 16009KT 7SM -RA FEW045 SCT075 OVC095 20/18 A3002 " + "RMK AO2 RAB12 PRESFR SLP163 P0006 T02000178 $";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -8466,8 +7725,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse PRESFR without blocking downstream remarks - CYYZ real-world")
     void testParsePressureRapidChange_DoesNotBlockDownstream_CYYZ() {
-        String metar = "METAR CYYZ 151500Z 14008KT 15SM OVC090 18/14 A3020 " +
-                "RMK AC8 PRESFR SLP228 DENSITY ALT 800FT";
+        String metar = "METAR CYYZ 151500Z 14008KT 15SM OVC090 18/14 A3020 " + "RMK AC8 PRESFR SLP228 DENSITY ALT 800FT";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -8488,8 +7746,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse pressure rapid change with other remarks")
     void testParsePressureRapidChange_WithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 PRESRR";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 PRESRR";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -8552,27 +7809,17 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No pressure rapid change'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PRESXX', 'Invalid rise/fall code'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PRES', 'Missing rise/fall code entirely'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No pressure rapid change'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'", "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PRESXX', 'Invalid rise/fall code'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PRES', 'Missing rise/fall code entirely'"})
     @DisplayName("Should handle missing or invalid pressure rapid change")
     void testParsePressureRapidChange_MissingOrInvalid(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
         if (data.getRemarks() != null) {
-            assertThat(data.getRemarks().pressureRapidChange())
-                    .as("Pressure rapid change should be null: %s", scenario)
-                    .isNull();
+            assertThat(data.getRemarks().pressureRapidChange()).as("Pressure rapid change should be null: %s", scenario).isNull();
         }
     }
 
@@ -8580,14 +7827,12 @@ class NoaaMetarParserTest {
     @DisplayName("Should use PressureRapidChange query/summary methods")
     void testParsePressureRapidChange_QueryMethods() {
         String risingMetar = "METAR KJFK 121853Z 28016KT 10SM A3015 RMK PRESRR";
-        PressureRapidChange rising = extractMetarData(parser.parse(risingMetar))
-                .getRemarks().pressureRapidChange();
+        PressureRapidChange rising = extractMetarData(parser.parse(risingMetar)).getRemarks().pressureRapidChange();
         assertThat(rising).isEqualTo(PressureRapidChange.RISING);
         assertThat(rising.getSummary()).isEqualTo("Rising rapidly");
 
         String fallingMetar = "METAR KJFK 121853Z 28016KT 10SM A3015 RMK PRESFR";
-        PressureRapidChange falling = extractMetarData(parser.parse(fallingMetar))
-                .getRemarks().pressureRapidChange();
+        PressureRapidChange falling = extractMetarData(parser.parse(fallingMetar)).getRemarks().pressureRapidChange();
         assertThat(falling).isEqualTo(PressureRapidChange.FALLING);
         assertThat(falling.getSummary()).isEqualTo("Falling rapidly");
     }
@@ -8595,9 +7840,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse real-world METAR with PRESFR and complete remarks suite")
     void testParsePressureRapidChange_CompleteRemarksSuite() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 PK WND 28032/1530 WSHFT 1545 FROPA " +
-                "P0015 60025 70125 GR 1 3/4 RAB15E30 TS SE 57035 PRESFR RVRNO PWINO $";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 PK WND 28032/1530 WSHFT 1545 FROPA " + "P0015 60025 70125 GR 1 3/4 RAB15E30 TS SE 57035 PRESFR RVRNO PWINO $";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -8639,30 +7882,18 @@ class NoaaMetarParserTest {
     // ========== ICING (ICG) PARSING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK ICG PAST HR', false, false, 'PAST HR', 'Bare ICG with qualifier'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK ICGIC PAST HR', true, false, 'PAST HR', 'ICG in clouds'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK ICGIP PAST HR', false, true, 'PAST HR', 'ICG in precipitation'",
-            "'METAR KCLT 052204Z 18010KT 10SM A2989 RMK AO2 ICG PAST HR', false, false, 'PAST HR', 'KCLT real-world'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK ICG PAST HR', false, false, 'PAST HR', 'Bare ICG with qualifier'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK ICGIC PAST HR', true, false, 'PAST HR', 'ICG in clouds'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK ICGIP PAST HR', false, true, 'PAST HR', 'ICG in precipitation'", "'METAR KCLT 052204Z 18010KT 10SM A2989 RMK AO2 ICG PAST HR', false, false, 'PAST HR', 'KCLT real-world'"})
     @DisplayName("Should parse icing (ICG) remark")
-    void testParseIcing(String metar, boolean expectedInClouds, boolean expectedInPrecipitation,
-                        String expectedQualifier, String scenario) {
+    void testParseIcing(String metar, boolean expectedInClouds, boolean expectedInPrecipitation, String expectedQualifier, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks())
-                .as("Remarks should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks()).as("Remarks should not be null: %s", scenario).isNotNull();
 
-        assertThat(data.getRemarks().icing())
-                .as("Icing should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks().icing()).as("Icing should not be null: %s", scenario).isNotNull();
 
         Icing icing = data.getRemarks().icing();
         assertThat(icing.inClouds()).as("inClouds mismatch: %s", scenario).isEqualTo(expectedInClouds);
@@ -8673,8 +7904,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse ICG without blocking downstream remarks - KCLT real-world")
     void testParseIcing_DoesNotBlockDownstream_KCLT() {
-        String metar = "2020/06/05 22:04 KCLT 052204Z 18010KT 10SM FEW035 SCT041TCU SCT065 BKN250 28/21 A2989 " +
-                "RMK AO2 ICG PAST HR PRESRR SLP210 T02780206 $";
+        String metar = "2020/06/05 22:04 KCLT 052204Z 18010KT 10SM FEW035 SCT041TCU SCT065 BKN250 28/21 A2989 " + "RMK AO2 ICG PAST HR PRESRR SLP210 T02780206 $";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -8695,8 +7925,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse icing with other remarks")
     void testParseIcing_WithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 ICG PAST HR";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 ICG PAST HR";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -8759,27 +7988,17 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No icing remark'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK ICG', 'Missing required qualifier'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK ICG PST HR', 'Qualifier first word not 4 chars'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No icing remark'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'", "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK ICG', 'Missing required qualifier'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK ICG PST HR', 'Qualifier first word not 4 chars'"})
     @DisplayName("Should handle missing or invalid icing remark")
     void testParseIcing_MissingOrInvalid(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
         if (data.getRemarks() != null) {
-            assertThat(data.getRemarks().icing())
-                    .as("Icing should be null: %s", scenario)
-                    .isNull();
+            assertThat(data.getRemarks().icing()).as("Icing should be null: %s", scenario).isNull();
         }
     }
 
@@ -8805,8 +8024,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse zero-okta cloud type (CI0) - CYHZ real-world")
     void testParseCloudType_ZeroOktas_CYHZ() {
-        String metar = "CYHZ 151100Z 00000KT 15SM BCFG FEW020 SCT100 SCT250 M00/M02 A3038 " +
-                "RMK CU1AS2CI0 SLP299";
+        String metar = "CYHZ 151100Z 00000KT 15SM BCFG FEW020 SCT100 SCT250 M00/M02 A3038 " + "RMK CU1AS2CI0 SLP299";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -8814,9 +8032,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertThat(data.getRemarks()).isNotNull();
-        assertThat(data.getRemarks().cloudTypes())
-                .as("All three chained cloud types should parse, including CI0")
-                .hasSize(3);
+        assertThat(data.getRemarks().cloudTypes()).as("All three chained cloud types should parse, including CI0").hasSize(3);
 
         CloudType cu = data.getRemarks().cloudTypes().get(0);
         assertThat(cu.cloudType()).isEqualTo("CU");
@@ -8829,9 +8045,7 @@ class NoaaMetarParserTest {
         CloudType ci = data.getRemarks().cloudTypes().get(2);
         assertThat(ci.cloudType()).isEqualTo("CI");
         assertThat(ci.oktas()).isZero();
-        assertThat(ci.hasOktaCoverage())
-                .as("Zero oktas should still report coverage present")
-                .isTrue();
+        assertThat(ci.hasOktaCoverage()).as("Zero oktas should still report coverage present").isTrue();
 
         // Confirms the whole record is clean - previously CI0 was silently
         // discarded (CI eaten, orphaned "0" left in freeText)
@@ -8843,8 +8057,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse cloud type with EMBDD location qualifier - CYVR real-world")
     void testParseCloudType_Embdd_CYVR() {
-        String metar = "CYVR 061843Z 09008KT 4SM -SHRA BR BKN006 BKN015 OVC040 " +
-                "RMK CF6SC2SC1 TCU EMBDD";
+        String metar = "CYVR 061843Z 09008KT 4SM -SHRA BR BKN006 BKN015 OVC040 " + "RMK CF6SC2SC1 TCU EMBDD";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -8852,9 +8065,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertThat(data.getRemarks()).isNotNull();
-        assertThat(data.getRemarks().cloudTypes())
-                .as("All four cloud types should parse, including TCU EMBDD")
-                .hasSize(4);
+        assertThat(data.getRemarks().cloudTypes()).as("All four cloud types should parse, including TCU EMBDD").hasSize(4);
 
         CloudType cf = data.getRemarks().cloudTypes().get(0);
         assertThat(cf.cloudType()).isEqualTo("CF");
@@ -8875,9 +8086,7 @@ class NoaaMetarParserTest {
 
         // Confirms the whole record is clean - previously TCU was silently
         // discarded and EMBDD left orphaned in freeText
-        assertThat(data.getRemarks().freeText())
-                .as("TCU EMBDD now fully parses - no unparsed remnant")
-                .isNull();
+        assertThat(data.getRemarks().freeText()).as("TCU EMBDD now fully parses - no unparsed remnant").isNull();
     }
 
     @Test
@@ -8898,9 +8107,7 @@ class NoaaMetarParserTest {
 
         CloudType tcu = data.getRemarks().cloudTypes().get(1);
         assertThat(tcu.location()).isEqualTo("EMBDD");
-        assertThat(tcu.isTrace())
-                .as("EMBDD is not a trace indicator")
-                .isFalse();
+        assertThat(tcu.isTrace()).as("EMBDD is not a trace indicator").isFalse();
     }
 
     @Test
@@ -8964,8 +8171,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse TCU EMBDD as CloudType, not as a bare ThunderstormLocation")
     void testParseCloudType_TcuEmbddNotConsumedByThunderstormLocationHandler() {
-        String metar = "METAR CYVR 061843Z 09008KT 4SM -SHRA BR BKN006 BKN015 OVC040 " +
-                "RMK CF6SC2SC1 TCU EMBDD";
+        String metar = "METAR CYVR 061843Z 09008KT 4SM -SHRA BR BKN006 BKN015 OVC040 " + "RMK CF6SC2SC1 TCU EMBDD";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -8976,13 +8182,9 @@ class NoaaMetarParserTest {
         // thunderstorm-location handler (which runs first in
         // runRemarkHandlerPasses and would otherwise match a bare "TCU"
         // alone, leaving "EMBDD" orphaned)
-        assertThat(data.getRemarks().thunderstormLocations())
-                .as("TCU EMBDD should not be claimed as a bare ThunderstormLocation")
-                .isEmpty();
+        assertThat(data.getRemarks().thunderstormLocations()).as("TCU EMBDD should not be claimed as a bare ThunderstormLocation").isEmpty();
 
-        assertThat(data.getRemarks().cloudTypes())
-                .as("TCU EMBDD should be claimed as a CloudType with EMBDD location")
-                .hasSize(4);
+        assertThat(data.getRemarks().cloudTypes()).as("TCU EMBDD should be claimed as a CloudType with EMBDD location").hasSize(4);
 
         CloudType tcu = data.getRemarks().cloudTypes().get(3);
         assertThat(tcu.cloudType()).isEqualTo("TCU");
@@ -9042,13 +8244,9 @@ class NoaaMetarParserTest {
 
         // CB EMBDD must be claimed by the cloud-type handler, not the
         // thunderstorm-location handler, same as TCU EMBDD above
-        assertThat(data.getRemarks().thunderstormLocations())
-                .as("CB EMBDD should not be claimed as a bare ThunderstormLocation")
-                .isEmpty();
+        assertThat(data.getRemarks().thunderstormLocations()).as("CB EMBDD should not be claimed as a bare ThunderstormLocation").isEmpty();
 
-        assertThat(data.getRemarks().cloudTypes())
-                .as("CB EMBDD should be claimed as a CloudType with EMBDD location")
-                .hasSize(1);
+        assertThat(data.getRemarks().cloudTypes()).as("CB EMBDD should be claimed as a CloudType with EMBDD location").hasSize(1);
 
         CloudType cb = data.getRemarks().cloudTypes().get(0);
         assertThat(cb.cloudType()).isEqualTo("CB");
@@ -9097,8 +8295,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse three-point directional arc - KDFW real-world")
     void testParseThunderstormLocation_ThreePointArc_KDFW() {
-        String metar = "2026/09/11 22:53 KDFW 112253Z 18021G34KT 7SM BKN070 BKN170 BKN250 32/21 A2977 " +
-                "RMK AO2 PK WND 17036/2242 SLP069 CB DSNT E-S-SW MOV SE T03220211";
+        String metar = "2026/09/11 22:53 KDFW 112253Z 18021G34KT 7SM BKN070 BKN170 BKN250 32/21 A2977 " + "RMK AO2 PK WND 17036/2242 SLP069 CB DSNT E-S-SW MOV SE T03220211";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -9110,8 +8307,7 @@ class NoaaMetarParserTest {
         ThunderstormLocation location = data.getRemarks().thunderstormLocations().get(0);
         assertThat(location.cloudType()).isEqualTo("CB");
         assertThat(location.locationQualifier()).isEqualTo("DSNT");
-        assertThat(location.directionSegments())
-                .containsExactly(new DirectionSegment(List.of("E", "S", "SW")));
+        assertThat(location.directionSegments()).containsExactly(new DirectionSegment(List.of("E", "S", "SW")));
         assertThat(location.movingDirection()).isEqualTo("SE");
         assertThat(location.isMoving()).isTrue();
 
@@ -9129,8 +8325,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse AND-chained single directions - KMIA real-world")
     void testParseThunderstormLocation_AndChainedSingleDirections_KMIA() {
-        String metar = "2026/09/15 15:53 KMIA 151553Z 11008KT 10SM SCT035TCU SCT300 33/22 A3009 " +
-                "RMK AO2 SLP188 TCU N AND SW T03280222";
+        String metar = "2026/09/15 15:53 KMIA 151553Z 11008KT 10SM SCT035TCU SCT300 33/22 A3009 " + "RMK AO2 SLP188 TCU N AND SW T03280222";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -9142,28 +8337,20 @@ class NoaaMetarParserTest {
         ThunderstormLocation location = data.getRemarks().thunderstormLocations().get(0);
         assertThat(location.cloudType()).isEqualTo("TCU");
         assertThat(location.locationQualifier()).isNull();
-        assertThat(location.directionSegments())
-                .as("TCU reported to the N and to the SW, same cloud type, one reading")
-                .containsExactly(
-                        new DirectionSegment(List.of("N")),
-                        new DirectionSegment(List.of("SW"))
-                );
+        assertThat(location.directionSegments()).as("TCU reported to the N and to the SW, same cloud type, one reading").containsExactly(new DirectionSegment(List.of("N")), new DirectionSegment(List.of("SW")));
 
         assertThat(data.getRemarks().seaLevelPressure()).isNotNull();
         assertThat(data.getRemarks().seaLevelPressure().toHectopascals()).isEqualTo(1018.8, within(0.1));
         assertThat(data.getRemarks().preciseTemperature()).isNotNull();
         assertThat(data.getRemarks().preciseTemperature().celsius()).isEqualTo(32.8, within(0.1));
         assertThat(data.getRemarks().preciseTemperature().dewpointCelsius()).isEqualTo(22.2, within(0.1));
-        assertThat(data.getRemarks().freeText())
-                .as("AND SW no longer left orphaned in freeText")
-                .isNull();
+        assertThat(data.getRemarks().freeText()).as("AND SW no longer left orphaned in freeText").isNull();
     }
 
     @Test
     @DisplayName("Should parse AND-chained directional ranges - KPHX real-world")
     void testParseThunderstormLocation_AndChainedRanges_KPHX() {
-        String metar = "2026/09/11 22:51 KPHX 112251Z 30011G17KT 10SM FEW090 FEW130 SCT250 41/17 A2972 " +
-                "RMK AO2 SLP041 CB DSNT N-E AND SE-S T04060167";
+        String metar = "2026/09/11 22:51 KPHX 112251Z 30011G17KT 10SM FEW090 FEW130 SCT250 41/17 A2972 " + "RMK AO2 SLP041 CB DSNT N-E AND SE-S T04060167";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -9175,11 +8362,7 @@ class NoaaMetarParserTest {
         ThunderstormLocation location = data.getRemarks().thunderstormLocations().get(0);
         assertThat(location.cloudType()).isEqualTo("CB");
         assertThat(location.locationQualifier()).isEqualTo("DSNT");
-        assertThat(location.directionSegments())
-                .containsExactly(
-                        new DirectionSegment(List.of("N", "E")),
-                        new DirectionSegment(List.of("SE", "S"))
-                );
+        assertThat(location.directionSegments()).containsExactly(new DirectionSegment(List.of("N", "E")), new DirectionSegment(List.of("SE", "S")));
         assertThat(location.movingDirection()).isNull();
 
         assertThat(data.getRemarks().seaLevelPressure()).isNotNull();
@@ -9202,8 +8385,7 @@ class NoaaMetarParserTest {
 
         assertThat(data.getRemarks().thunderstormLocations()).hasSize(1);
         ThunderstormLocation location = data.getRemarks().thunderstormLocations().get(0);
-        assertThat(location.directionSegments())
-                .containsExactly(new DirectionSegment(List.of("N", "NE")));
+        assertThat(location.directionSegments()).containsExactly(new DirectionSegment(List.of("N", "NE")));
     }
 
     @Test
@@ -9218,11 +8400,7 @@ class NoaaMetarParserTest {
 
         assertThat(data.getRemarks().thunderstormLocations()).hasSize(1);
         ThunderstormLocation location = data.getRemarks().thunderstormLocations().get(0);
-        assertThat(location.directionSegments())
-                .containsExactly(
-                        new DirectionSegment(List.of("N")),
-                        new DirectionSegment(List.of("SW"))
-                );
+        assertThat(location.directionSegments()).containsExactly(new DirectionSegment(List.of("N")), new DirectionSegment(List.of("SW")));
         assertThat(location.movingDirection()).isEqualTo("E");
         assertThat(location.isMoving()).isTrue();
     }
@@ -9238,19 +8416,13 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         ThunderstormLocation location = data.getRemarks().thunderstormLocations().get(0);
-        assertThat(location.getSummary())
-                .contains("Cumulonimbus")
-                .contains("Distant")
-                .contains("N-E AND SE-S");
+        assertThat(location.getSummary()).contains("Cumulonimbus").contains("Distant").contains("N-E AND SE-S");
     }
 
     // ========== SECONDARY ALTIMETER PARSING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "29.77, 'METAR RPLL 020000Z 24010KT 8000 FEW025 SCT100 30/26 Q1008 NOSIG RMK A2977'",
-            "29.58, 'METAR RCTP 020000Z 03006KT 9999 FEW010 BKN180 28/26 Q1001 NOSIG RMK A2958'"
-    })
+    @CsvSource({"29.77, 'METAR RPLL 020000Z 24010KT 8000 FEW025 SCT100 30/26 Q1008 NOSIG RMK A2977'", "29.58, 'METAR RCTP 020000Z 03006KT 9999 FEW010 BKN180 28/26 Q1001 NOSIG RMK A2958'"})
     @DisplayName("Should parse secondary altimeter in remarks - real-world")
     void testParseSecondaryAltimeter(double expectedInHg, String metar) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -9287,14 +8459,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest(name = "{1}")
-    @CsvSource({
-            "2530,               'Bare 4-digit token is not an altimeter (previously stored as 25.30 inHg)'",
-            "1575,               'Bare 4-digit token is not an altimeter (previously WARN then dropped)'",
-            "A1575,              'Prefixed but out of range: Pressure rejects, group surfaces whole'",
-            "'WSHFT 2530',       'Wind shift hour 25: pattern rejects, 2530 no longer taken as an altimeter'",
-            "'WSHFT 1575',       'Wind shift minute 75: pattern rejects, 1575 no longer taken as an altimeter'",
-            "'WSHFT 2530 FROPA', 'Wind shift hour 25 with FROPA'"
-    })
+    @CsvSource({"2530,               'Bare 4-digit token is not an altimeter (previously stored as 25.30 inHg)'", "1575,               'Bare 4-digit token is not an altimeter (previously WARN then dropped)'", "A1575,              'Prefixed but out of range: Pressure rejects, group surfaces whole'", "'WSHFT 2530',       'Wind shift hour 25: pattern rejects, 2530 no longer taken as an altimeter'", "'WSHFT 1575',       'Wind shift minute 75: pattern rejects, 1575 no longer taken as an altimeter'", "'WSHFT 2530 FROPA', 'Wind shift hour 25 with FROPA'"})
     @DisplayName("Should leave non-altimeter and rejected altimeter tokens whole in freeText (Issue #115)")
     void testSecondaryAltimeter_RejectedOrNonAltimeterSurfacesWhole(String remark, String scenario) {
         String metar = "METAR KJFK 121853Z 28016KT 10SM A3015 RMK " + remark;
@@ -9305,9 +8470,7 @@ class NoaaMetarParserTest {
         NoaaMetarData data = extractMetarData(result);
 
         assertThat(data.getRemarks().secondaryAltimeter()).as(scenario).isNull();
-        assertThat(data.getRemarks().freeText())
-                .as("Nothing may be silently dropped or misattributed: %s", scenario)
-                .isEqualTo(remark);
+        assertThat(data.getRemarks().freeText()).as("Nothing may be silently dropped or misattributed: %s", scenario).isEqualTo(remark);
     }
 
     @Test
@@ -9338,9 +8501,7 @@ class NoaaMetarParserTest {
 
         assertThat(data.getRemarks().secondaryAltimeter()).isNull();
         assertThat(data.getRemarks().seaLevelPressure().toHectopascals()).isEqualTo(1021.0);
-        assertThat(data.getRemarks().freeText())
-                .as("A//// is a recognised 'not available' report, like SLPNO")
-                .isNull();
+        assertThat(data.getRemarks().freeText()).as("A//// is a recognised 'not available' report, like SLPNO").isNull();
     }
 
     // ========== QFE PARSING TESTS ==========
@@ -9348,8 +8509,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse QNH in mmHg and QFE from a Russian-region report (UEEE) - Issue #193")
     void testParseQnhMillimetersHgAndQfe_UEEE() {
-        String metar = "METAR UEEE 150000Z 29001MPS 9999 -SN SCT024 M30/M33 Q1024 R23/450160 NOSIG "
-                + "RMK QNH768 QFE759";
+        String metar = "METAR UEEE 150000Z 29001MPS 9999 -SN SCT024 M30/M33 Q1024 R23/450160 NOSIG " + "RMK QNH768 QFE759";
 
         NoaaMetarData data = extractMetarData(parser.parse(metar));
 
@@ -9357,9 +8517,7 @@ class NoaaMetarParserTest {
         assertThat(qnh).isNotNull();
         assertThat(qnh.value()).isEqualTo(768.0);
         assertThat(qnh.unit()).isEqualTo(PressureUnit.MILLIMETERS_HG);
-        assertThat(qnh.toMetarQNH())
-                .as("QNH768 mmHg is the same setting as the main-body Q1024")
-                .isEqualTo("Q1024");
+        assertThat(qnh.toMetarQNH()).as("QNH768 mmHg is the same setting as the main-body Q1024").isEqualTo("Q1024");
 
         assertThat(data.getRemarks().qfe()).isEqualTo(AerodromePressure.of(759));
         assertThat(data.getRemarks().freeText()).isNull();
@@ -9370,16 +8528,9 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource(value = {
-            "'RMK QFE759',            759, NULL, NULL,    'mmHg only'",
-            "'RMK QFE752/1003',       752, 1003, NULL,    'mmHg and hPa'",
-            "'RMK QFE751/1002',       751, 1002, NULL,    'mmHg and hPa, earlier UHPP run'",
-            "'RMK MT OBSC QFE752/1003', 752, 1003, 'MT OBSC', 'after plain-language text (UHPP)'",
-            "'RMK QFE752/1003 MT OBSC', 752, 1003, 'MT OBSC', 'before plain-language text'"
-    }, nullValues = "NULL")
+    @CsvSource(value = {"'RMK QFE759',            759, NULL, NULL,    'mmHg only'", "'RMK QFE752/1003',       752, 1003, NULL,    'mmHg and hPa'", "'RMK QFE751/1002',       751, 1002, NULL,    'mmHg and hPa, earlier UHPP run'", "'RMK MT OBSC QFE752/1003', 752, 1003, 'MT OBSC', 'after plain-language text (UHPP)'", "'RMK QFE752/1003 MT OBSC', 752, 1003, 'MT OBSC', 'before plain-language text'"}, nullValues = "NULL")
     @DisplayName("Should parse QFE groups alone and with plain-language remarks - Issue #193")
-    void testParseQfe(String remark, double expectedMmHg, Double expectedHpa,
-                      String expectedFreeText, String scenario) {
+    void testParseQfe(String remark, double expectedMmHg, Double expectedHpa, String expectedFreeText, String scenario) {
         String metar = "METAR UHPP 150300Z 28006MPS 9999 FEW050 02/M15 Q1007 R34L/CLRD62 NOSIG " + remark;
 
         NoaaMetarData data = extractMetarData(parser.parse(metar));
@@ -9392,10 +8543,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'QFE752/1010', 'hPa disagrees with mmHg'",
-            "'QFE300',      'mmHg out of range'"
-    })
+    @CsvSource({"'QFE752/1010', 'hPa disagrees with mmHg'", "'QFE300',      'mmHg out of range'"})
     @DisplayName("Should leave a rejected QFE group in freeText - Issue #193")
     void testParseQfe_RejectedSurfacesWhole(String group, String scenario) {
         String metar = "METAR UHPP 150300Z 28006MPS 9999 FEW050 02/M15 Q1007 NOSIG RMK " + group;
@@ -9422,8 +8570,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should derive observation year from header line, not system clock")
     void testParseObservationYear_FromHeaderLine_SPJC() {
-        String rawMetar = "2026/09/08 16:00\n" +
-                "SPJC 081600Z 18014KT 9999 FEW018 25/20 Q1014 NOSIG RMK BIRD HAZARD RWY 16L/16R PP000";
+        String rawMetar = "2026/09/08 16:00\n" + "SPJC 081600Z 18014KT 9999 FEW018 25/20 Q1014 NOSIG RMK BIRD HAZARD RWY 16L/16R PP000";
 
         ParseResult<NoaaWeatherData> result = parser.parse(rawMetar);
 
@@ -9443,8 +8590,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should derive observation year from header line - KATL real-world (Issue #63)")
     void testParseObservationYear_FromHeaderLine_KATL() {
-        String rawMetar = "2026/09/08 16:52\n" +
-                "KATL 081652Z 11008G16KT 10SM FEW055 FEW075 FEW250 28/17 A3027 RMK AO2 SLP240 ACC SW T02830172";
+        String rawMetar = "2026/09/08 16:52\n" + "KATL 081652Z 11008G16KT 10SM FEW055 FEW075 FEW250 28/17 A3027 RMK AO2 SLP240 ACC SW T02830172";
 
         ParseResult<NoaaWeatherData> result = parser.parse(rawMetar);
 
@@ -9463,8 +8609,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should derive observation year from header line - CYYZ real-world (Issue #63)")
     void testParseObservationYear_FromHeaderLine_CYYZ() {
-        String rawMetar = "2026/09/08 17:00\n" +
-                "CYYZ 081700Z 16005KT 110V200 15SM FEW040 BKN260 25/13 A3023 RMK CU1CI7 CU TR SLP237 DENSITY ALT 1500FT";
+        String rawMetar = "2026/09/08 17:00\n" + "CYYZ 081700Z 16005KT 110V200 15SM FEW040 BKN260 25/13 A3023 RMK CU1CI7 CU TR SLP237 DENSITY ALT 1500FT";
 
         ParseResult<NoaaWeatherData> result = parser.parse(rawMetar);
 
@@ -9505,59 +8650,36 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // Maximum temperature (type 1)
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 10142', 1, 14.2, 'Maximum 14.2°C'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 10250', 1, 25.0, 'Maximum 25.0°C'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 10050', 1, 5.0, 'Maximum 5.0°C'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 10001', 1, 0.1, 'Maximum 0.1°C'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 10000', 1, 0.0, 'Maximum 0.0°C'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 10142', 1, 14.2, 'Maximum 14.2°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 10250', 1, 25.0, 'Maximum 25.0°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 10050', 1, 5.0, 'Maximum 5.0°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 10001', 1, 0.1, 'Maximum 0.1°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 10000', 1, 0.0, 'Maximum 0.0°C'",
 
             // Maximum temperature (negative)
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 11023', 1, -2.3, 'Maximum -2.3°C'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 11150', 1, -15.0, 'Maximum -15.0°C'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 11001', 1, -0.1, 'Maximum -0.1°C'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 11023', 1, -2.3, 'Maximum -2.3°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 11150', 1, -15.0, 'Maximum -15.0°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 11001', 1, -0.1, 'Maximum -0.1°C'",
 
             // Minimum temperature (type 2)
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 20012', 2, 1.2, 'Minimum 1.2°C'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 20100', 2, 10.0, 'Minimum 10.0°C'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 20000', 2, 0.0, 'Minimum 0.0°C'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 20012', 2, 1.2, 'Minimum 1.2°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 20100', 2, 10.0, 'Minimum 10.0°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 20000', 2, 0.0, 'Minimum 0.0°C'",
 
             // Minimum temperature (negative)
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 21001', 2, -0.1, 'Minimum -0.1°C'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 21089', 2, -8.9, 'Minimum -8.9°C'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 21250', 2, -25.0, 'Minimum -25.0°C'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 21001', 2, -0.1, 'Minimum -0.1°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 21089', 2, -8.9, 'Minimum -8.9°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 21250', 2, -25.0, 'Minimum -25.0°C'"})
     @DisplayName("Should parse 6-hour max/min temperature")
     void testParse6HourMaxMinTemperature(String metar, int type, double expectedTempC, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks())
-                .as("Remarks should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks()).as("Remarks should not be null: %s", scenario).isNotNull();
 
         if (type == 1) {
             // Maximum temperature
-            assertThat(data.getRemarks().sixHourMaxTemperature())
-                    .as("Maximum temperature should not be null: %s", scenario)
-                    .isNotNull();
+            assertThat(data.getRemarks().sixHourMaxTemperature()).as("Maximum temperature should not be null: %s", scenario).isNotNull();
 
-            assertThat(data.getRemarks().sixHourMaxTemperature().celsius())
-                    .as("Temperature mismatch: %s", scenario)
-                    .isEqualTo(expectedTempC, within(0.01));
+            assertThat(data.getRemarks().sixHourMaxTemperature().celsius()).as("Temperature mismatch: %s", scenario).isEqualTo(expectedTempC, within(0.01));
         } else {
             // Minimum temperature
-            assertThat(data.getRemarks().sixHourMinTemperature())
-                    .as("Minimum temperature should not be null: %s", scenario)
-                    .isNotNull();
+            assertThat(data.getRemarks().sixHourMinTemperature()).as("Minimum temperature should not be null: %s", scenario).isNotNull();
 
-            assertThat(data.getRemarks().sixHourMinTemperature().celsius())
-                    .as("Temperature mismatch: %s", scenario)
-                    .isEqualTo(expectedTempC, within(0.01));
+            assertThat(data.getRemarks().sixHourMinTemperature().celsius()).as("Temperature mismatch: %s", scenario).isEqualTo(expectedTempC, within(0.01));
         }
     }
 
@@ -9573,20 +8695,17 @@ class NoaaMetarParserTest {
 
         // Maximum: 14.2°C
         assertThat(data.getRemarks().sixHourMaxTemperature()).isNotNull();
-        assertThat(data.getRemarks().sixHourMaxTemperature().celsius())
-                .isEqualTo(14.2, within(0.01));
+        assertThat(data.getRemarks().sixHourMaxTemperature().celsius()).isEqualTo(14.2, within(0.01));
 
         // Minimum: -0.1°C
         assertThat(data.getRemarks().sixHourMinTemperature()).isNotNull();
-        assertThat(data.getRemarks().sixHourMinTemperature().celsius())
-                .isEqualTo(-0.1, within(0.01));
+        assertThat(data.getRemarks().sixHourMinTemperature().celsius()).isEqualTo(-0.1, within(0.01));
     }
 
     @Test
     @DisplayName("Should parse 6-hour max/min with other remarks")
     void testParse6HourMaxMin_WithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 10142 21001";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 10142 21001";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -9627,31 +8746,20 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // Missing 6-hour max/min temperature
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No max/min temp'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No max/min temp'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'", "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'",
             // Invalid 6-hour max/min temperature formats
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 1ABCD', 'Non-numeric temperature'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 30142', 'Invalid type 3'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 12142', 'Invalid sign 2'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 1ABCD', 'Non-numeric temperature'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 30142', 'Invalid type 3'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 12142', 'Invalid sign 2'"})
     @DisplayName("Should handle missing or invalid 6-hour max/min temperature")
     void testParse6HourMaxMin_MissingOrInvalid(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
         if (data.getRemarks() != null) {
-            assertThat(data.getRemarks().sixHourMaxTemperature())
-                    .as("Max temperature should be null: %s", scenario)
-                    .isNull();
-            assertThat(data.getRemarks().sixHourMinTemperature())
-                    .as("Min temperature should be null: %s", scenario)
-                    .isNull();
+            assertThat(data.getRemarks().sixHourMaxTemperature()).as("Max temperature should be null: %s", scenario).isNull();
+            assertThat(data.getRemarks().sixHourMinTemperature()).as("Min temperature should be null: %s", scenario).isNull();
         }
     }
 
@@ -9679,8 +8787,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse real-world METAR with 6-hour max/min temperature")
     void testParseRealWorldMetarWith6HourMaxMin() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 10250 21001";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 10250 21001";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -9754,62 +8861,44 @@ class NoaaMetarParserTest {
     @ParameterizedTest
     @CsvSource({
             // Positive max and min
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 400461006', 4.6, -0.6, 'Max 4.6°C, Min -0.6°C'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 400120010', 1.2, 1.0, 'Max 1.2°C, Min 1.0°C'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 400461006', 4.6, -0.6, 'Max 4.6°C, Min -0.6°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 400120010', 1.2, 1.0, 'Max 1.2°C, Min 1.0°C'",
 
             // Negative max and positive min (unusual but valid)
             "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 410050005', -0.5, 0.5, 'Max -0.5°C, Min 0.5°C'",
 
             // Both negative
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 411231089', -12.3, -8.9, 'Max -12.3°C, Min -8.9°C'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 410011005', -0.1, -0.5, 'Max -0.1°C, Min -0.5°C'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 411231089', -12.3, -8.9, 'Max -12.3°C, Min -8.9°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 410011005', -0.1, -0.5, 'Max -0.1°C, Min -0.5°C'",
 
             // Both zero
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 400001000', 0.0, -0.0, 'Max 0.0°C, Min -0.0°C'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 400000000', 0.0, 0.0, 'Max 0.0°C, Min 0.0°C'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 400001000', 0.0, -0.0, 'Max 0.0°C, Min -0.0°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 400000000', 0.0, 0.0, 'Max 0.0°C, Min 0.0°C'",
 
             // Large values
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 403501250', 35.0, -25.0, 'Max 35.0°C, Min -25.0°C'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 404501350', 45.0, -35.0, 'Max 45.0°C, Min -35.0°C'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 403501250', 35.0, -25.0, 'Max 35.0°C, Min -25.0°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 404501350', 45.0, -35.0, 'Max 45.0°C, Min -35.0°C'"})
     @DisplayName("Should parse 24-hour max/min temperature")
     void testParse24HourMaxMinTemperature(String metar, double expectedMaxC, double expectedMinC, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks())
-                .as("Remarks should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks()).as("Remarks should not be null: %s", scenario).isNotNull();
 
         // Maximum temperature
-        assertThat(data.getRemarks().twentyFourHourMaxTemperature())
-                .as("24-hour max temperature should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks().twentyFourHourMaxTemperature()).as("24-hour max temperature should not be null: %s", scenario).isNotNull();
 
-        assertThat(data.getRemarks().twentyFourHourMaxTemperature().celsius())
-                .as("Max temperature mismatch: %s", scenario)
-                .isEqualTo(expectedMaxC, within(0.01));
+        assertThat(data.getRemarks().twentyFourHourMaxTemperature().celsius()).as("Max temperature mismatch: %s", scenario).isEqualTo(expectedMaxC, within(0.01));
 
         // Minimum temperature
-        assertThat(data.getRemarks().twentyFourHourMinTemperature())
-                .as("24-hour min temperature should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks().twentyFourHourMinTemperature()).as("24-hour min temperature should not be null: %s", scenario).isNotNull();
 
-        assertThat(data.getRemarks().twentyFourHourMinTemperature().celsius())
-                .as("Min temperature mismatch: %s", scenario)
-                .isEqualTo(expectedMinC, within(0.01));
+        assertThat(data.getRemarks().twentyFourHourMinTemperature().celsius()).as("Min temperature mismatch: %s", scenario).isEqualTo(expectedMinC, within(0.01));
     }
 
     @Test
     @DisplayName("Should parse 24-hour max/min with other remarks")
     void testParse24HourMaxMin_WithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 400461006";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 400461006";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -9848,34 +8937,21 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No 24-hour temp'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'",
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No 24-hour temp'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'", "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'",
 
             // Invalid formats
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 4ABCDEFGH', 'Non-numeric values'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 500461006', 'Invalid type 5'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 4204610', 'Incomplete (7 digits)'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 40046100', 'Invalid sign (missing digit)'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 4ABCDEFGH', 'Non-numeric values'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 500461006', 'Invalid type 5'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 4204610', 'Incomplete (7 digits)'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 40046100', 'Invalid sign (missing digit)'"})
     @DisplayName("Should handle missing or invalid 24-hour max/min temperature")
     void testParse24HourMaxMin_MissingOrInvalid(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
         if (data.getRemarks() != null) {
-            assertThat(data.getRemarks().twentyFourHourMaxTemperature())
-                    .as("Max temperature should be null: %s", scenario)
-                    .isNull();
-            assertThat(data.getRemarks().twentyFourHourMinTemperature())
-                    .as("Min temperature should be null: %s", scenario)
-                    .isNull();
+            assertThat(data.getRemarks().twentyFourHourMaxTemperature()).as("Max temperature should be null: %s", scenario).isNull();
+            assertThat(data.getRemarks().twentyFourHourMinTemperature()).as("Min temperature should be null: %s", scenario).isNull();
         }
     }
 
@@ -9903,8 +8979,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse real-world METAR with 24-hour max/min temperature")
     void testParseRealWorldMetarWith24HourMaxMin() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 400351015";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 400351015";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -10001,8 +9076,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse staffed observation program status with fused Z suffix - CYZG real-world")
     void testParseObservationProgramStatus_StaffedFusedZ_CYZG() {
-        String metar = "2026/09/25 21:00 CYZG 252100Z 17026KT 15SM -RA BKN024 BKN033TCU OVC095 06/05 A2975 " +
-                "RMK SC5TCU1ACC2 LAST STFD OBS/NEXT 261200Z PRESFR SLP093";
+        String metar = "2026/09/25 21:00 CYZG 252100Z 17026KT 15SM -RA BKN024 BKN033TCU OVC095 06/05 A2975 " + "RMK SC5TCU1ACC2 LAST STFD OBS/NEXT 261200Z PRESFR SLP093";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -10022,16 +9096,13 @@ class NoaaMetarParserTest {
         assertThat(data.getRemarks().seaLevelPressure()).isNotNull();
         assertThat(data.getRemarks().seaLevelPressure().toHectopascals()).isEqualTo(1009.3, within(0.1));
         assertThat(data.getRemarks().cloudTypes()).hasSize(3);
-        assertThat(data.getRemarks().freeText())
-                .as("No unrecognized remnant should remain")
-                .isNull();
+        assertThat(data.getRemarks().freeText()).as("No unrecognized remnant should remain").isNull();
     }
 
     @Test
     @DisplayName("Should parse staffed observation program status with spaced slash and space-separated UTC - CYKG real-world")
     void testParseObservationProgramStatus_SpacedSlashAndUtc_CYKG() {
-        String metar = "METAR CYKG 261600Z 28020G26KT 15SM BKN024 BKN034 06/02 A2979 " +
-                "RMK SC5SC2 LAST STFD OBS / NEXT 271200 UTC SLP101";
+        String metar = "METAR CYKG 261600Z 28020G26KT 15SM BKN024 BKN034 06/02 A2979 " + "RMK SC5SC2 LAST STFD OBS / NEXT 271200 UTC SLP101";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -10054,8 +9125,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse staffed observation program status - CYXH MANOBS real-world")
     void testParseObservationProgramStatus_Staffed_CYXH() {
-        String metar = "METAR CYXH 100300Z 28015G21KT 15SM FEW270 03/M02 A3001 " +
-                "RMK CI2 LAST STFD OBS/NEXT 101300Z SLP187";
+        String metar = "METAR CYXH 100300Z 28015G21KT 15SM FEW270 03/M02 A3001 " + "RMK CI2 LAST STFD OBS/NEXT 101300Z SLP187";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -10076,8 +9146,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse non-staffed observation program status - CYGK MANOBS real-world")
     void testParseObservationProgramStatus_NotStaffed_CYGK() {
-        String metar = "METAR CYGK 100300Z 20005KT 15SM SCT090 BKN110 21/17 A2994 " +
-                "RMK AC3AC2 LAST OBS/NEXT 101300UTC SLP138";
+        String metar = "METAR CYGK 100300Z 20005KT 15SM SCT090 BKN110 21/17 A2994 " + "RMK AC3AC2 LAST OBS/NEXT 101300UTC SLP138";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -10099,8 +9168,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse observation program status in mixed remark order")
     void testParseObservationProgramStatus_MixedOrder() {
-        String metar = "METAR CYZG 252100Z 17026KT 15SM BKN024 A2975 " +
-                "RMK AO2 SLP093 LAST STFD OBS/NEXT 261200Z";
+        String metar = "METAR CYZG 252100Z 17026KT 15SM BKN024 A2975 " + "RMK AO2 SLP093 LAST STFD OBS/NEXT 261200Z";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -10115,8 +9183,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse observation program status without other remarks")
     void testParseObservationProgramStatus_Alone() {
-        String metar = "METAR CYZG 252100Z 17026KT 15SM BKN024 A2975 " +
-                "RMK LAST STFD OBS/NEXT 261200Z";
+        String metar = "METAR CYZG 252100Z 17026KT 15SM BKN024 A2975 " + "RMK LAST STFD OBS/NEXT 261200Z";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -10132,33 +9199,24 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR CYZG 252100Z 17026KT 15SM BKN024 A2975 RMK AO2 SLP093', 'No observation program status'",
-            "'METAR CYZG 252100Z 17026KT 15SM BKN024 A2975 RMK', 'Empty remarks'",
-            "'METAR CYZG 252100Z 17026KT 15SM BKN024 A2975', 'No RMK section'"
-    })
+    @CsvSource({"'METAR CYZG 252100Z 17026KT 15SM BKN024 A2975 RMK AO2 SLP093', 'No observation program status'", "'METAR CYZG 252100Z 17026KT 15SM BKN024 A2975 RMK', 'Empty remarks'", "'METAR CYZG 252100Z 17026KT 15SM BKN024 A2975', 'No RMK section'"})
     @DisplayName("Should handle METAR with no observation program status")
     void testParseMetar_NoObservationProgramStatus(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
         if (data.getRemarks() != null) {
-            assertThat(data.getRemarks().observationProgramStatus())
-                    .as("Observation program status should be null: %s", scenario)
-                    .isNull();
+            assertThat(data.getRemarks().observationProgramStatus()).as("Observation program status should be null: %s", scenario).isNull();
         }
     }
 
     @Test
     @DisplayName("Should parse observation program status with trailing VIA station suffix - CYZG real-world")
     void testParseObservationProgramStatus_ViaStation_CYZG() {
-        String metar = "2026/10/01 14:00 CYZG 011400Z 19007KT 15SM FEW011 BKN030 BKN065 10/10 A2877 " +
-                "RMK ST2SC3SC2 LAST STFD OBS/NEXT 021200 UTC VIA CYQB SLP755 DENSITY ALT 1700FT";
+        String metar = "2026/10/01 14:00 CYZG 011400Z 19007KT 15SM FEW011 BKN030 BKN065 10/10 A2877 " + "RMK ST2SC3SC2 LAST STFD OBS/NEXT 021200 UTC VIA CYQB SLP755 DENSITY ALT 1700FT";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -10171,9 +9229,7 @@ class NoaaMetarParserTest {
         assertThat(status.day()).isEqualTo(2);
         assertThat(status.hour()).isEqualTo(12);
         assertThat(status.minute()).isZero();
-        assertThat(status.viaStation())
-                .as("VIA CYQB should now parse as the relay station, not fall through to freeText")
-                .isEqualTo("CYQB");
+        assertThat(status.viaStation()).as("VIA CYQB should now parse as the relay station, not fall through to freeText").isEqualTo("CYQB");
         assertThat(status.hasViaStation()).isTrue();
 
         // Confirms SLP755 and DENSITY ALT 1700FT still parse correctly, immediately
@@ -10184,55 +9240,34 @@ class NoaaMetarParserTest {
 
         assertThat(data.getRemarks().cloudTypes()).hasSize(3);
 
-        assertThat(data.getRemarks().freeText())
-                .as("No unparsed remnant should remain")
-                .isNull();
+        assertThat(data.getRemarks().freeText()).as("No unparsed remnant should remain").isNull();
     }
 
     // ========== VARIABLE CEILING PARSING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 005V010', 500, 1000, 'Low ceiling 500-1000 ft'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 020V035', 2000, 3500, 'Normal ceiling 2000-3500 ft'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 010V015', 1000, 1500, 'Ceiling 1000-1500 ft'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 015V020', 1500, 2000, 'Ceiling 1500-2000 ft'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 003V008', 300, 800, 'Very low ceiling 300-800 ft'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 000V002', 0, 200, 'Ground level fog 0-200 ft'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 050V100', 5000, 10000, 'High ceiling 5000-10000 ft'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 005V010', 500, 1000, 'Low ceiling 500-1000 ft'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 020V035', 2000, 3500, 'Normal ceiling 2000-3500 ft'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 010V015', 1000, 1500, 'Ceiling 1000-1500 ft'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 015V020', 1500, 2000, 'Ceiling 1500-2000 ft'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 003V008', 300, 800, 'Very low ceiling 300-800 ft'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 000V002', 0, 200, 'Ground level fog 0-200 ft'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 050V100', 5000, 10000, 'High ceiling 5000-10000 ft'"})
     @DisplayName("Should parse variable ceiling")
     void testParseVariableCeiling(String metar, int expectedMinFt, int expectedMaxFt, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks())
-                .as("Remarks should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks()).as("Remarks should not be null: %s", scenario).isNotNull();
 
-        assertThat(data.getRemarks().variableCeiling())
-                .as("Variable ceiling should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks().variableCeiling()).as("Variable ceiling should not be null: %s", scenario).isNotNull();
 
-        assertThat(data.getRemarks().variableCeiling().minimumHeightFeet())
-                .as("Minimum ceiling mismatch: %s", scenario)
-                .isEqualTo(expectedMinFt);
+        assertThat(data.getRemarks().variableCeiling().minimumHeightFeet()).as("Minimum ceiling mismatch: %s", scenario).isEqualTo(expectedMinFt);
 
-        assertThat(data.getRemarks().variableCeiling().maximumHeightFeet())
-                .as("Maximum ceiling mismatch: %s", scenario)
-                .isEqualTo(expectedMaxFt);
+        assertThat(data.getRemarks().variableCeiling().maximumHeightFeet()).as("Maximum ceiling mismatch: %s", scenario).isEqualTo(expectedMaxFt);
     }
 
     @Test
     @DisplayName("Should parse variable ceiling with other remarks")
     void testParseVariableCeiling_WithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 CIG 005V010";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 CIG 005V010";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -10267,31 +9302,20 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No variable ceiling'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'",
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No variable ceiling'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'", "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'",
 
             // Invalid formats
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 05V10', 'Only 2 digits'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG ABCVDEF', 'Non-numeric'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 005V010', 'Missing CIG prefix'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIGV010', 'No space after CIG'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 05V10', 'Only 2 digits'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG ABCVDEF', 'Non-numeric'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 005V010', 'Missing CIG prefix'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIGV010', 'No space after CIG'"})
     @DisplayName("Should handle missing or invalid variable ceiling")
     void testParseVariableCeiling_MissingOrInvalid(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
         if (data.getRemarks() != null) {
-            assertThat(data.getRemarks().variableCeiling())
-                    .as("Variable ceiling should be null: %s", scenario)
-                    .isNull();
+            assertThat(data.getRemarks().variableCeiling()).as("Variable ceiling should be null: %s", scenario).isNull();
         }
     }
 
@@ -10317,8 +9341,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse real-world METAR with variable ceiling")
     void testParseRealWorldMetarWithVariableCeiling() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 CIG 008V012";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 CIG 008V012";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -10401,40 +9424,23 @@ class NoaaMetarParserTest {
     // ========== CEILING SECOND SITE PARSING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 002 RY11', 200, 'RY11', 'Low ceiling at runway 11'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 005 RWY06', 500, 'RWY06', 'Ceiling at runway 06'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 010', 1000, , 'Ceiling without location'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 020 TWR', 2000, 'TWR', 'Ceiling at tower'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 003 APCH', 300, 'APCH', 'Ceiling at approach'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 000 RY11', 0, 'RY11', 'Ground level ceiling'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 002 RY11', 200, 'RY11', 'Low ceiling at runway 11'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 005 RWY06', 500, 'RWY06', 'Ceiling at runway 06'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 010', 1000, , 'Ceiling without location'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 020 TWR', 2000, 'TWR', 'Ceiling at tower'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 003 APCH', 300, 'APCH', 'Ceiling at approach'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 000 RY11', 0, 'RY11', 'Ground level ceiling'"})
     @DisplayName("Should parse ceiling second site")
     void testParseCeilingSecondSite(String metar, int expectedHeightFt, String expectedLocation, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks())
-                .as("Remarks should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks()).as("Remarks should not be null: %s", scenario).isNotNull();
 
-        assertThat(data.getRemarks().ceilingSecondSite())
-                .as("Ceiling second site should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks().ceilingSecondSite()).as("Ceiling second site should not be null: %s", scenario).isNotNull();
 
-        assertThat(data.getRemarks().ceilingSecondSite().heightFeet())
-                .as("Height mismatch: %s", scenario)
-                .isEqualTo(expectedHeightFt);
+        assertThat(data.getRemarks().ceilingSecondSite().heightFeet()).as("Height mismatch: %s", scenario).isEqualTo(expectedHeightFt);
 
         if (expectedLocation != null) {
-            assertThat(data.getRemarks().ceilingSecondSite().location())
-                    .as("Location mismatch: %s", scenario)
-                    .isEqualTo(expectedLocation);
+            assertThat(data.getRemarks().ceilingSecondSite().location()).as("Location mismatch: %s", scenario).isEqualTo(expectedLocation);
             assertThat(data.getRemarks().ceilingSecondSite().hasLocation()).isTrue();
         } else {
             assertThat(data.getRemarks().ceilingSecondSite().location()).isNull();
@@ -10445,8 +9451,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse ceiling second site with other remarks")
     void testParseCeilingSecondSite_WithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 CIG 002 RY11";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 CIG 002 RY11";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -10501,29 +9506,20 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No ceiling second site'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'",
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No ceiling second site'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'", "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'",
 
             // Invalid formats (these should NOT match ceiling second site)
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 05 RY11', 'Only 2 digits'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CEIL 002 RY11', 'Wrong prefix'"
-    })
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CIG 05 RY11', 'Only 2 digits'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CEIL 002 RY11', 'Wrong prefix'"})
     @DisplayName("Should handle missing or invalid ceiling second site")
     void testParseCeilingSecondSite_MissingOrInvalid(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
         if (data.getRemarks() != null) {
-            assertThat(data.getRemarks().ceilingSecondSite())
-                    .as("Ceiling second site should be null: %s", scenario)
-                    .isNull();
+            assertThat(data.getRemarks().ceilingSecondSite()).as("Ceiling second site should be null: %s", scenario).isNull();
         }
     }
 
@@ -10549,8 +9545,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse real-world METAR with ceiling second site")
     void testParseRealWorldMetarWithCeilingSecondSite() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 CIG 003 RY04L";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 CIG 003 RY04L";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -10616,14 +9611,7 @@ class NoaaMetarParserTest {
     // ========== OBSCURATION LAYERS TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "FEW FG 000, FEW, FG, 0",
-            "SCT FU 010, SCT, FU, 1000",
-            "BKN BR 005, BKN, BR, 500",
-            "OVC HZ 020, OVC, HZ, 2000",
-            "FEW DU 015, FEW, DU, 1500",
-            "SCT SA 025, SCT, SA, 2500"
-    })
+    @CsvSource({"FEW FG 000, FEW, FG, 0", "SCT FU 010, SCT, FU, 1000", "BKN BR 005, BKN, BR, 500", "OVC HZ 020, OVC, HZ, 2000", "FEW DU 015, FEW, DU, 1500", "SCT SA 025, SCT, SA, 2500"})
     @DisplayName("Should parse single obscuration layer")
     void testParseObscurationLayer_Single(String remark, String coverage, String phenomenon, int heightFeet) {
         String metar = "METAR KJFK 121851Z 28016KT 10SM FEW250 22/12 A3015 RMK " + remark;
@@ -10707,8 +9695,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should handle various obscuration phenomena")
     void testParseObscurationLayer_VariousPhenomena() {
-        String metar = "METAR KJFK 121851Z 28016KT 10SM FEW250 22/12 A3015 RMK " +
-                "FEW FG 000 SCT BR 005 BKN FU 010 OVC HZ 015";
+        String metar = "METAR KJFK 121851Z 28016KT 10SM FEW250 22/12 A3015 RMK " + "FEW FG 000 SCT BR 005 BKN FU 010 OVC HZ 015";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -10740,8 +9727,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should handle obscuration in mixed remark order")
     void testParseObscurationLayer_MixedOrder() {
-        String metar = "METAR KJFK 121851Z 28016KT 10SM FEW250 22/12 A3015 RMK " +
-                "AO2 FEW FG 000 SLP210 T02220117 SCT FU 010";
+        String metar = "METAR KJFK 121851Z 28016KT 10SM FEW250 22/12 A3015 RMK " + "AO2 FEW FG 000 SLP210 T02220117 SCT FU 010";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -10754,13 +9740,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "FEW FG, Missing height",
-            "FG 000, Missing coverage",
-            "FEW 000, Missing phenomenon",
-            "FEW XX 000, Invalid phenomenon",
-            "XXX FG 000, Invalid coverage"
-    })
+    @CsvSource({"FEW FG, Missing height", "FG 000, Missing coverage", "FEW 000, Missing phenomenon", "FEW XX 000, Invalid phenomenon", "XXX FG 000, Invalid coverage"})
     @DisplayName("Should handle invalid obscuration formats")
     void testParseObscurationLayer_InvalidFormats(String invalidRemark) {
         String metar = "METAR KJFK 121851Z 28016KT 10SM FEW250 22/12 A3015 RMK " + invalidRemark + " AO2";
@@ -10862,14 +9842,7 @@ class NoaaMetarParserTest {
     // ========== CLOUD TYPE INTEGRATION TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "SC1, SC, 1",
-            "AC2, AC, 2",
-            "CI3, CI, 3",
-            "CU4, CU, 4",
-            "NS5, NS, 5",
-            "AS8, AS, 8"
-    })
+    @CsvSource({"SC1, SC, 1", "AC2, AC, 2", "CI3, CI, 3", "CU4, CU, 4", "NS5, NS, 5", "AS8, AS, 8"})
     @DisplayName("Should parse single cloud type with oktas")
     void testParseCloudType_Single(String cloudTypeRemark, String expectedType, int expectedOktas) {
         String metar = "METAR KJFK 121851Z 28016KT 10SM FEW250 22/12 A3015 RMK AO2 " + cloudTypeRemark;
@@ -11016,8 +9989,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "XX1",      // Invalid cloud type
+    @ValueSource(strings = {"XX1",      // Invalid cloud type
             "SC9",      // Invalid oktas (out of range)
             "SC HEAVY", // Invalid intensity
             "SC XXX"    // Invalid location
@@ -11035,9 +10007,7 @@ class NoaaMetarParserTest {
         // Invalid formats should be skipped
         assertThat(data.getRemarks().cloudTypes()).isEmpty();
 
-        assertThat(data.getRemarks().freeText())
-                .as("Rejected cloud-type text must surface in freeText, not vanish")
-                .contains(invalidRemark);
+        assertThat(data.getRemarks().freeText()).as("Rejected cloud-type text must surface in freeText, not vanish").contains(invalidRemark);
     }
 
     @Test
@@ -11270,25 +10240,10 @@ class NoaaMetarParserTest {
     // ========== CLOUD TYPE DIRECTION TESTS ==========
 
     @ParameterizedTest
-    @CsvSource(value = {
-            "'ACSL NE',         ACSL,  NULL,   NE,   NULL, 'Single direction (KTRK)'",
-            "'ACSL SW-S',       ACSL,  NULL,   SW-S, NULL, 'Direction range'",
-            "'ACSL SW-S MOV E', ACSL,  NULL,   SW-S, E,    'Range and MOV movement'",
-            "'ACSL NE MOVG SW', ACSL,  NULL,   NE,   SW,   'MOVG movement'",
-            "'ACSL DSNT NE',    ACSL,  DSNT,   NE,   NULL, 'Distant with direction'",
-            "'ACC E',           ACC,   NULL,   E,    NULL, 'ACC now a cloud type'",
-            "'ACC DSIPTD E',    ACC,   DSIPTD, E,    NULL, 'ACC dissipated'",
-            "'CBMAM S',         CBMAM, NULL,   S,    NULL, 'CBMAM now a cloud type'",
-            "'CBMAM OHD MOV E', CBMAM, OHD,    NULL, E,    'CBMAM overhead and moving'",
-            "'SCSL NW',         SCSL,  NULL,   NW,   NULL, 'SCSL not read as SC plus SL'",
-            "'CCSL OHD',        CCSL,  OHD,    NULL, NULL, 'CCSL not read as CC plus SL'",
-            "'AC NE-E MOVG S',  AC,    NULL,   NE-E, S,    'Any cloud type takes directions'"
-    }, nullValues = "NULL")
+    @CsvSource(value = {"'ACSL NE',         ACSL,  NULL,   NE,   NULL, 'Single direction (KTRK)'", "'ACSL SW-S',       ACSL,  NULL,   SW-S, NULL, 'Direction range'", "'ACSL SW-S MOV E', ACSL,  NULL,   SW-S, E,    'Range and MOV movement'", "'ACSL NE MOVG SW', ACSL,  NULL,   NE,   SW,   'MOVG movement'", "'ACSL DSNT NE',    ACSL,  DSNT,   NE,   NULL, 'Distant with direction'", "'ACC E',           ACC,   NULL,   E,    NULL, 'ACC now a cloud type'", "'ACC DSIPTD E',    ACC,   DSIPTD, E,    NULL, 'ACC dissipated'", "'CBMAM S',         CBMAM, NULL,   S,    NULL, 'CBMAM now a cloud type'", "'CBMAM OHD MOV E', CBMAM, OHD,    NULL, E,    'CBMAM overhead and moving'", "'SCSL NW',         SCSL,  NULL,   NW,   NULL, 'SCSL not read as SC plus SL'", "'CCSL OHD',        CCSL,  OHD,    NULL, NULL, 'CCSL not read as CC plus SL'", "'AC NE-E MOVG S',  AC,    NULL,   NE-E, S,    'Any cloud type takes directions'"}, nullValues = "NULL")
     @DisplayName("Should parse cloud types with location, directions and movement - Issue #225")
-    void testParseCloudType_WithDirections(String remark, String expectedCloud, String expectedLocation,
-                                           String expectedDirection, String expectedMovement, String scenario) {
-        NoaaMetarData data = extractMetarData(
-                parser.parse("METAR KTRK 211751Z 00000KT 10SM SCT120 M08/M09 A3009 RMK " + remark));
+    void testParseCloudType_WithDirections(String remark, String expectedCloud, String expectedLocation, String expectedDirection, String expectedMovement, String scenario) {
+        NoaaMetarData data = extractMetarData(parser.parse("METAR KTRK 211751Z 00000KT 10SM SCT120 M08/M09 A3009 RMK " + remark));
 
         assertThat(data.getRemarks().freeText()).as(scenario).isNull();
         assertThat(data.getRemarks().thunderstormLocations()).as(scenario).isEmpty();
@@ -11301,23 +10256,18 @@ class NoaaMetarParserTest {
         if (expectedDirection == null) {
             assertThat(cloud.directionSegments()).as(scenario).isEmpty();
         } else {
-            assertThat(cloud.directionSegments()).as(scenario)
-                    .extracting(DirectionSegment::getSummary)
-                    .containsExactly(expectedDirection);
+            assertThat(cloud.directionSegments()).as(scenario).extracting(DirectionSegment::getSummary).containsExactly(expectedDirection);
         }
     }
 
     @Test
     @DisplayName("Should parse an AND-chained cloud direction and keep later remarks - Issue #225")
     void testParseCloudType_AndChainedDirections() {
-        NoaaMetarData data = extractMetarData(parser.parse(
-                "METAR KTRK 211751Z 00000KT 10SM SCT120 M08/M09 A3009 RMK ACC DSNT N AND W SLP210"));
+        NoaaMetarData data = extractMetarData(parser.parse("METAR KTRK 211751Z 00000KT 10SM SCT120 M08/M09 A3009 RMK ACC DSNT N AND W SLP210"));
 
         CloudType acc = data.getRemarks().cloudTypes().get(0);
         assertThat(acc.location()).isEqualTo("DSNT");
-        assertThat(acc.directionSegments())
-                .extracting(DirectionSegment::getSummary)
-                .containsExactly("N", "W");
+        assertThat(acc.directionSegments()).extracting(DirectionSegment::getSummary).containsExactly("N", "W");
         assertThat(data.getRemarks().seaLevelPressure().toHectopascals()).isEqualTo(1021.0);
         assertThat(data.getRemarks().freeText()).isNull();
     }
@@ -11325,37 +10275,26 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should keep CB and TCU with directions as thunderstorm locations - Issue #225")
     void testParseCloudType_ConvectiveStaysThunderstormLocation() {
-        NoaaMetarData data = extractMetarData(parser.parse(
-                "METAR KTRK 211751Z 00000KT 10SM SCT120 M08/M09 A3009 RMK CB W TCU NE ACSL SW"));
+        NoaaMetarData data = extractMetarData(parser.parse("METAR KTRK 211751Z 00000KT 10SM SCT120 M08/M09 A3009 RMK CB W TCU NE ACSL SW"));
 
-        assertThat(data.getRemarks().thunderstormLocations())
-                .extracting(ThunderstormLocation::cloudType)
-                .containsExactly("CB", "TCU");
-        assertThat(data.getRemarks().cloudTypes())
-                .extracting(CloudType::cloudType)
-                .containsExactly("ACSL");
+        assertThat(data.getRemarks().thunderstormLocations()).extracting(ThunderstormLocation::cloudType).containsExactly("CB", "TCU");
+        assertThat(data.getRemarks().cloudTypes()).extracting(CloudType::cloudType).containsExactly("ACSL");
         assertThat(data.getRemarks().freeText()).isNull();
     }
 
     @Test
     @DisplayName("Should parse ACSL NE in the KTRK real-world report - Issue #225")
     void testParseCloudType_KTRK_RealWorld() {
-        NoaaMetarData data = extractMetarData(parser.parse(
-                "2026/11/21 17:51 KTRK 211751Z 00000KT 10SM SCT120 M08/M09 A3009 RMK ACSL NE"));
+        NoaaMetarData data = extractMetarData(parser.parse("2026/11/21 17:51 KTRK 211751Z 00000KT 10SM SCT120 M08/M09 A3009 RMK ACSL NE"));
 
         assertThat(data.getRemarks().freeText()).isNull();
-        assertThat(data.getRemarks().cloudTypes()).containsExactly(
-                CloudType.withDirections("ACSL", List.of(new DirectionSegment(List.of("NE")))));
+        assertThat(data.getRemarks().cloudTypes()).containsExactly(CloudType.withDirections("ACSL", List.of(new DirectionSegment(List.of("NE")))));
     }
 
     // ========== DENSITY ALTITUDE PARSING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "1500, 'METAR CYYZ 020000Z 07005KT 10SM FEW100 FEW260 22/20 A2995 RMK SLP142 DENSITY ALT 1500FT'",
-            "700,  'METAR CYVR 020000Z 24008KT 15SM FEW040 SCT100 18/12 A2998 RMK SLP079 DENSITY ALT 700FT'",
-            "800,  'METAR CYUL 020000Z 32010KT 10SM SCT050 BKN090 15/08 A2985 RMK SLP165 DENSITY ALT 800FT'"
-    })
+    @CsvSource({"1500, 'METAR CYYZ 020000Z 07005KT 10SM FEW100 FEW260 22/20 A2995 RMK SLP142 DENSITY ALT 1500FT'", "700,  'METAR CYVR 020000Z 24008KT 15SM FEW040 SCT100 18/12 A2998 RMK SLP079 DENSITY ALT 700FT'", "800,  'METAR CYUL 020000Z 32010KT 10SM SCT050 BKN090 15/08 A2985 RMK SLP165 DENSITY ALT 800FT'"})
     @DisplayName("Should parse density altitude remark - real-world")
     void testParseDensityAltitude(int expectedDensityAltFeet, String metar) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -11370,30 +10309,18 @@ class NoaaMetarParserTest {
     // ========== AUTOMATED MAINTENANCE INDICATOR PARSING TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK RVRNO', RVRNO, , 'RVR not available'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PWINO', PWINO, , 'Present weather identifier not available'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PNO', PNO, , 'Precipitation amount not available'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK FZRANO', FZRANO, , 'Freezing rain sensor not available'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TSNO', TSNO, , 'Thunderstorm information not available'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK RVRNO', RVRNO, , 'RVR not available'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PWINO', PWINO, , 'Present weather identifier not available'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK PNO', PNO, , 'Precipitation amount not available'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK FZRANO', FZRANO, , 'Freezing rain sensor not available'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK TSNO', TSNO, , 'Thunderstorm information not available'"})
     @DisplayName("Should parse automated maintenance indicators without location")
     void testParseAutomatedMaintenanceIndicator_NoLocation(String metar, String expectedType, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks())
-                .as("Remarks should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks()).as("Remarks should not be null: %s", scenario).isNotNull();
 
-        assertThat(data.getRemarks().automatedMaintenanceIndicators())
-                .as("Should have automated maintenance indicators: %s", scenario)
-                .hasSize(1);
+        assertThat(data.getRemarks().automatedMaintenanceIndicators()).as("Should have automated maintenance indicators: %s", scenario).hasSize(1);
 
         AutomatedMaintenanceIndicator indicator = data.getRemarks().automatedMaintenanceIndicators().get(0);
         assertThat(indicator.type()).isEqualTo(expectedType);
@@ -11402,30 +10329,18 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VISNO RWY06', VISNO, RWY06, 'Visibility at runway 06'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CHINO N', CHINO, N, 'Cloud height indicator North'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VISNO RY11', VISNO, RY11, 'Visibility at runway 11'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CHINO SE', CHINO, SE, 'Cloud height indicator Southeast'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VISNO RWY06', VISNO, RWY06, 'Visibility at runway 06'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CHINO N', CHINO, N, 'Cloud height indicator North'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK VISNO RY11', VISNO, RY11, 'Visibility at runway 11'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK CHINO SE', CHINO, SE, 'Cloud height indicator Southeast'"})
     @DisplayName("Should parse automated maintenance indicators with location")
-    void testParseAutomatedMaintenanceIndicator_WithLocation(String metar, String expectedType,
-                                                             String expectedLocation, String scenario) {
+    void testParseAutomatedMaintenanceIndicator_WithLocation(String metar, String expectedType, String expectedLocation, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks())
-                .as("Remarks should not be null: %s", scenario)
-                .isNotNull();
+        assertThat(data.getRemarks()).as("Remarks should not be null: %s", scenario).isNotNull();
 
-        assertThat(data.getRemarks().automatedMaintenanceIndicators())
-                .as("Should have automated maintenance indicators: %s", scenario)
-                .hasSize(1);
+        assertThat(data.getRemarks().automatedMaintenanceIndicators()).as("Should have automated maintenance indicators: %s", scenario).hasSize(1);
 
         AutomatedMaintenanceIndicator indicator = data.getRemarks().automatedMaintenanceIndicators().get(0);
         assertThat(indicator.type()).isEqualTo(expectedType);
@@ -11485,8 +10400,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse automated maintenance indicators with other remarks")
     void testParseAutomatedMaintenanceIndicator_WithOtherRemarks() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 RVRNO PWINO $";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 RVRNO PWINO $";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -11554,28 +10468,18 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No maintenance indicators'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'",
-            "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'"
-    })
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 SLP210', 'No maintenance indicators'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK', 'Empty remarks'", "'METAR KJFK 121853Z 28016KT 10SM A3015', 'No RMK section'"})
     @DisplayName("Should handle METAR with no automated maintenance indicators")
     void testParseAutomatedMaintenanceIndicator_Missing(String metar, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
-        assertThat(result.isSuccess())
-                .as("Should parse successfully: %s", scenario)
-                .isTrue();
+        assertThat(result.isSuccess()).as("Should parse successfully: %s", scenario).isTrue();
 
         NoaaMetarData data = extractMetarData(result);
 
         if (data.getRemarks() != null) {
-            assertThat(data.getRemarks().automatedMaintenanceIndicators())
-                    .as("Automated maintenance indicators should be empty: %s", scenario)
-                    .isEmpty();
-            assertThat(data.getRemarks().maintenanceRequired())
-                    .as("Maintenance required should be false: %s", scenario)
-                    .isFalse();
+            assertThat(data.getRemarks().automatedMaintenanceIndicators()).as("Automated maintenance indicators should be empty: %s", scenario).isEmpty();
+            assertThat(data.getRemarks().maintenanceRequired()).as("Maintenance required should be false: %s", scenario).isFalse();
         }
     }
 
@@ -11626,8 +10530,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse real-world METAR with automated maintenance indicators")
     void testParseRealWorldMetarWithAutomatedMaintenance() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 RVRNO PWINO CHINO N $";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 RVRNO PWINO CHINO N $";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -11668,9 +10571,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse complete remarks suite including automated maintenance")
     void testParseAutomatedMaintenanceIndicator_CompleteRemarksSuite() {
-        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " +
-                "RMK AO2 SLP201 T02330139 PK WND 28032/1530 WSHFT 1545 FROPA " +
-                "P0015 60025 70125 GR 1 3/4 RAB15E30 TS SE 57035 RVRNO PWINO $";
+        String metar = "METAR KJFK 121851Z 24008KT 10SM FEW250 23/14 A3012 " + "RMK AO2 SLP201 T02330139 PK WND 28032/1530 WSHFT 1545 FROPA " + "P0015 60025 70125 GR 1 3/4 RAB15E30 TS SE 57035 RVRNO PWINO $";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -11719,8 +10620,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should parse VISNO and CHINO with various location formats")
     void testParseAutomatedMaintenanceIndicator_VariousLocations() {
-        String metar = "METAR KJFK 121853Z 28016KT 10SM A3015 RMK " +
-                "VISNO RWY06 VISNO RY11 CHINO N CHINO SE CHINO RWY22L";
+        String metar = "METAR KJFK 121853Z 28016KT 10SM A3015 RMK " + "VISNO RWY06 VISNO RY11 CHINO N CHINO SE CHINO RWY22L";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -11756,29 +10656,13 @@ class NoaaMetarParserTest {
      * Present and recent weather are not listed: PresentWeather.parse never rejects.
      */
     static Stream<Arguments> rejectedMainBodyGroups() {
-        return Stream.of(
-                Arguments.of("wind: direction over 360",
-                        "METAR KJFK 151751Z 40012KT 10SM FEW250 22/12 A3012 NOSIG", "40012KT"),
-                Arguments.of("visibility: zero denominator",
-                        "METAR KJFK 151751Z 27012KT 1/0SM FEW250 22/12 A3012 NOSIG", "1/0SM"),
-                Arguments.of("RVR: variable low above high",
-                        "METAR KJFK 151751Z 27012KT 1/2SM R04R/2000V1000FT FG OVC002 22/12 A3012 NOSIG",
-                        "R04R/2000V1000FT"),
-                Arguments.of("runway state: runway 37 does not exist",
-                        "METAR UUEE 151750Z 27012MPS 9999 R37/290055 FEW020 M05/M10 Q1012 NOSIG", "R37/290055"),
-                Arguments.of("sky condition: vertical visibility without a height",
-                        "METAR KJFK 151751Z 27012KT 1/4SM FG VV/// 22/12 A3012 NOSIG", "VV///"),
-                Arguments.of("temperature: dewpoint without two digits",
-                        "METAR KJFK 151751Z 27012KT 10SM FEW250 04/0 A3012 NOSIG", "04/0"),
-                Arguments.of("altimeter: out of range",
-                        "METAR KJFK 151751Z 27012KT 10SM FEW250 22/12 A0500 NOSIG", "A0500"));
+        return Stream.of(Arguments.of("wind: direction over 360", "METAR KJFK 151751Z 40012KT 10SM FEW250 22/12 A3012 NOSIG", "40012KT"), Arguments.of("visibility: zero denominator", "METAR KJFK 151751Z 27012KT 1/0SM FEW250 22/12 A3012 NOSIG", "1/0SM"), Arguments.of("RVR: variable low above high", "METAR KJFK 151751Z 27012KT 1/2SM R04R/2000V1000FT FG OVC002 22/12 A3012 NOSIG", "R04R/2000V1000FT"), Arguments.of("runway state: runway 37 does not exist", "METAR UUEE 151750Z 27012MPS 9999 R37/290055 FEW020 M05/M10 Q1012 NOSIG", "R37/290055"), Arguments.of("sky condition: vertical visibility without a height", "METAR KJFK 151751Z 27012KT 1/4SM FG VV/// 22/12 A3012 NOSIG", "VV///"), Arguments.of("temperature: dewpoint without two digits", "METAR KJFK 151751Z 27012KT 10SM FEW250 04/0 A3012 NOSIG", "04/0"), Arguments.of("altimeter: out of range", "METAR KJFK 151751Z 27012KT 10SM FEW250 22/12 A0500 NOSIG", "A0500"));
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("rejectedMainBodyGroups")
     @DisplayName("A rejected main-body group is kept for unparsedMainBody")
-    void testRejectedMainBodyGroup_KeptForUnparsedMainBody(
-            String scenario, String metar, String rejectedGroup) {
+    void testRejectedMainBodyGroup_KeptForUnparsedMainBody(String scenario, String metar, String rejectedGroup) {
 
         try (LogCapture rejected = LogCapture.of(REJECTED_CATEGORY, Level.DEBUG)) {
             ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -11787,9 +10671,7 @@ class NoaaMetarParserTest {
             NoaaMetarData data = (NoaaMetarData) result.getData().orElseThrow();
 
             // The group is rejected and logged...
-            assertThat(rejected.events()).as(scenario)
-                    .extracting(event -> event.getMessage().getFormattedMessage())
-                    .anySatisfy(message -> assertThat(message).contains(rejectedGroup));
+            assertThat(rejected.events()).as(scenario).extracting(event -> event.getMessage().getFormattedMessage()).anySatisfy(message -> assertThat(message).contains(rejectedGroup));
             // ...parsing carries on past it (the canary still parses)...
             assertThat(data.isNoSignificantChange()).as(scenario).isTrue();
             // ...and the group itself is kept in unparsedMainBody
@@ -11802,8 +10684,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("A cleanly parsed report has no parse issues")
     void testParseIssues_CleanReportHasNone() {
-        ParseResult<NoaaWeatherData> result =
-                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 22/12 A3012");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 22/12 A3012");
 
         assertThat(result.isSuccess()).isTrue();
         assertThat(result.getIssues()).isEmpty();
@@ -11812,8 +10693,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("A rejected main-body group is a REJECTED issue with its component and value")
     void testParseIssues_MainBodyRejection() {
-        ParseResult<NoaaWeatherData> result =
-                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 10/15 A3012");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 10/15 A3012");
 
         assertThat(result.getIssues()).singleElement().satisfies(issue -> {
             assertThat(issue.kind()).isEqualTo(ParseIssueKind.REJECTED);
@@ -11825,18 +10705,10 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({
-            "04/0,   Temperature.dewpointCelsius, 0",
-            "M04/0,  Temperature.dewpointCelsius, 0",
-            "04/M0,  Temperature.dewpointCelsius, M0",
-            "04/100, Temperature.dewpointCelsius, 100",
-            "4/04,   Temperature.celsius,         4",
-            "M104/05, Temperature.celsius,        M104"
-    })
+    @CsvSource({"04/0,   Temperature.dewpointCelsius, 0", "M04/0,  Temperature.dewpointCelsius, 0", "04/M0,  Temperature.dewpointCelsius, M0", "04/100, Temperature.dewpointCelsius, 100", "4/04,   Temperature.celsius,         4", "M104/05, Temperature.celsius,        M104"})
     @DisplayName("Should reject a temperature/dewpoint group without two digits per value")
     void testTempDewpoint_WrongDigitCount_Rejected(String group, String component, String rejectedValue) {
-        ParseResult<NoaaWeatherData> result =
-                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 " + group + " A3012");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 " + group + " A3012");
 
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
@@ -11855,22 +10727,19 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should reject the truncated temperature/dewpoint group from the live EGKK report")
     void testTempDewpoint_TruncatedReport_EGKK() {
-        ParseResult<NoaaWeatherData> result = parser.parse(
-                "METAR EGKK 081950Z VRB01KT 3200 1200W R26L/P1500N BR PRFG FEW007 04/0");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR EGKK 081950Z VRB01KT 3200 1200W R26L/P1500N BR PRFG FEW007 04/0");
 
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
         assertThat(data.getTemperature()).isNull();
         assertThat(data.getUnparsedMainBody()).isEqualTo("04/0");
-        assertThat(result.getIssues()).singleElement()
-                .satisfies(issue -> assertThat(issue.component()).isEqualTo("Temperature.dewpointCelsius"));
+        assertThat(result.getIssues()).singleElement().satisfies(issue -> assertThat(issue.component()).isEqualTo("Temperature.dewpointCelsius"));
     }
 
     @Test
     @DisplayName("A rejected remark group is a REJECTED issue in the remarks section")
     void testParseIssues_RemarkRejection() {
-        ParseResult<NoaaWeatherData> result =
-                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 22/12 A3012 RMK PK WND 40035/42");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 22/12 A3012 RMK PK WND 40035/42");
 
         assertThat(result.getIssues()).singleElement().satisfies(issue -> {
             assertThat(issue.kind()).isEqualTo(ParseIssueKind.REJECTED);
@@ -11883,8 +10752,7 @@ class NoaaMetarParserTest {
     @DisplayName("Issues do not carry over from one report to the next")
     void testParseIssues_ClearedBetweenReports() {
         parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 10/15 A3012");
-        ParseResult<NoaaWeatherData> clean =
-                parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 22/12 A3012");
+        ParseResult<NoaaWeatherData> clean = parser.parse("METAR KJFK 151751Z 27012KT 10SM FEW250 22/12 A3012");
 
         assertThat(clean.getIssues()).isEmpty();
     }
@@ -11892,11 +10760,7 @@ class NoaaMetarParserTest {
     // ========== MISC TESTS ==========
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "2020/06/05 22:04 KCLT 052204Z 18010KT 10SM FEW035 SCT041TCU SCT065 BKN250 28/21 A2989 RMK AO2 F8 SLP998 CU1AS2CI0 TCU EMBDD PK WND 33035/1142 UPE12B29E31RAB12SNB15E20 PRESRR ICG PAST HR LTG DSNT NE-SE OCNL LTGICCC DSNT E TS DSNT E MOV E CB DSNT E TCU N-NE AND NW TCU ALQDS XCPT N-NE LAST STFD OBS/NEXT 021200 UTC VIA CYQB T02780206 DENSITY ALT 900FT $",
-            "2026/10/02 18:53 KBFM 021853Z 08004KT 10SM FEW015 BKN031 BKN070 28/25 A2999 RMK AO2 RAE35 TSE13 SLP155 VCSH ALQDS P0016 T02780250",
-            "2026/10/02 00:50 PTRO 020050Z 21010G20KT 4SM RA BKN014CB OVC100 26/24 A2991 RMK CB OHD AND ALQDS",
-            "METAR KJFK 121853Z 28016KT 10SM A3015 RMK SC AC2"   // exercises the #92 rejection log
+    @ValueSource(strings = {"2020/06/05 22:04 KCLT 052204Z 18010KT 10SM FEW035 SCT041TCU SCT065 BKN250 28/21 A2989 RMK AO2 F8 SLP998 CU1AS2CI0 TCU EMBDD PK WND 33035/1142 UPE12B29E31RAB12SNB15E20 PRESRR ICG PAST HR LTG DSNT NE-SE OCNL LTGICCC DSNT E TS DSNT E MOV E CB DSNT E TCU N-NE AND NW TCU ALQDS XCPT N-NE LAST STFD OBS/NEXT 021200 UTC VIA CYQB T02780206 DENSITY ALT 900FT $", "2026/10/02 18:53 KBFM 021853Z 08004KT 10SM FEW015 BKN031 BKN070 28/25 A2999 RMK AO2 RAE35 TSE13 SLP155 VCSH ALQDS P0016 T02780250", "2026/10/02 00:50 PTRO 020050Z 21010G20KT 4SM RA BKN014CB OVC100 26/24 A2991 RMK CB OHD AND ALQDS", "METAR KJFK 121853Z 28016KT 10SM A3015 RMK SC AC2"   // exercises the #92 rejection log
     })
     @DisplayName("Should parse with DEBUG logging enabled (exercises debug-guarded branches)")
     void testParse_WithDebugLoggingEnabled(String metar) {
@@ -11921,8 +10785,7 @@ class NoaaMetarParserTest {
         };
 
         try (LogCapture logs = LogCapture.of(NoaaMetarParser.class)) {
-            ParseResult<NoaaWeatherData> result =
-                    failing.parse("METAR KJFK 121853Z 28016KT 10SM A3015");
+            ParseResult<NoaaWeatherData> result = failing.parse("METAR KJFK 121853Z 28016KT 10SM A3015");
 
             assertThat(result.isFailure()).isTrue();
             assertThat(result.getErrorMessage()).isEqualTo("Unexpected parsing error: boom");
@@ -11943,13 +10806,11 @@ class NoaaMetarParserTest {
             ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
             assertThat(result.isFailure()).isTrue();
-            assertThat(result.getErrorMessage())
-                    .isEqualTo("Failed to parse METAR data: Could not extract station ID from METAR");
+            assertThat(result.getErrorMessage()).isEqualTo("Failed to parse METAR data: Could not extract station ID from METAR");
             // Rejected cleanly at INFO; no ERROR from an NPE in handleRemarks
             assertThat(logs.events()).singleElement().satisfies(event -> {
                 assertThat(event.getLevel()).isEqualTo(Level.INFO);
-                assertThat(event.getMessage().getFormattedMessage())
-                        .startsWith("METAR rejected: Could not extract station ID from METAR");
+                assertThat(event.getMessage().getFormattedMessage()).startsWith("METAR rejected: Could not extract station ID from METAR");
             });
         }
     }
@@ -11967,8 +10828,7 @@ class NoaaMetarParserTest {
 
         // Main body groups run through SectionParser, which logs the failure
         try (LogCapture logs = LogCapture.of(SectionParser.class)) {
-            ParseResult<NoaaWeatherData> result =
-                    failing.parse("METAR KJFK 121853Z 28016KT 10SM A3015");
+            ParseResult<NoaaWeatherData> result = failing.parse("METAR KJFK 121853Z 28016KT 10SM A3015");
 
             assertThat(result.isSuccess()).isTrue();
             NoaaMetarData data = extractMetarData(result);
@@ -11983,8 +10843,7 @@ class NoaaMetarParserTest {
             });
             assertThat(logs.events()).singleElement().satisfies(event -> {
                 assertThat(event.getLevel()).isEqualTo(Level.ERROR);
-                assertThat(event.getMessage().getFormattedMessage())
-                        .isEqualTo("Unexpected error in handler 'wind' on '28016KT'");
+                assertThat(event.getMessage().getFormattedMessage()).isEqualTo("Unexpected error in handler 'wind' on '28016KT'");
                 assertThat(event.getThrown()).isSameAs(failure);
             });
         }
@@ -11993,42 +10852,11 @@ class NoaaMetarParserTest {
     @ParameterizedTest(name = "{1}")
     @CsvSource({
             // Batch 1: automated station type, SLP, hourly temperature, peak wind, wind-at-location
-            "AO3,                     'Automated station type out of range (pattern rejects)'",
-            "SLP,                     'SLP with no value (pattern rejects)'",
-            "SLP12,                   'SLP with two digits (pattern rejects)'",
-            "T02331,                  'Hourly temperature with a trailing digit (pattern rejects)'",
-            "T00500999,               'Hourly dewpoint 99.9 C out of range (validation rejects)'",
-            "T09990000,               'Temperature 99.9 C (validation rejects)'",
-            "'PK WND 99932/1530',     'Peak wind direction 999 (validation rejects)'",
-            "'PK WND 28032/2530',     'Peak wind hour 25 (pattern rejects; previously stored minute=25)'",
-            "'WIND 1400FT 99910KT',   'Wind-at-location direction 999 (validation rejects)'",
+            "AO3,                     'Automated station type out of range (pattern rejects)'", "SLP,                     'SLP with no value (pattern rejects)'", "SLP12,                   'SLP with two digits (pattern rejects)'", "T02331,                  'Hourly temperature with a trailing digit (pattern rejects)'", "T00500999,               'Hourly dewpoint 99.9 C out of range (validation rejects)'", "T09990000,               'Temperature 99.9 C (validation rejects)'", "'PK WND 99932/1530',     'Peak wind direction 999 (validation rejects)'", "'PK WND 28032/2530',     'Peak wind hour 25 (pattern rejects; previously stored minute=25)'", "'WIND 1400FT 99910KT',   'Wind-at-location direction 999 (validation rejects)'",
             // Batch 3: tower/surface visibility, precipitation, variable ceiling, ceiling second site
-            "'TWR VIS 123',           'Tower visibility runs into an extra digit (pattern rejects)'",
-            "'SFC VIS 1/2SM',         'Surface visibility with a unit suffix (pattern rejects)'",
-            "'TWR VIS 1/0',           'Zero denominator (previously stored as infinity)'",
-            "'VIS 1/0V2',             'Variable visibility with a zero denominator'",
-            "'VIS 1V1/0',             'Variable visibility: maximum has zero denominator'",
-            "'TWR VIS 1 1/0',         'Tower visibility: mixed number with zero denominator'",
-            "P00151,                  'Hourly precipitation with a trailing digit (pattern rejects)'",
-            "7012345,                 '24-hour precipitation with too many digits (pattern rejects)'",
-            "600,                     'Too few digits for a 6-hour precipitation group (pattern rejects)'",
-            "'CIG 010V005',           'Variable ceiling minimum above maximum (validation rejects); ceiling second site no longer grabs CIG 010'",
-            "'CIG 005V0105',          'Variable ceiling runs into an extra digit (pattern rejects)'",
-            "'CIG 0050',              'Ceiling second site with four digits (pattern rejects)'",
+            "'TWR VIS 123',           'Tower visibility runs into an extra digit (pattern rejects)'", "'SFC VIS 1/2SM',         'Surface visibility with a unit suffix (pattern rejects)'", "'TWR VIS 1/0',           'Zero denominator (previously stored as infinity)'", "'VIS 1/0V2',             'Variable visibility with a zero denominator'", "'VIS 1V1/0',             'Variable visibility: maximum has zero denominator'", "'TWR VIS 1 1/0',         'Tower visibility: mixed number with zero denominator'", "P00151,                  'Hourly precipitation with a trailing digit (pattern rejects)'", "7012345,                 '24-hour precipitation with too many digits (pattern rejects)'", "600,                     'Too few digits for a 6-hour precipitation group (pattern rejects)'", "'CIG 010V005',           'Variable ceiling minimum above maximum (validation rejects); ceiling second site no longer grabs CIG 010'", "'CIG 005V0105',          'Variable ceiling runs into an extra digit (pattern rejects)'", "'CIG 0050',              'Ceiling second site with four digits (pattern rejects)'",
             // Batch 4: max/min temperature, pressure, weather events, directions, rapid change
-            "10999,                   '6-hour max 99.9 C (validation rejects)'",
-            "1099,                    '6-hour max with two digits (pattern rejects)'",
-            "409990000,               '24-hour max 99.9 C (validation rejects)'",
-            "58999,                   'Pressure tendency change out of range (validation rejects)'",
-            "RAB99,                   'Weather event minute 99 (validation rejects)'",
-            "RAB2575,                 'Weather event hour 25 (validation rejects)'",
-            "RAB123,                  'Weather event three-digit time (not a valid event)'",
-            "'XCPT NS',               'Except-direction with invalid point NS (validation rejects)'",
-            "'LTG DSNT NS',           'Lightning with invalid point NS (validation rejects)'",
-            "'TS NS',                 'Thunderstorm location with invalid point NS (validation rejects)'",
-            "PRESXR,                  'Pressure rapid change with unknown code (validation rejects)'",
-            "'LAST OBS/NEXT 322500Z', 'Observation program status day 32 (validation rejects)'"
-    })
+            "10999,                   '6-hour max 99.9 C (validation rejects)'", "1099,                    '6-hour max with two digits (pattern rejects)'", "409990000,               '24-hour max 99.9 C (validation rejects)'", "58999,                   'Pressure tendency change out of range (validation rejects)'", "RAB99,                   'Weather event minute 99 (validation rejects)'", "RAB2575,                 'Weather event hour 25 (validation rejects)'", "RAB123,                  'Weather event three-digit time (not a valid event)'", "'XCPT NS',               'Except-direction with invalid point NS (validation rejects)'", "'LTG DSNT NS',           'Lightning with invalid point NS (validation rejects)'", "'TS NS',                 'Thunderstorm location with invalid point NS (validation rejects)'", "PRESXR,                  'Pressure rapid change with unknown code (validation rejects)'", "'LAST OBS/NEXT 322500Z', 'Observation program status day 32 (validation rejects)'"})
     @DisplayName("Should leave a rejected remark group whole in freeText and keep parsing after it (Issue #115)")
     void testRejectedRemarkSurfacesWhole(String remark, String scenario) {
         String metar = "METAR KJFK 121853Z 28016KT 10SM A3015 RMK " + remark + " SLP210";
@@ -12038,12 +10866,8 @@ class NoaaMetarParserTest {
         assertThat(result.isSuccess()).as(scenario).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().freeText())
-                .as("Nothing may be silently dropped: %s", scenario)
-                .isEqualTo(remark);
-        assertThat(data.getRemarks().seaLevelPressure().toHectopascals())
-                .as("Remarks after the rejected group still parse: %s", scenario)
-                .isEqualTo(1021.0);
+        assertThat(data.getRemarks().freeText()).as("Nothing may be silently dropped: %s", scenario).isEqualTo(remark);
+        assertThat(data.getRemarks().seaLevelPressure().toHectopascals()).as("Remarks after the rejected group still parse: %s", scenario).isEqualTo(1021.0);
     }
 
     @Test
@@ -12056,22 +10880,15 @@ class NoaaMetarParserTest {
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().windsAtLocation())
-                .as("The valid runway reading is stored")
-                .hasSize(1);
-        assertThat(data.getRemarks().freeText())
-                .as("The rejected altitude reading surfaces whole; the loop does not spin on it")
-                .isEqualTo("WIND 1400FT 99910KT");
-        assertThat(data.getRemarks().seaLevelPressure().toHectopascals())
-                .as("Remarks after the rejected group still parse")
-                .isEqualTo(1021.0);
+        assertThat(data.getRemarks().windsAtLocation()).as("The valid runway reading is stored").hasSize(1);
+        assertThat(data.getRemarks().freeText()).as("The rejected altitude reading surfaces whole; the loop does not spin on it").isEqualTo("WIND 1400FT 99910KT");
+        assertThat(data.getRemarks().seaLevelPressure().toHectopascals()).as("Remarks after the rejected group still parse").isEqualTo(1021.0);
     }
 
     @Test
     @DisplayName("Should still parse every batch-1 remark in a normal report (Issue #115 regression)")
     void testBatch1_ValidRemarksStillParse() {
-        String metar = "METAR KJFK 121853Z 28016KT 10SM A3015 " +
-                "RMK AO2 PK WND 28032/1530 WSHFT 1515 FROPA SLP210 T02330139";
+        String metar = "METAR KJFK 121853Z 28016KT 10SM A3015 " + "RMK AO2 PK WND 28032/1530 WSHFT 1515 FROPA SLP210 T02330139";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -12088,33 +10905,17 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest(name = "{1}")
-    @CsvSource({
-            "A9999,     altimeter,      'Altimeter 99.99 inHg out of range'",
-            "5U,        visibility,     'Visibility unit U is not SM, M or KM'",
-            "VV///,     skyCondition,  'Vertical visibility with no height'",
-            "BKN020XX,  skyCondition,  'Unknown cloud type XX'",
-            "R04/1200V0800FT,  runway,                   'RVR variable low above high'",
-            "10/15,            tempDewpoint,  'Dewpoint above temperature'",
-            "40016KT,          wind,                  'Wind direction 400 out of range'",
-            "1/0SM,     visibility,  'Zero denominator (was Infinity)'",
-            "'1 1/0SM', visibility,  'Mixed fraction with zero denominator'",
-            "0/0SM,     visibility,  'Zero over zero (was NaN)'"
-    })
+    @CsvSource({"A9999,     altimeter,      'Altimeter 99.99 inHg out of range'", "5U,        visibility,     'Visibility unit U is not SM, M or KM'", "VV///,     skyCondition,  'Vertical visibility with no height'", "BKN020XX,  skyCondition,  'Unknown cloud type XX'", "R04/1200V0800FT,  runway,                   'RVR variable low above high'", "10/15,            tempDewpoint,  'Dewpoint above temperature'", "40016KT,          wind,                  'Wind direction 400 out of range'", "1/0SM,     visibility,  'Zero denominator (was Infinity)'", "'1 1/0SM', visibility,  'Mixed fraction with zero denominator'", "0/0SM,     visibility,  'Zero over zero (was NaN)'"})
     @DisplayName("Should drop expected bad main-body data at DEBUG on the Rejected category, never WARN")
     void testRejectedMainBodyGroupLoggedAtDebugNotWarn(String group, String groupType, String scenario) {
         String metar = "METAR KJFK 121853Z 28016KT 10SM " + group + " 16/03 A3015";
 
-        try (LogCapture rejected = LogCapture.of("weather.processing.parser.noaa.Rejected", Level.DEBUG);
-             LogCapture baseWarnings = LogCapture.of(NoaaAviationWeatherParser.class);
-             LogCapture metarWarnings = LogCapture.of(NoaaMetarParser.class)) {
+        try (LogCapture rejected = LogCapture.of("weather.processing.parser.noaa.Rejected", Level.DEBUG); LogCapture baseWarnings = LogCapture.of(NoaaAviationWeatherParser.class); LogCapture metarWarnings = LogCapture.of(NoaaMetarParser.class)) {
 
             ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
             assertThat(result.isSuccess()).as(scenario).isTrue();
-            assertThat(rejected.events()).as(scenario).singleElement()
-                    .extracting(event -> event.getMessage().getFormattedMessage())
-                    .asString()
-                    .startsWith("Rejected " + groupType + " '" + group + "'");
+            assertThat(rejected.events()).as(scenario).singleElement().extracting(event -> event.getMessage().getFormattedMessage()).asString().startsWith("Rejected " + groupType + " '" + group + "'");
             assertThat(baseWarnings.events()).as(scenario).isEmpty();
             assertThat(metarWarnings.events()).as(scenario).isEmpty();
         }
@@ -12131,8 +10932,7 @@ class NoaaMetarParserTest {
             assertThat(result.isFailure()).isTrue();
             assertThat(logs.events()).singleElement().satisfies(event -> {
                 assertThat(event.getLevel()).isEqualTo(Level.INFO);
-                assertThat(event.getMessage().getFormattedMessage())
-                        .isEqualTo("METAR rejected: Could not extract station ID from METAR [" + metar + "]");
+                assertThat(event.getMessage().getFormattedMessage()).isEqualTo("METAR rejected: Could not extract station ID from METAR [" + metar + "]");
             });
         }
     }
@@ -12148,9 +10948,7 @@ class NoaaMetarParserTest {
 
         try (LogCapture rejected = LogCapture.of(RejectedGroupLog.CATEGORY, Level.DEBUG)) {
             // The rejection reaches PatternGroupHandler, which reports it to the engine
-            assertThatThrownBy(() -> parser.handleVisibility(matcher))
-                    .isInstanceOf(NumberFormatException.class)
-                    .hasMessageContaining("12X4");
+            assertThatThrownBy(() -> parser.handleVisibility(matcher)).isInstanceOf(NumberFormatException.class).hasMessageContaining("12X4");
 
             // The handler no longer logs it itself; the engine logs it once
             assertThat(rejected.events()).isEmpty();
@@ -12158,14 +10956,9 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "VIS 1/0V2   | variable visibility",
-            "TWR VIS 1/0 | tower/surface visibility",
-            "GR 1/0      | hail size"
-    })
+    @CsvSource(delimiter = '|', value = {"VIS 1/0V2   | variable visibility", "TWR VIS 1/0 | tower/surface visibility", "GR 1/0      | hail size"})
     void testRemarkZeroDenominator_RecordedOnceAsRejected(String remark, String handler) {
-        ParseResult<NoaaWeatherData> result = parser.parse(
-                "METAR KCLT 151953Z 19005KT 10SM CLR 20/10 A3015 RMK AO2 " + remark);
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KCLT 151953Z 19005KT 10SM CLR 20/10 A3015 RMK AO2 " + remark);
 
         assertTrue(result.isSuccess());
         List<ParseIssue> issues = result.getIssues();
@@ -12178,8 +10971,7 @@ class NoaaMetarParserTest {
 
     @Test
     void testParsePressure_NotNumeric_Rejected() {
-        InvalidObservationException e = assertThrows(InvalidObservationException.class,
-                () -> parser.parsePressure("A", "29X2", null));
+        InvalidObservationException e = assertThrows(InvalidObservationException.class, () -> parser.parsePressure("A", "29X2", null));
         assertInstanceOf(NumberFormatException.class, e.getCause());
     }
 
@@ -12200,11 +10992,9 @@ class NoaaMetarParserTest {
 
     @Test
     void testDebugLogging_GuardedGroups_LoggedWhenDebugEnabled() {
-        try (LogCapture base = LogCapture.of(NoaaAviationWeatherParser.class.getName(), Level.DEBUG);
-             LogCapture metar = LogCapture.of(NoaaMetarParser.class.getName(), Level.DEBUG)) {
+        try (LogCapture base = LogCapture.of(NoaaAviationWeatherParser.class.getName(), Level.DEBUG); LogCapture metar = LogCapture.of(NoaaMetarParser.class.getName(), Level.DEBUG)) {
 
-            ParseResult<NoaaWeatherData> result = parser.parse(
-                    "METAR KCLT 151953Z 19005KT 10SM R06/1200FT -RA BKN050CB 20/10 A3015 RERA RMK AO2 VIS 1/2V2");
+            ParseResult<NoaaWeatherData> result = parser.parse("METAR KCLT 151953Z 19005KT 10SM R06/1200FT -RA BKN050CB 20/10 A3015 RERA RMK AO2 VIS 1/2V2");
 
             assertTrue(result.isSuccess());
             assertLogged(metar, "RVR: Runway 06");
@@ -12220,8 +11010,7 @@ class NoaaMetarParserTest {
     void testDebugLogging_QfeAndQnhMillimetersHg_LoggedWhenDebugEnabled() {
         try (LogCapture metar = LogCapture.of(NoaaMetarParser.class.getName(), Level.DEBUG)) {
 
-            ParseResult<NoaaWeatherData> result = parser.parse(
-                    "METAR UEEE 150000Z 29001MPS 9999 -SN SCT024 M30/M33 Q1024 R23/450160 NOSIG RMK QNH768 QFE759");
+            ParseResult<NoaaWeatherData> result = parser.parse("METAR UEEE 150000Z 29001MPS 9999 -SN SCT024 M30/M33 Q1024 R23/450160 NOSIG RMK QNH768 QFE759");
 
             assertTrue(result.isSuccess());
             assertLogged(metar, "Secondary altimeter: 768 mmHg (30.24 inHg, 1024 hPa)");
@@ -12230,17 +11019,13 @@ class NoaaMetarParserTest {
     }
 
     private static void assertLogged(LogCapture capture, String expected) {
-        List<String> messages = capture.events().stream()
-                .map(event -> event.getMessage().getFormattedMessage())
-                .toList();
-        assertTrue(messages.stream().anyMatch(message -> message.contains(expected)),
-                () -> "Expected a log message containing '" + expected + "' in " + messages);
+        List<String> messages = capture.events().stream().map(event -> event.getMessage().getFormattedMessage()).toList();
+        assertTrue(messages.stream().anyMatch(message -> message.contains(expected)), () -> "Expected a log message containing '" + expected + "' in " + messages);
     }
 
     @Test
     void testParse_IssuesAreAttachedToTheData() {
-        ParseResult<NoaaWeatherData> result = parser.parse(
-                "METAR KCLT 151953Z 19005KT 10SM CLR 20/10 A3015 RMK AO2 GR 1/0");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KCLT 151953Z 19005KT 10SM CLR 20/10 A3015 RMK AO2 GR 1/0");
 
         assertTrue(result.isSuccess());
         List<ParseIssueRecord> expected = result.getIssues().stream().map(ParseIssue::toRecord).toList();
@@ -12250,8 +11035,7 @@ class NoaaMetarParserTest {
 
     @Test
     void testParse_CleanReport_DataHasNoParseIssues() {
-        ParseResult<NoaaWeatherData> result = parser.parse(
-                "METAR KCLT 151953Z 19005KT 10SM CLR 20/10 A3015 RMK AO2");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KCLT 151953Z 19005KT 10SM CLR 20/10 A3015 RMK AO2");
 
         assertTrue(result.getData().orElseThrow().getParseIssues().isEmpty());
     }
@@ -12261,8 +11045,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("KTRK: malformed wind 2606KT is skipped; visibility, clouds, temp and altimeter parse")
     void malformedWindIsSkipped() {
-        NoaaMetarData data = extractMetarData(parser.parse(
-                "METAR KTRK 162348Z 2606KT 10SM SCT030 OVC090 01/M01 A2998"));
+        NoaaMetarData data = extractMetarData(parser.parse("METAR KTRK 162348Z 2606KT 10SM SCT030 OVC090 01/M01 A2998"));
 
         assertThat(data.getUnparsedMainBody()).isEqualTo("2606KT");
         assertThat(data.getConditions().wind()).isNull();
@@ -12276,8 +11059,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("KGUS: bare M sky condition is skipped; temp and altimeter parse")
     void bareMissingSkyConditionIsSkipped() {
-        NoaaMetarData data = extractMetarData(parser.parse(
-                "METAR KGUS 161755Z AUTO 23004KT 10SM M 10/04 A3052"));
+        NoaaMetarData data = extractMetarData(parser.parse("METAR KGUS 161755Z AUTO 23004KT 10SM M 10/04 A3052"));
 
         assertThat(data.getUnparsedMainBody()).isEqualTo("M");
         assertThat(data.getConditions().temperature().celsius()).isEqualTo(10.0);
@@ -12288,8 +11070,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("EIDW: wind shear group WS R10L is skipped; NOSIG parses")
     void windShearGroupIsSkipped() {
-        NoaaMetarData data = extractMetarData(parser.parse(
-                "METAR EIDW 170000Z 13018G32KT 4500 -RADZ FEW004 BKN006 07/07 Q0982 WS R10L NOSIG"));
+        NoaaMetarData data = extractMetarData(parser.parse("METAR EIDW 170000Z 13018G32KT 4500 -RADZ FEW004 BKN006 07/07 Q0982 WS R10L NOSIG"));
 
         assertThat(data.getUnparsedMainBody()).isEqualTo("WS R10L");
         assertThat(data.isNoSignificantChange()).isTrue();
@@ -12298,8 +11079,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("MHLC: cloud typo BKNN070 is unparsed as a whole token, not split at BKN")
     void cloudTypoIsNotSplit() {
-        NoaaMetarData data = extractMetarData(parser.parse(
-                "METAR MHLC 181800Z 32004KT 9999 SCT015 BKNN070 27/24 Q1014 A2994 NOSIG"));
+        NoaaMetarData data = extractMetarData(parser.parse("METAR MHLC 181800Z 32004KT 9999 SCT015 BKNN070 27/24 Q1014 A2994 NOSIG"));
 
         assertThat(data.getUnparsedMainBody()).isEqualTo("BKNN070");
         assertThat(data.getConditions().skyConditions()).hasSize(1);   // SCT015 only, no bare BKN
@@ -12311,8 +11091,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("DNMM: run-together 8000-RA is skipped; clouds, temp and QNH parse; trend stays unparsed")
     void runTogetherVisibilityWeatherIsSkipped() {
-        NoaaMetarData data = extractMetarData(parser.parse(
-                "METAR DNMM 171500Z 17006KT 8000-RA BKN014 FEW020CB 32/26 Q1011 TEMPO 5000-TSRA RMK CB N-SE"));
+        NoaaMetarData data = extractMetarData(parser.parse("METAR DNMM 171500Z 17006KT 8000-RA BKN014 FEW020CB 32/26 Q1011 TEMPO 5000-TSRA RMK CB N-SE"));
 
         assertThat(data.getUnparsedMainBody()).isEqualTo("8000-RA TEMPO 5000-TSRA");
         assertThat(data.getConditions().skyConditions()).hasSize(2);
@@ -12323,8 +11102,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Trend groups are not parsed as current conditions (guard for #55)")
     void trendGroupsAreNotParsedAsObservation() {
-        NoaaMetarData data = extractMetarData(parser.parse(
-                "METAR EGLL 191020Z 24015KT 9999 SCT030 12/08 Q1012 TEMPO 3000 SHRA BKN010"));
+        NoaaMetarData data = extractMetarData(parser.parse("METAR EGLL 191020Z 24015KT 9999 SCT030 12/08 Q1012 TEMPO 3000 SHRA BKN010"));
 
         assertThat(data.getUnparsedMainBody()).isEqualTo("TEMPO 3000 SHRA BKN010");
         assertThat(data.getConditions().skyConditions()).hasSize(1);   // SCT030 only
@@ -12369,24 +11147,11 @@ class NoaaMetarParserTest {
     @ParameterizedTest(name = "{0}")
     @CsvSource(value = {
             // Previously working - regression
-            "RMK VCSH S,                          S,  NULL",
-            "RMK VCSH S T01720026,                S,  NULL",
-            "RMK VCSH S P0001,                    S,  NULL",
-            "RMK VCSH S AO2,                      S,  NULL",
+            "RMK VCSH S,                          S,  NULL", "RMK VCSH S T01720026,                S,  NULL", "RMK VCSH S P0001,                    S,  NULL", "RMK VCSH S AO2,                      S,  NULL",
             // Previously lost the direction - compass-letter follower
-            "RMK VCSH S SLP186,                   S,  NULL",
-            "RMK VCSH S STNRY,                    S,  STNRY",
-            "RMK VCSH S STNRY SLP186 T01720026,   S,  STNRY",
-            "RMK VCSH S WSHFT 1726,               S,  NULL",
-            "RMK VCSH NE SLP186,                  NE, NULL",
-            "RMK VCSH NE STNRY,                   NE, STNRY",
-            "RMK VCSH S NOSPECI,                  S,  NOSPECI",
-            "RMK VCSH S SNINCR 1/10,              S,  'SNINCR 1/10'",
-            "RMK VCSH S SNINCR 1/10,              S,  'SNINCR 1/10'",
+            "RMK VCSH S SLP186,                   S,  NULL", "RMK VCSH S STNRY,                    S,  STNRY", "RMK VCSH S STNRY SLP186 T01720026,   S,  STNRY", "RMK VCSH S WSHFT 1726,               S,  NULL", "RMK VCSH NE SLP186,                  NE, NULL", "RMK VCSH NE STNRY,                   NE, STNRY", "RMK VCSH S NOSPECI,                  S,  NOSPECI", "RMK VCSH S SNINCR 1/10,              S,  'SNINCR 1/10'", "RMK VCSH S SNINCR 1/10,              S,  'SNINCR 1/10'",
             // A range followed by a compass-letter token
-            "RMK VCSH S-SW STNRY,                 S-SW, STNRY",
-            "RMK VCSH S-SW WSHFT 1726,            S-SW, NULL"
-    }, nullValues = "NULL")
+            "RMK VCSH S-SW STNRY,                 S-SW, STNRY", "RMK VCSH S-SW WSHFT 1726,            S-SW, NULL"}, nullValues = "NULL")
     @DisplayName("Should keep the direction when the next remark token starts with a compass letter")
     void testDirectionKept_BeforeCompassLetterToken(String remark, String expectedDirection, String expectedFreeText) {
         NoaaMetarData data = parseData(KDPG_BODY + remark);
@@ -12399,27 +11164,14 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({
-            "'RMK VCSH E SE',              'E,SE'",
-            "'RMK VCSH N NE S SW',         'N,NE,S,SW'",
-            "'RMK VCSH SE NE',             'SE,NE'",
-            "'RMK VCSH E SW',              'E,SW'",
-            "'RMK VCSH NW SW SLP101',      'NW,SW'",
-            "'RMK VCSH E SE S SLP186',     'E,SE,S'",
-            "'RMK VCSH E SE S SLP186',     'E,SE,S'",
+    @CsvSource({"'RMK VCSH E SE',              'E,SE'", "'RMK VCSH N NE S SW',         'N,NE,S,SW'", "'RMK VCSH SE NE',             'SE,NE'", "'RMK VCSH E SW',              'E,SW'", "'RMK VCSH NW SW SLP101',      'NW,SW'", "'RMK VCSH E SE S SLP186',     'E,SE,S'", "'RMK VCSH E SE S SLP186',     'E,SE,S'",
             // Hyphenated ranges stay whole as one segment
-            "'RMK VCSH S-SW',              'S-SW'",
-            "'RMK VCSH S-SW W',            'S-SW,W'",
-            "'RMK VCSH W S-SW',            'W,S-SW'",
-            "'RMK VCSH N-NE-E',            'N-NE-E'",
-            "'RMK VCSH S-SW SLP186',       'S-SW'"
-    })
+            "'RMK VCSH S-SW',              'S-SW'", "'RMK VCSH S-SW W',            'S-SW,W'", "'RMK VCSH W S-SW',            'W,S-SW'", "'RMK VCSH N-NE-E',            'N-NE-E'", "'RMK VCSH S-SW SLP186',       'S-SW'"})
     @DisplayName("Should keep every point of a multi-point direction list, including NE/NW/SW after the first")
     void testDirectionList_MultiplePoints(String remark, String expectedDirections) {
         NoaaMetarData data = parseData(KDPG_BODY + remark);
 
-        assertThat(data.getRemarks().directionalWeather().directionSegments()).extracting(DirectionSegment::getSummary)
-                .containsExactly(expectedDirections.split(","));
+        assertThat(data.getRemarks().directionalWeather().directionSegments()).extracting(DirectionSegment::getSummary).containsExactly(expectedDirections.split(","));
         assertThat(data.getRemarks().freeText()).isNull();
     }
 
@@ -12452,18 +11204,10 @@ class NoaaMetarParserTest {
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        assertThat(data.getRemarks().hailSize())
-                .as("HailSize rejects 0 and the hail handler leaves GR 0 in place")
-                .isNull();
-        assertThat(data.getRemarks().directionalWeather())
-                .as("A bare GR has no location, so directional weather declines it")
-                .isNull();
-        assertThat(data.getRemarks().freeText())
-                .as("The rejected group surfaces whole")
-                .isEqualTo("GR 0");
-        assertThat(data.getRemarks().seaLevelPressure().toHectopascals())
-                .as("Remarks after the rejected group still parse")
-                .isEqualTo(1021.0);
+        assertThat(data.getRemarks().hailSize()).as("HailSize rejects 0 and the hail handler leaves GR 0 in place").isNull();
+        assertThat(data.getRemarks().directionalWeather()).as("A bare GR has no location, so directional weather declines it").isNull();
+        assertThat(data.getRemarks().freeText()).as("The rejected group surfaces whole").isEqualTo("GR 0");
+        assertThat(data.getRemarks().seaLevelPressure().toHectopascals()).as("Remarks after the rejected group still parse").isEqualTo(1021.0);
     }
 
     @Test
@@ -12488,8 +11232,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should still parse valid batch-3 remarks together (Issue #115 regression)")
     void testBatch3_ValidRemarksStillParse() {
-        String metar = "METAR KJFK 121853Z 28016KT 10SM A3015 " +
-                "RMK AO2 TWR VIS 1 1/2 SFC VIS 1/4 CIG 005V010 P0015 60009 70125 GR 1 3/4 SCT FU 010 SLP210";
+        String metar = "METAR KJFK 121853Z 28016KT 10SM A3015 " + "RMK AO2 TWR VIS 1 1/2 SFC VIS 1/4 CIG 005V010 P0015 60009 70125 GR 1 3/4 SCT FU 010 SLP210";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -12526,8 +11269,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should still parse valid batch-4 remarks together (Issue #115 regression)")
     void testBatch4_ValidRemarksStillParse() {
-        String metar = "METAR KJFK 121853Z 28016KT 10SM A3015 " +
-                "RMK AO2 RAB15E30 PRESRR 10142 20012 400461006 52032 SLP210";
+        String metar = "METAR KJFK 121853Z 28016KT 10SM A3015 " + "RMK AO2 RAB15E30 PRESRR 10142 20012 400461006 52032 SLP210";
 
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 

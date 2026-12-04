@@ -111,8 +111,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * bare (no intensity/precipitation/obscuration attached), the ambiguity is
      * resolved in favor of the more specific thunderstorm-location handler.
      */
-    private static final Set<String> THUNDERSTORM_LOCATION_CODES =
-            Set.of("TS", "CB", "TCU", "VIRGA");
+    private static final Set<String> THUNDERSTORM_LOCATION_CODES = Set.of("TS", "CB", "TCU", "VIRGA");
 
     /**
      * Main body. First matching handler wins; a rejected group is moved to the unparsed
@@ -120,11 +119,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * the unparsed list and parsing continues. The section stops at the trend
      * (TEMPO, BECMG, ...), which stays unparsed. All of it ends up in unparsedMainBody.
      */
-    private static final SectionPolicy MAIN_BODY_POLICY = SectionPolicy.of(
-                    SectionPolicy.Scheduling.FIRST_MATCH_RESTART,
-                    SectionPolicy.RejectedText.MOVE_TO_UNPARSED,
-                    SectionPolicy.UnrecognizedToken.SKIP_TO_UNPARSED)
-            .withBoundary(text -> METAR_TREND_START_PATTERN.matcher(text).find());
+    private static final SectionPolicy MAIN_BODY_POLICY = SectionPolicy.of(SectionPolicy.Scheduling.FIRST_MATCH_RESTART, SectionPolicy.RejectedText.MOVE_TO_UNPARSED, SectionPolicy.UnrecognizedToken.SKIP_TO_UNPARSED).withBoundary(text -> METAR_TREND_START_PATTERN.matcher(text).find());
     private static final String MAIN_BODY_SECTION = "METAR main body";
 
     /**
@@ -132,10 +127,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * per pass until a pass makes no progress; a rejected group stays in place; a
      * token no handler recognizes is skipped to freeText and parsing carries on.
      */
-    private static final SectionPolicy REMARKS_POLICY = SectionPolicy.of(
-            SectionPolicy.Scheduling.PASSES,
-            SectionPolicy.RejectedText.KEEP,
-            SectionPolicy.UnrecognizedToken.SKIP_TO_UNPARSED);
+    private static final SectionPolicy REMARKS_POLICY = SectionPolicy.of(SectionPolicy.Scheduling.PASSES, SectionPolicy.RejectedText.KEEP, SectionPolicy.UnrecognizedToken.SKIP_TO_UNPARSED);
     private static final String REMARKS_SECTION = "METAR remarks";
 
     // Main body and remark groups, run through the shared group parsing engine
@@ -188,14 +180,10 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         } catch (InvalidObservationException | IllegalStateException e) {
             // The report as a whole is unusable (e.g. no station): expected bad data, not a bug
             LOGGER.info("METAR rejected: {} [{}]", e.getMessage(), rawData.trim());
-            return withParseIssues(ParseResult.failure(
-                    "Failed to parse METAR data: " + e.getMessage(), e
-            ));
+            return withParseIssues(ParseResult.failure("Failed to parse METAR data: " + e.getMessage(), e));
         } catch (RuntimeException e) {
             LOGGER.error("Unexpected error parsing METAR data", e);
-            return withParseIssues(ParseResult.failure(
-                    "Unexpected parsing error: " + e.getMessage(), e
-            ));
+            return withParseIssues(ParseResult.failure("Unexpected parsing error: " + e.getMessage(), e));
         }
     }
 
@@ -219,8 +207,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @return array with [mainBody, remarks]
      */
     private String[] splitMainBodyAndRemarks(String token) {
-        @SuppressWarnings("java:S8786")
-        String[] parts = token.split("\\s++RMK\\s++", 2);
+        @SuppressWarnings("java:S8786") String[] parts = token.split("\\s++RMK\\s++", 2);
         String mainBody = parts[0];
         String remarks = parts.length > 1 ? parts[1] : "";
         return new String[]{mainBody, remarks};
@@ -251,20 +238,20 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @return the handlers, in order
      */
     private static List<GroupHandler<NoaaMetarParser>> createMainBodyHandlers() {
-        List<GroupHandler<NoaaMetarParser>> handlers = new ArrayList<>(List.of(
-                PatternGroupHandler.single("reportType", REPORT_TYPE_PATTERN, NoaaMetarParser::handleReportType),
-                PatternGroupHandler.consumeOnly("monthDayYear", MONTH_DAY_YEAR_PATTERN),
-                PatternGroupHandler.single("station", STATION_DAY_TIME_VALTMPER_PATTERN,
-                        NoaaMetarParser::handleStationAndObsTime),
-                PatternGroupHandler.consumeOnly("handleStationAndIssueTime", STATION_AND_ISSUE_TIME_PATTERN),
-                PatternGroupHandler.single("reportModifier", REPORT_MODIFIER_PATTERN,
-                        NoaaMetarParser::handleReportModifier)));
+        List<GroupHandler<NoaaMetarParser>> handlers = new ArrayList<>(List.of(PatternGroupHandler.single("reportType", REPORT_TYPE_PATTERN, NoaaMetarParser::handleReportType), PatternGroupHandler.consumeOnly("monthDayYear", MONTH_DAY_YEAR_PATTERN), PatternGroupHandler.single("station", STATION_DAY_TIME_VALTMPER_PATTERN, NoaaMetarParser::handleStationAndObsTime), PatternGroupHandler.consumeOnly("handleStationAndIssueTime", STATION_AND_ISSUE_TIME_PATTERN), PatternGroupHandler.single("reportModifier", REPORT_MODIFIER_PATTERN, NoaaMetarParser::handleReportModifier)));
         handlers.addAll(conditionHandlers());
-        handlers.addAll(List.of(
-                PatternGroupHandler.single(TEMP_DEWPOINT_HANDLER, TEMP_DEWPOINT_PATTERN, NoaaMetarParser::handleTempDewpoint),
-                PatternGroupHandler.single("altimeter", ALTIMETER_PATTERN, NoaaMetarParser::handleAltimeter),
-                PatternGroupHandler.single("noSigChange", NO_SIG_CHANGE_PATTERN, NoaaMetarParser::handleNoSigChange)));
+        handlers.addAll(List.of(PatternGroupHandler.single(TEMP_DEWPOINT_HANDLER, TEMP_DEWPOINT_PATTERN, NoaaMetarParser::handleTempDewpoint), PatternGroupHandler.single("altimeter", ALTIMETER_PATTERN, NoaaMetarParser::handleAltimeter), PatternGroupHandler.single("noSigChange", NO_SIG_CHANGE_PATTERN, NoaaMetarParser::handleNoSigChange)));
         return handlers;
+    }
+
+    /**
+     * The METAR main body holds the condition groups shared with TAF.
+     *
+     * @return {@value #MAIN_BODY_SECTION}
+     */
+    @Override
+    protected String conditionsSection() {
+        return MAIN_BODY_SECTION;
     }
 
     /**
@@ -369,9 +356,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         int minute = Integer.parseInt(matcher.group("zmin"));
 
         // Determine year and month from issue time or current time
-        LocalDateTime referenceTime = issueTime != null ?
-                LocalDateTime.ofInstant(issueTime, ZoneOffset.UTC) :
-                LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime referenceTime = issueTime != null ? LocalDateTime.ofInstant(issueTime, ZoneOffset.UTC) : LocalDateTime.now(ZoneOffset.UTC);
 
         int year = referenceTime.getYear();
         int month = referenceTime.getMonthValue();
@@ -392,8 +377,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         this.weatherData = new NoaaMetarData(stationId, observationTime);
         this.weatherData.setReportType(this.reportType);
 
-        LOGGER.debug("Station: {}, Observation time: {}, Report type: {}",
-                stationId, observationTime, reportType);
+        LOGGER.debug("Station: {}, Observation time: {}, Report type: {}", stationId, observationTime, reportType);
     }
 
     /**
@@ -574,21 +558,12 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @param trend      The trend indicator
      */
     private void createAndAddRvr(String runwayName, RvrRange range, String prefix, String trend, String unit) {
-        RunwayVisualRange rvr = new RunwayVisualRange(
-                runwayName,
-                range.visualRange(),
-                range.variableLow(),
-                range.variableHigh(),
-                prefix,
-                trend,
-                unit
-        );
+        RunwayVisualRange rvr = new RunwayVisualRange(runwayName, range.visualRange(), range.variableLow(), range.variableHigh(), prefix, trend, unit);
 
         weatherData.addRunwayVisualRange(rvr);
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("RVR: Runway {}, Visual Range: {}, Variable: {}-{}, Prefix: {}, Trend: {}, Unit: {}",
-                    runwayName, range.visualRange(), range.variableLow(), range.variableHigh(), prefix, trend, unit);
+            LOGGER.debug("RVR: Runway {}, Visual Range: {}, Variable: {}-{}, Prefix: {}, Trend: {}, Unit: {}", runwayName, range.visualRange(), range.variableLow(), range.variableHigh(), prefix, trend, unit);
         }
     }
 
@@ -607,10 +582,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         }
 
         String runwayName = matcher.group("name");
-        RunwayState state = matcher.group("clrd") != null
-                ? RunwayState.clearedFromCode(runwayName, matcher.group("friction"))
-                : RunwayState.fromCodes(runwayName, matcher.group("deposit"), matcher.group("extent"),
-                matcher.group("depth"), matcher.group("friction"));
+        RunwayState state = matcher.group("clrd") != null ? RunwayState.clearedFromCode(runwayName, matcher.group("friction")) : RunwayState.fromCodes(runwayName, matcher.group("deposit"), matcher.group("extent"), matcher.group("depth"), matcher.group("friction"));
         weatherData.addRunwayState(state);
         LOGGER.debug("Runway state: {}", state);
     }
@@ -634,8 +606,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
         String dist = matcher.group("dist");
 
-        if (prevailingVisibilityMeters != null && dist != null
-                && METRIC_MINIMUM_PATTERN.matcher(dist).matches()) {
+        if (prevailingVisibilityMeters != null && dist != null && METRIC_MINIMUM_PATTERN.matcher(dist).matches()) {
             handleMinimumVisibility(matcher, Double.parseDouble(dist));
             return;
         }
@@ -661,10 +632,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
             weatherData.setMinimumVisibility(minimum);
 
             if (meters >= prevailingVisibilityMeters) {
-                recordWarning(MAIN_BODY_SECTION, MINIMUM_VISIBILITY_HANDLER, text,
-                        "MinimumVisibility.distanceValue", String.valueOf(meters),
-                        "Minimum visibility not below prevailing visibility ("
-                                + prevailingVisibilityMeters + " m)");
+                recordWarning(MAIN_BODY_SECTION, MINIMUM_VISIBILITY_HANDLER, text, "MinimumVisibility.distanceValue", String.valueOf(meters), "Minimum visibility not below prevailing visibility (" + prevailingVisibilityMeters + " m)");
             }
 
             LOGGER.debug("Minimum visibility: {}", minimum.getSummary());
@@ -688,25 +656,20 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @param text        the group as reported
      * @return the temperature to store
      */
-    private Temperature applyDewpointTolerance(Temperature temperature, String section,
-                                               String handler, String text) {
+    private Temperature applyDewpointTolerance(Temperature temperature, String section, String handler, String text) {
         if (!temperature.hasDewpointAboveTemperature()) {
             return temperature;
         }
 
         String dewpoint = String.valueOf(temperature.dewpointCelsius());
-        String limit = " (" + temperature.celsius() + "°C) by more than "
-                + Temperature.DEWPOINT_EXCESS_TOLERANCE_CELSIUS + "°C";
+        String limit = " (" + temperature.celsius() + "°C) by more than " + Temperature.DEWPOINT_EXCESS_TOLERANCE_CELSIUS + "°C";
 
         if (temperature.hasDewpointExcessWithinTolerance()) {
-            recordWarning(section, handler, text, DEWPOINT_COMPONENT, dewpoint,
-                    "Dewpoint above temperature (" + temperature.celsius()
-                            + "°C) within sensor tolerance");
+            recordWarning(section, handler, text, DEWPOINT_COMPONENT, dewpoint, "Dewpoint above temperature (" + temperature.celsius() + "°C) within sensor tolerance");
             return temperature;
         }
 
-        recordRejected(section, handler, text, new InvalidObservationException(DEWPOINT_COMPONENT, dewpoint,
-                "Dewpoint above temperature" + limit + "; dewpoint not stored"));
+        recordRejected(section, handler, text, new InvalidObservationException(DEWPOINT_COMPONENT, dewpoint, "Dewpoint above temperature" + limit + "; dewpoint not stored"));
         return Temperature.ofCurrent(temperature.celsius(), null);
     }
 
@@ -741,14 +704,10 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
         // Only create Temperature object if we have at least temperature
         if (temperatureCelsius != null) {
-            Temperature temperature = applyDewpointTolerance(
-                    Temperature.ofCurrent(temperatureCelsius, dewpointCelsius),
-                    MAIN_BODY_SECTION, TEMP_DEWPOINT_HANDLER, matcher.group(0).trim());
+            Temperature temperature = applyDewpointTolerance(Temperature.ofCurrent(temperatureCelsius, dewpointCelsius), MAIN_BODY_SECTION, TEMP_DEWPOINT_HANDLER, matcher.group(0).trim());
             conditionsBuilder.temperature(temperature);
 
-            LOGGER.debug("Temperature: {}°C, Dewpoint: {}°C",
-                    temperature.celsius(),
-                    temperature.dewpointCelsius() != null ? temperature.dewpointCelsius() : "N/A");
+            LOGGER.debug("Temperature: {}°C, Dewpoint: {}°C", temperature.celsius(), temperature.dewpointCelsius() != null ? temperature.dewpointCelsius() : "N/A");
         } else {
             LOGGER.debug("Temperature: Missing/Unknown");
         }
@@ -771,14 +730,12 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      */
     private Double parseTemperatureValue(String sign, String digits, String component) {
         // Handle missing/unknown values
-        if (digits == null || digits.isBlank() ||
-                "//".equals(digits) || "XX".equals(digits) || "MM".equals(digits)) {
+        if (digits == null || digits.isBlank() || "//".equals(digits) || "XX".equals(digits) || "MM".equals(digits)) {
             return null;
         }
 
         if (digits.length() != TEMPERATURE_DIGITS) {
-            throw new InvalidObservationException(component, sign == null ? digits : sign + digits,
-                    "Temperature and dewpoint must have two digits");
+            throw new InvalidObservationException(component, sign == null ? digits : sign + digits, "Temperature and dewpoint must have two digits");
         }
 
         // The pattern guarantees digits here
@@ -852,39 +809,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @return the remark handlers, in run order
      */
     private List<GroupHandler<NoaaMetarRemarks.Builder>> createRemarkHandlers() {
-        return List.of(
-                GroupHandler.textStep("automated station type", this::handleAutomatedStationType),
-                GroupHandler.textStep("sea level pressure", this::handleSeaLevelPressureSequential),
-                GroupHandler.textStep(HOURLY_TEMPERATURE_HANDLER, this::handleHourlyTemperatureSequential),
-                GroupHandler.textStep("peak wind", this::handlePeakWindSequential),
-                GroupHandler.textStep("wind shift", this::handleWindShiftSequential),
-                GroupHandler.textStep("wind-at-location", this::handleWindAtLocationSequential),
-                GroupHandler.textStep("variable visibility", this::handleVariableVisibilitySequential),
-                GroupHandler.textStep("variable ceiling", this::handleVariableCeilingSequential),
-                GroupHandler.textStep("ceiling second site", this::handleCeilingSecondSiteSequential),
-                GroupHandler.textStep("obscuration", this::handleObscurationSequential),
-                GroupHandler.textStep("lightning", this::handleLightningSequential),
-                GroupHandler.textStep("thunderstorm location", this::handleThunderstormLocationSequential),
-                GroupHandler.textStep("cloud type", this::handleCloudTypeSequential),
-                GroupHandler.textStep("tower/surface visibility", this::handleTowerSurfaceVisibilitySequential),
-                GroupHandler.textStep("hourly precipitation", this::handleHourlyPrecipitationSequential),
-                GroupHandler.textStep("PP group", this::handlePpGroupSequential),
-                GroupHandler.textStep("predominant cloud type", this::handlePredominantCloudTypeSequential),
-                GroupHandler.textStep("multi-hour precipitation", this::handleMultiHourPrecipitationSequential),
-                GroupHandler.textStep("hail size", this::handleHailSizeSequential),
-                GroupHandler.textStep("weather events", this::handleWeatherEventsSequential),
-                GroupHandler.textStep("pressure tendency", this::handlePressureTendencySequential),
-                GroupHandler.textStep("pressure rapid change", this::handlePressureRapidChangeSequential),
-                GroupHandler.textStep("icing", this::handleIcingSequential),
-                GroupHandler.textStep("6-hour max/min temperature", this::handle6HourMaxMinTemperatureSequential),
-                GroupHandler.textStep("24-hour max/min temperature", this::handle24HourMaxMinTemperatureSequential),
-                GroupHandler.textStep("density altitude", this::handleDensityAltitudeSequential),
-                GroupHandler.textStep("automated maintenance", this::handleAutomatedMaintenanceSequential),
-                GroupHandler.textStep("secondary altimeter", this::handleSecondaryAltimeterSequential),
-                GroupHandler.textStep("QFE", this::handleQfeSequential),
-                GroupHandler.textStep("directional weather", this::handleDirectionalWeatherSequential),
-                GroupHandler.textStep("observation program status", this::handleObservationProgramStatusSequential),
-                GroupHandler.textStep("except-direction", this::handleExceptDirectionSequential));
+        return List.of(GroupHandler.textStep("automated station type", this::handleAutomatedStationType), GroupHandler.textStep("sea level pressure", this::handleSeaLevelPressureSequential), GroupHandler.textStep(HOURLY_TEMPERATURE_HANDLER, this::handleHourlyTemperatureSequential), GroupHandler.textStep("peak wind", this::handlePeakWindSequential), GroupHandler.textStep("wind shift", this::handleWindShiftSequential), GroupHandler.textStep("wind-at-location", this::handleWindAtLocationSequential), GroupHandler.textStep("variable visibility", this::handleVariableVisibilitySequential), GroupHandler.textStep("variable ceiling", this::handleVariableCeilingSequential), GroupHandler.textStep("ceiling second site", this::handleCeilingSecondSiteSequential), GroupHandler.textStep("obscuration", this::handleObscurationSequential), GroupHandler.textStep("lightning", this::handleLightningSequential), GroupHandler.textStep("thunderstorm location", this::handleThunderstormLocationSequential), GroupHandler.textStep("cloud type", this::handleCloudTypeSequential), GroupHandler.textStep("tower/surface visibility", this::handleTowerSurfaceVisibilitySequential), GroupHandler.textStep("hourly precipitation", this::handleHourlyPrecipitationSequential), GroupHandler.textStep("PP group", this::handlePpGroupSequential), GroupHandler.textStep("predominant cloud type", this::handlePredominantCloudTypeSequential), GroupHandler.textStep("multi-hour precipitation", this::handleMultiHourPrecipitationSequential), GroupHandler.textStep("hail size", this::handleHailSizeSequential), GroupHandler.textStep("weather events", this::handleWeatherEventsSequential), GroupHandler.textStep("pressure tendency", this::handlePressureTendencySequential), GroupHandler.textStep("pressure rapid change", this::handlePressureRapidChangeSequential), GroupHandler.textStep("icing", this::handleIcingSequential), GroupHandler.textStep("6-hour max/min temperature", this::handle6HourMaxMinTemperatureSequential), GroupHandler.textStep("24-hour max/min temperature", this::handle24HourMaxMinTemperatureSequential), GroupHandler.textStep("density altitude", this::handleDensityAltitudeSequential), GroupHandler.textStep("automated maintenance", this::handleAutomatedMaintenanceSequential), GroupHandler.textStep("secondary altimeter", this::handleSecondaryAltimeterSequential), GroupHandler.textStep("QFE", this::handleQfeSequential), GroupHandler.textStep("directional weather", this::handleDirectionalWeatherSequential), GroupHandler.textStep("observation program status", this::handleObservationProgramStatusSequential), GroupHandler.textStep("except-direction", this::handleExceptDirectionSequential));
     }
 
     /**
@@ -911,8 +836,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         try {
             String typeDigit = matcher.group("type");
             boolean augmented = matcher.group("augmented") != null;
-            AutomatedStationType stationType =
-                    AutomatedStationType.fromDigitAndAugmentation(Integer.parseInt(typeDigit), augmented);
+            AutomatedStationType stationType = AutomatedStationType.fromDigitAndAugmentation(Integer.parseInt(typeDigit), augmented);
 
             remarks.automatedStationType(stationType);
 
@@ -928,9 +852,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
     private void logAutomatedStationType(AutomatedStationType stationType) {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("Automated Station Type: {} ({})",
-                    stationType.getCode(),
-                    stationType.getDescription());
+            LOGGER.debug("Automated Station Type: {} ({})", stationType.getCode(), stationType.getDescription());
         }
     }
 
@@ -1048,9 +970,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
                     dewptCelsius = -dewptCelsius;
                 }
 
-                Temperature preciseTemp = applyDewpointTolerance(
-                        Temperature.of(tempCelsius, dewptCelsius),
-                        REMARKS_SECTION, HOURLY_TEMPERATURE_HANDLER, matchedText);
+                Temperature preciseTemp = applyDewpointTolerance(Temperature.of(tempCelsius, dewptCelsius), REMARKS_SECTION, HOURLY_TEMPERATURE_HANDLER, matchedText);
                 remarks.preciseTemperature(preciseTemp);
 
                 LOGGER.debug("Precise temperature: {}°C, dewpoint: {}°C", tempCelsius, dewptCelsius);
@@ -1115,10 +1035,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
             remarks.updateWind(w -> w.withPeakWind(peakWind));
 
             if (LOGGER.isDebugEnabled()) {
-                LOGGER.debug("Peak wind: dir={}°, speed={}kt, time={}:{}",
-                        direction, speed,
-                        hour != null ? String.format("%02d", hour) : "XX",
-                        String.format("%02d", minute));
+                LOGGER.debug("Peak wind: dir={}°, speed={}kt, time={}:{}", direction, speed, hour != null ? String.format("%02d", hour) : "XX", String.format("%02d", minute));
             }
 
             return remarksText.substring(matcher.end()).trim();
@@ -1172,10 +1089,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
             remarks.updateWind(w -> w.withWindShift(windShift));
 
             if (LOGGER.isDebugEnabled()) {
-                LOGGER.debug("Wind shift: time={}:{}, frontal passage={}",
-                        hour != null ? String.format("%02d", hour) : "XX",
-                        String.format("%02d", minute),
-                        frontalPassage);
+                LOGGER.debug("Wind shift: time={}:{}, frontal passage={}", hour != null ? String.format("%02d", hour) : "XX", String.format("%02d", minute), frontalPassage);
             }
 
             return remarksText.substring(matcher.end()).trim();
@@ -1336,8 +1250,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @param remarks        the remarks builder (must not be null)
      * @return the remaining text after processing (never null)
      */
-    private String processDirectionalWeatherMatch(Matcher weatherMatcher, String remaining,
-                                                  NoaaMetarRemarks.Builder remarks) {
+    private String processDirectionalWeatherMatch(Matcher weatherMatcher, String remaining, NoaaMetarRemarks.Builder remarks) {
         String weatherCode = weatherMatcher.group(0).trim();
 
         // Ambiguous with thunderstorm/cloud-location remarks (e.g. "TS SE") —
@@ -1382,8 +1295,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
         try {
             PresentWeather presentWeather = PresentWeather.parse(weatherCode);
-            DirectionalWeather directionalWeather =
-                    new DirectionalWeather(presentWeather, location, directionSegments, allQuadrants);
+            DirectionalWeather directionalWeather = new DirectionalWeather(presentWeather, location, directionSegments, allQuadrants);
             remarks.directionalWeather(directionalWeather);
 
             if (LOGGER.isDebugEnabled()) {
@@ -1499,20 +1411,13 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
             Visibility minVisibility = parseVisibilityDistance(dist1Str);
             Visibility maxVisibility = parseVisibilityDistance(dist2Str);
 
-            VariableVisibility variableVisibility = new VariableVisibility(
-                    minVisibility,
-                    maxVisibility,
-                    direction,
-                    null // location is not part of this remark form
+            VariableVisibility variableVisibility = new VariableVisibility(minVisibility, maxVisibility, direction, null // location is not part of this remark form
             );
 
             remarks.updateVisibility(v -> v.withVariableVisibility(variableVisibility));
 
             if (LOGGER.isDebugEnabled()) {
-                LOGGER.debug("Variable visibility: {} varying to {}{}",
-                        dist1Str,
-                        dist2Str,
-                        direction != null ? " (" + direction + ")" : "");
+                LOGGER.debug("Variable visibility: {} varying to {}{}", dist1Str, dist2Str, direction != null ? " (" + direction + ")" : "");
             }
 
             return remarksText.substring(matcher.end()).trim();
@@ -1553,16 +1458,14 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      */
     static double parseDistance(String distStr) {
         if (distStr == null || distStr.isBlank()) {
-            throw new InvalidObservationException(VISIBILITY_DISTANCE_COMPONENT, distStr,
-                    "Visibility distance is blank");
+            throw new InvalidObservationException(VISIBILITY_DISTANCE_COMPONENT, distStr, "Visibility distance is blank");
         }
 
         String trimmed = distStr.trim();
         try {
             return parseDistanceStatuteMiles(trimmed);
         } catch (NumberFormatException e) {
-            throw new InvalidObservationException(VISIBILITY_DISTANCE_COMPONENT, trimmed,
-                    "Invalid visibility distance format", e);
+            throw new InvalidObservationException(VISIBILITY_DISTANCE_COMPONENT, trimmed, "Invalid visibility distance format", e);
         }
     }
 
@@ -1602,8 +1505,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         String[] parts = fraction.split("/");
         int denominator = Integer.parseInt(parts[1]);
         if (denominator == 0) {
-            throw new InvalidObservationException(VISIBILITY_DISTANCE_COMPONENT, fraction,
-                    "Fraction denominator cannot be zero");
+            throw new InvalidObservationException(VISIBILITY_DISTANCE_COMPONENT, fraction, "Fraction denominator cannot be zero");
         }
         return (double) Integer.parseInt(parts[0]) / denominator;
     }
@@ -1675,8 +1577,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @param distStr    the original distance string (for logging)
      * @param remarks    the remarks builder to populate
      */
-    private void setVisibilityByType(String type, Visibility visibility, String distStr,
-                                     NoaaMetarRemarks.Builder remarks) {
+    private void setVisibilityByType(String type, Visibility visibility, String distStr, NoaaMetarRemarks.Builder remarks) {
         if ("TWR VIS".equals(type)) {
             remarks.updateVisibility(v -> v.withTowerVisibility(visibility));
             LOGGER.debug("Tower visibility: {}", distStr);
@@ -1718,8 +1619,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
             remarks.hourlyPrecipitation(precip);
 
             if (LOGGER.isDebugEnabled()) {
-                LOGGER.debug("Hourly precipitation: {}",
-                        precip.isTrace() ? "trace" : String.format("%.2f inches", precip.inches()));
+                LOGGER.debug("Hourly precipitation: {}", precip.isTrace() ? "trace" : String.format("%.2f inches", precip.inches()));
             }
 
             return remarksText.substring(matcher.end()).trim();
@@ -2000,9 +1900,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
             // this segment, not one that was just carried forward - so
             // a chain of multiple bare continuations all keep referring
             // back to the original type.
-            String explicitCode = buildWeatherCodeFromExistingGroups(
-                    matcher.group("desc"), matcher.group("prec"),
-                    matcher.group("obsc"), matcher.group("other"));
+            String explicitCode = buildWeatherCodeFromExistingGroups(matcher.group("desc"), matcher.group("prec"), matcher.group("obsc"), matcher.group("other"));
             if (!explicitCode.isEmpty()) {
                 lastWeatherCode = explicitCode;
             }
@@ -2071,14 +1969,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
             return null;
         }
 
-        return new WeatherEvent(
-                weatherCode,
-                intensity,
-                beginTime.hour(),
-                beginTime.minute(),
-                endTime.hour(),
-                endTime.minute()
-        );
+        return new WeatherEvent(weatherCode, intensity, beginTime.hour(), beginTime.minute(), endTime.hour(), endTime.minute());
     }
 
     /**
@@ -2114,10 +2005,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * of its own and no fallback is available
      */
     private String resolveWeatherEventCode(Matcher matcher, String fallbackWeatherCode) {
-        String weatherCode = buildWeatherCodeFromExistingGroups(
-                matcher.group("desc"), matcher.group("prec"),
-                matcher.group("obsc"), matcher.group("other")
-        );
+        String weatherCode = buildWeatherCodeFromExistingGroups(matcher.group("desc"), matcher.group("prec"), matcher.group("obsc"), matcher.group("other"));
 
         if (!weatherCode.isEmpty()) {
             return weatherCode;
@@ -2214,8 +2102,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @param other         Other weather phenomena (it may be null)
      * @return Combined weather code, or empty string if all are null/empty
      */
-    private String buildWeatherCodeFromExistingGroups(
-            String descriptor, String precipitation, String obscuration, String other) {
+    private String buildWeatherCodeFromExistingGroups(String descriptor, String precipitation, String obscuration, String other) {
 
         StringBuilder code = new StringBuilder();
 
@@ -2296,17 +2183,13 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      */
     private ThunderstormLocation tryParseThunderstormLocation(Matcher matcher, String lastCloudType) {
         String matchedText = matcher.group();
-        boolean continuation = matcher.pattern() == TS_CLD_LOC_CONTINUATION_PATTERN
-                || matcher.pattern() == TS_CLD_LOC_AND_QUALIFIER_PATTERN;
+        boolean continuation = matcher.pattern() == TS_CLD_LOC_CONTINUATION_PATTERN || matcher.pattern() == TS_CLD_LOC_AND_QUALIFIER_PATTERN;
 
         try {
-            ThunderstormLocation location = continuation
-                    ? parseThunderstormContinuationFromMatcher(matcher, lastCloudType)
-                    : parseThunderstormLocationFromMatcher(matcher);
+            ThunderstormLocation location = continuation ? parseThunderstormContinuationFromMatcher(matcher, lastCloudType) : parseThunderstormLocationFromMatcher(matcher);
 
             if (LOGGER.isDebugEnabled()) {
-                LOGGER.debug("Thunderstorm/Cloud location{}: {}",
-                        continuation ? " (continuation)" : "", location.getSummary());
+                LOGGER.debug("Thunderstorm/Cloud location{}: {}", continuation ? " (continuation)" : "", location.getSummary());
             }
             return location;
 
@@ -2337,12 +2220,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
     private ThunderstormLocation parseThunderstormContinuationFromMatcher(Matcher matcher, String carriedCloudType) {
         boolean qualifierOnly = matcher.pattern() == TS_CLD_LOC_AND_QUALIFIER_PATTERN;
-        return new ThunderstormLocation(
-                carriedCloudType,
-                matcher.group("loc"),
-                qualifierOnly ? List.of() : parseDirectionChain(matcher.group(DIRECTION_CHAIN_CODE)),
-                qualifierOnly ? null : matcher.group("dirm")
-        );
+        return new ThunderstormLocation(carriedCloudType, matcher.group("loc"), qualifierOnly ? List.of() : parseDirectionChain(matcher.group(DIRECTION_CHAIN_CODE)), qualifierOnly ? null : matcher.group("dirm"));
     }
 
     /**
@@ -2362,12 +2240,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
         List<DirectionSegment> directionSegments = parseDirectionChain(dirchain);
 
-        return new ThunderstormLocation(
-                cloudType,
-                locationQualifier,
-                directionSegments,
-                movingDirection
-        );
+        return new ThunderstormLocation(cloudType, locationQualifier, directionSegments, movingDirection);
     }
 
     /**
@@ -2392,11 +2265,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
             return List.of();
         }
 
-        return SEGMENT_SEPARATOR_PATTERN.splitAsStream(dirchain.trim())
-                .map(segment -> new DirectionSegment(
-                        Arrays.asList(RANGE_SEPARATOR_PATTERN.split(segment))
-                ))
-                .toList();
+        return SEGMENT_SEPARATOR_PATTERN.splitAsStream(dirchain.trim()).map(segment -> new DirectionSegment(Arrays.asList(RANGE_SEPARATOR_PATTERN.split(segment)))).toList();
     }
 
     /**
@@ -2715,10 +2584,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         if (matcher.find() && matcher.start() == 0) {
             String matchedText = matcher.group();
             try {
-                Icing icing = new Icing(
-                        matcher.group("typeic") != null,
-                        matcher.group("typeip") != null,
-                        matcher.group("extra"));
+                Icing icing = new Icing(matcher.group("typeic") != null, matcher.group("typeip") != null, matcher.group("extra"));
                 remarks.icing(icing);
 
                 if (LOGGER.isDebugEnabled()) {
@@ -2784,9 +2650,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
         try {
             String unit = matcher.group("unit");
-            Pressure pressure = isQnhMillimetersHg(unit, pressureStr)
-                    ? Pressure.millimetersHg(Integer.parseInt(pressureStr.replace('O', '0')))
-                    : parsePressure(unit, pressureStr, matcher.group("unit2"));
+            Pressure pressure = isQnhMillimetersHg(unit, pressureStr) ? Pressure.millimetersHg(Integer.parseInt(pressureStr.replace('O', '0'))) : parsePressure(unit, pressureStr, matcher.group("unit2"));
 
             remarks.secondaryAltimeter(pressure);
 
@@ -2976,8 +2840,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
                 remarks.twentyFourHourMinTemperature(minTemp);
 
                 if (LOGGER.isDebugEnabled()) {
-                    LOGGER.debug("24-hour max/min temperature: {} / {}",
-                            maxTemp.getSummary(), minTemp.getSummary());
+                    LOGGER.debug("24-hour max/min temperature: {} / {}", maxTemp.getSummary(), minTemp.getSummary());
                 }
 
                 remaining = remaining.substring(matcher.end()).trim();
@@ -3153,8 +3016,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
             String matchedText = matcher.group();
             try {
                 int hundreds = Integer.parseInt(matcher.group(GROUP_HEIGHT_CODE));
-                ObscurationLayer layer = ObscurationLayer.fromHundreds(
-                        matcher.group("coverage"), matcher.group("phenomenon"), hundreds);
+                ObscurationLayer layer = ObscurationLayer.fromHundreds(matcher.group("coverage"), matcher.group("phenomenon"), hundreds);
                 remarks.addObscurationLayer(layer);
 
                 if (LOGGER.isDebugEnabled()) {
@@ -3219,8 +3081,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @param remarks   the remarks builder (must not be null)
      * @return the remaining text after processing this match (never null)
      */
-    private String processCloudTypeMatch(Matcher matcher, int matchEnd, String remaining,
-                                         NoaaMetarRemarks.Builder remarks) {
+    private String processCloudTypeMatch(Matcher matcher, int matchEnd, String remaining, NoaaMetarRemarks.Builder remarks) {
         String result = remaining;   // default: rejected, leave text in place
         try {
             CloudType cloudType = extractCloudTypeFromMatcher(matcher);
@@ -3233,8 +3094,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
         } catch (InvalidObservationException e) {
             if (LOGGER.isDebugEnabled()) {
-                LOGGER.debug("Cloud type match rejected, leaving in place: {}",
-                        remaining.substring(0, Math.min(matchEnd, remaining.length())));
+                LOGGER.debug("Cloud type match rejected, leaving in place: {}", remaining.substring(0, Math.min(matchEnd, remaining.length())));
             }
         }
 
@@ -3267,27 +3127,14 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         // VALIDATION: At least one optional field must be present
         // This prevents matching "SC HEAVY" or "SC XXX" as valid cloud types
         // where HEAVY/XXX are not recognized qualifiers
-        boolean hasValidOptionalField = (oktas != null) ||
-                (trimmedIntensity != null) ||
-                (location != null) ||
-                !directionSegments.isEmpty() ||
-                (movement != null);
+        boolean hasValidOptionalField = (oktas != null) || (trimmedIntensity != null) || (location != null) || !directionSegments.isEmpty() || (movement != null);
 
         if (!hasValidOptionalField) {
             // Cloud type alone is not valid - must have at least one qualifier
-            throw new InvalidObservationException("CloudType.qualifiers", cloudTypeCode,
-                    "Cloud type must have at least one optional field "
-                            + "(oktas, intensity, location, directions, or movement)");
+            throw new InvalidObservationException("CloudType.qualifiers", cloudTypeCode, "Cloud type must have at least one optional field " + "(oktas, intensity, location, directions, or movement)");
         }
 
-        return new CloudType(
-                cloudTypeCode,
-                oktas,
-                trimmedIntensity,
-                location,
-                directionSegments,
-                movement
-        );
+        return new CloudType(cloudTypeCode, oktas, trimmedIntensity, location, directionSegments, movement);
     }
 
     /**
@@ -3324,8 +3171,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @param remarks     the remarks builder
      * @return remaining text after processing
      */
-    private String handleAutomatedMaintenanceSequential(String remarksText,
-                                                        NoaaMetarRemarks.Builder remarks) {
+    private String handleAutomatedMaintenanceSequential(String remarksText, NoaaMetarRemarks.Builder remarks) {
         if (remarksText == null || remarksText.trim().isEmpty()) {
             return remarksText != null ? remarksText : "";
         }
@@ -3360,19 +3206,13 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
             if (typeMC != null) {
                 remarks.updateMaintenance(m -> m.withMaintenanceRequired(true));
-                remarks.updateMaintenance(m ->
-                        m.addAutomatedMaintenanceIndicator(AutomatedMaintenanceIndicator.maintenanceCheck()));
+                remarks.updateMaintenance(m -> m.addAutomatedMaintenanceIndicator(AutomatedMaintenanceIndicator.maintenanceCheck()));
                 LOGGER.debug("Maintenance check indicator ($) found");
             } else if (typeAM != null) {
-                AutomatedMaintenanceIndicator indicator =
-                        location != null
-                                ? AutomatedMaintenanceIndicator.of(typeAM, location)
-                                : AutomatedMaintenanceIndicator.of(typeAM);
+                AutomatedMaintenanceIndicator indicator = location != null ? AutomatedMaintenanceIndicator.of(typeAM, location) : AutomatedMaintenanceIndicator.of(typeAM);
 
                 remarks.updateMaintenance(m -> m.addAutomatedMaintenanceIndicator(indicator));
-                LOGGER.debug("Automated maintenance indicator: {} {}",
-                        typeAM,
-                        location != null ? location : "(no location)");
+                LOGGER.debug("Automated maintenance indicator: {} {}", typeAM, location != null ? location : "(no location)");
             }
             return true;
 

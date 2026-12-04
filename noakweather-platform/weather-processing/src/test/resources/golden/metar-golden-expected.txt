@@ -3183,3 +3183,30 @@
   remarks.freeText: LO CLD S - NE
   parseIssues: 0
 
+=== METAR MHTE 261800Z 02012G22KTKT 9999 SCT023 BKN070 27/23 Q1018 A3006
+  stationId: MHTE
+  reportType: METAR
+  reportModifier: null
+  unparsedMainBody: null
+  conditions.wind: Wind[directionDegrees=20, speedValue=12, gustValue=22, variabilityFrom=null, variabilityTo=null, unit=KT]
+  conditions.visibility: Visibility[distanceValue=9999.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
+  conditions.presentWeather: []
+  conditions.skyConditions: [SkyCondition[coverage=SCATTERED, heightFeet=2300, cloudType=null], SkyCondition[coverage=BROKEN, heightFeet=7000, cloudType=null]]
+  conditions.temperature: Temperature[celsius=27.0, dewpointCelsius=23.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.pressure: Pressure[value=30.06, unit=INCHES_HG]
+  runwayVisualRange: []
+  runwayStates: []
+  minimumVisibility: null
+  recentWeather: []
+  recentWeatherNotObservable: false
+  noSignificantChange: false
+  remarks: null
+  parseIssues: 1
+  parseIssue[0].kind: WARNING
+  parseIssue[0].section: METAR main body
+  parseIssue[0].handler: wind
+  parseIssue[0].text: 02012G22KTKT
+  parseIssue[0].component: Wind.unit
+  parseIssue[0].rejectedValue: KTKT
+  parseIssue[0].reason: Duplicated wind unit KTKT corrected to KT
+

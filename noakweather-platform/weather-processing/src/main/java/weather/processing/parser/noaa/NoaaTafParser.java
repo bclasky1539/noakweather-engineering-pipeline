@@ -76,11 +76,7 @@ public class NoaaTafParser extends NoaaAviationWeatherParser<NoaaTafData> {
      * groups are dropped, and parsing stops at the first group no handler recognizes or
      * at the start of the next change group or TX/TN forecast.
      */
-    private static final SectionPolicy CONDITIONS_POLICY = SectionPolicy.of(
-                    SectionPolicy.Scheduling.FIRST_MATCH_RESTART,
-                    SectionPolicy.RejectedText.CONSUME,
-                    SectionPolicy.UnrecognizedToken.STOP)
-            .withBoundary(NoaaTafParser::isChangeGroupStart);
+    private static final SectionPolicy CONDITIONS_POLICY = SectionPolicy.of(SectionPolicy.Scheduling.FIRST_MATCH_RESTART, SectionPolicy.RejectedText.CONSUME, SectionPolicy.UnrecognizedToken.STOP).withBoundary(NoaaTafParser::isChangeGroupStart);
     private static final String CONDITIONS_SECTION = "TAF forecast period";
 
     // Forecast-period condition groups, run through the shared group parsing engine
@@ -141,14 +137,10 @@ public class NoaaTafParser extends NoaaAviationWeatherParser<NoaaTafData> {
             return withParseIssues(ParseResult.success(weatherData));
 
         } catch (IllegalStateException | IllegalArgumentException e) {
-            return withParseIssues(ParseResult.failure(
-                    "Failed to parse TAF data: " + e.getMessage(), e
-            ));
+            return withParseIssues(ParseResult.failure("Failed to parse TAF data: " + e.getMessage(), e));
         } catch (RuntimeException e) {
             LOGGER.error("Unexpected error parsing TAF data", e);
-            return withParseIssues(ParseResult.failure(
-                    "Unexpected parsing error: " + e.getMessage(), e
-            ));
+            return withParseIssues(ParseResult.failure("Unexpected parsing error: " + e.getMessage(), e));
         }
     }
 
@@ -284,9 +276,7 @@ public class NoaaTafParser extends NoaaAviationWeatherParser<NoaaTafData> {
         int minute = Integer.parseInt(matcher.group("zmin"));
 
         // Determine year and month from external issue time or current time
-        LocalDateTime referenceTime = issueDateTime != null ?
-                issueDateTime :
-                LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime referenceTime = issueDateTime != null ? issueDateTime : LocalDateTime.now(ZoneOffset.UTC);
 
         int year = referenceTime.getYear();
         int month = referenceTime.getMonthValue();
@@ -344,9 +334,7 @@ public class NoaaTafParser extends NoaaAviationWeatherParser<NoaaTafData> {
         int hour = Integer.parseInt(timeStr.substring(2, 4));
 
         // Use issue time to determine year and month
-        LocalDateTime referenceTime = issueTime != null ?
-                LocalDateTime.ofInstant(issueTime, ZoneOffset.UTC) :
-                LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime referenceTime = issueTime != null ? LocalDateTime.ofInstant(issueTime, ZoneOffset.UTC) : LocalDateTime.now(ZoneOffset.UTC);
 
         int year = referenceTime.getYear();
         int month = referenceTime.getMonthValue();
@@ -476,9 +464,7 @@ public class NoaaTafParser extends NoaaAviationWeatherParser<NoaaTafData> {
         int hour = Integer.parseInt(timeStr.substring(2, 4));
         int minute = Integer.parseInt(timeStr.substring(4, 6));
 
-        LocalDateTime referenceTime = issueTime != null ?
-                LocalDateTime.ofInstant(issueTime, ZoneOffset.UTC) :
-                LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime referenceTime = issueTime != null ? LocalDateTime.ofInstant(issueTime, ZoneOffset.UTC) : LocalDateTime.now(ZoneOffset.UTC);
 
         int year = referenceTime.getYear();
         int month = referenceTime.getMonthValue();
@@ -583,12 +569,7 @@ public class NoaaTafParser extends NoaaAviationWeatherParser<NoaaTafData> {
      * Check if token starts with a change group indicator or a TX/TN forecast.
      */
     private static boolean isChangeGroupStart(String token) {
-        return token.startsWith("FM") ||
-                token.startsWith("TEMPO ") ||
-                token.startsWith("BECMG ") ||
-                token.startsWith("PROB") ||
-                token.startsWith("TX") ||
-                token.startsWith("TN");
+        return token.startsWith("FM") || token.startsWith("TEMPO ") || token.startsWith("BECMG ") || token.startsWith("PROB") || token.startsWith("TX") || token.startsWith("TN");
     }
 
     /**
@@ -615,18 +596,20 @@ public class NoaaTafParser extends NoaaAviationWeatherParser<NoaaTafData> {
      * @return the handlers, in order
      */
     private static List<GroupHandler<NoaaTafParser>> createConditionHandlers() {
-        List<GroupHandler<NoaaTafParser>> handlers = new ArrayList<>(List.of(
-                PatternGroupHandler.consumeOnly("reportType", REPORT_TYPE_PATTERN),
-                PatternGroupHandler.consumeOnly("monthDayYear", MONTH_DAY_YEAR_PATTERN),
-                PatternGroupHandler.consumeOnly("station", STATION_DAY_TIME_VALTMPER_PATTERN),
-                PatternGroupHandler.consumeOnly("handleStationAndIssueTime", STATION_AND_ISSUE_TIME_PATTERN),
-                PatternGroupHandler.consumeOnly("reportModifier", REPORT_MODIFIER_PATTERN)));
+        List<GroupHandler<NoaaTafParser>> handlers = new ArrayList<>(List.of(PatternGroupHandler.consumeOnly("reportType", REPORT_TYPE_PATTERN), PatternGroupHandler.consumeOnly("monthDayYear", MONTH_DAY_YEAR_PATTERN), PatternGroupHandler.consumeOnly("station", STATION_DAY_TIME_VALTMPER_PATTERN), PatternGroupHandler.consumeOnly("handleStationAndIssueTime", STATION_AND_ISSUE_TIME_PATTERN), PatternGroupHandler.consumeOnly("reportModifier", REPORT_MODIFIER_PATTERN)));
         handlers.addAll(conditionHandlers());
-        handlers.addAll(List.of(
-                PatternGroupHandler.consumeOnly("tempDewpoint", TEMP_DEWPOINT_PATTERN),
-                PatternGroupHandler.consumeOnly("altimeter", ALTIMETER_PATTERN),
-                PatternGroupHandler.consumeOnly("noSigChange", NO_SIG_CHANGE_PATTERN)));
+        handlers.addAll(List.of(PatternGroupHandler.consumeOnly("tempDewpoint", TEMP_DEWPOINT_PATTERN), PatternGroupHandler.consumeOnly("altimeter", ALTIMETER_PATTERN), PatternGroupHandler.consumeOnly("noSigChange", NO_SIG_CHANGE_PATTERN)));
         return handlers;
+    }
+
+    /**
+     * Each TAF forecast period holds the condition groups shared with METAR.
+     *
+     * @return {@value #CONDITIONS_SECTION}
+     */
+    @Override
+    protected String conditionsSection() {
+        return CONDITIONS_SECTION;
     }
 
     /**
@@ -637,14 +620,7 @@ public class NoaaTafParser extends NoaaAviationWeatherParser<NoaaTafData> {
         WeatherConditions conditions = buildConditions();
 
         // Create forecast period
-        ForecastPeriod period = new ForecastPeriod(
-                currentChangeIndicator,
-                currentChangeTime,
-                currentPeriodStart,
-                currentPeriodEnd,
-                currentProbability,
-                conditions
-        );
+        ForecastPeriod period = new ForecastPeriod(currentChangeIndicator, currentChangeTime, currentPeriodStart, currentPeriodEnd, currentProbability, conditions);
 
         weatherData.addForecastPeriod(period);
 
@@ -742,9 +718,7 @@ public class NoaaTafParser extends NoaaAviationWeatherParser<NoaaTafData> {
      * Parse temperature forecast time in DDHH format.
      */
     private Instant parseTemperatureForecastTime(int day, int hour) {
-        LocalDateTime referenceTime = issueTime != null ?
-                LocalDateTime.ofInstant(issueTime, ZoneOffset.UTC) :
-                LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime referenceTime = issueTime != null ? LocalDateTime.ofInstant(issueTime, ZoneOffset.UTC) : LocalDateTime.now(ZoneOffset.UTC);
 
         int year = referenceTime.getYear();
         int month = referenceTime.getMonthValue();
