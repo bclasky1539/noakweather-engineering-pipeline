@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,7 +45,7 @@ class RunwayVisualRangeTest {
         RunwayVisualRange rvr = new RunwayVisualRange("04L", 2200, null, null, null, null);
 
         assertThat(rvr.runway()).isEqualTo("04L");
-        assertThat(rvr.visualRangeFeet()).isEqualTo(2200);
+        assertThat(rvr.visualRange()).isEqualTo(2200);
         assertThat(rvr.variableLow()).isNull();
         assertThat(rvr.variableHigh()).isNull();
         assertThat(rvr.prefix()).isNull();
@@ -56,7 +57,7 @@ class RunwayVisualRangeTest {
         RunwayVisualRange rvr = new RunwayVisualRange("22R", null, 1800, 2400, null, null);
 
         assertThat(rvr.runway()).isEqualTo("22R");
-        assertThat(rvr.visualRangeFeet()).isNull();
+        assertThat(rvr.visualRange()).isNull();
         assertThat(rvr.variableLow()).isEqualTo(1800);
         assertThat(rvr.variableHigh()).isEqualTo(2400);
         assertThat(rvr.isVariable()).isTrue();
@@ -133,7 +134,7 @@ class RunwayVisualRangeTest {
         assertThatThrownBy(() -> new RunwayVisualRange("04L", null, null, null, null, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .isNotInstanceOf(InvalidObservationException.class)
-                .hasMessageContaining("Must have either visualRangeFeet or both variableLow and variableHigh");
+                .hasMessageContaining("Must have either visualRange or both variableLow and variableHigh");
     }
 
     @Test
@@ -141,7 +142,7 @@ class RunwayVisualRangeTest {
         assertThatThrownBy(() -> new RunwayVisualRange("04L", null, 1800, null, null, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .isNotInstanceOf(InvalidObservationException.class)
-                .hasMessageContaining("Must have either visualRangeFeet or both variableLow and variableHigh");
+                .hasMessageContaining("Must have either visualRange or both variableLow and variableHigh");
     }
 
     @Test
@@ -159,7 +160,7 @@ class RunwayVisualRangeTest {
         assertThatThrownBy(() -> new RunwayVisualRange("04L", null, null, 2400, null, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .isNotInstanceOf(InvalidObservationException.class)
-                .hasMessageContaining("Must have either visualRangeFeet or both variableLow and variableHigh");
+                .hasMessageContaining("Must have either visualRange or both variableLow and variableHigh");
     }
 
     @Test
@@ -475,11 +476,11 @@ class RunwayVisualRangeTest {
 
     @Test
     void testConversion_VariableRangeTakesPrecedence() {
-        // If both visualRangeFeet and variable range are provided, variable takes precedence
+        // If both visualRange and variable range are provided, variable takes precedence
         // (This shouldn't happen in real METAR but code should handle it gracefully)
         RunwayVisualRange rvr = new RunwayVisualRange("04L", 3000, 2000, 4000, null, null);
 
-        // Should use variable range average (3000) not the visualRangeFeet
+        // Should use variable range average (3000) not the visualRange
         double expectedMiles = 3000.0 / 5280.0;
         double expectedMeters = 3000.0 * 0.3048;
 
@@ -488,8 +489,8 @@ class RunwayVisualRangeTest {
     }
 
     // NOTE: The following branches are intentionally unreachable due to validation:
-    // 1. getVisualRangeStatuteMiles/Meters returning 0.0 when visualRangeFeet is null and not variable
-    //    - Validation ensures: if visualRangeFeet is null, then BOTH variableLow and variableHigh must be non-null
+    // 1. getVisualRangeStatuteMiles/Meters returning 0.0 when visualRange is null and not variable
+    //    - Validation ensures: if visualRange is null, then BOTH variableLow and variableHigh must be non-null
     // 2. isVariable() returning false when exactly one of variableLow/variableHigh is null
     //    - Validation ensures: if either is non-null, both must be non-null
     // This defensive validation makes the code more robust and these unreachable branches are acceptable.
@@ -540,7 +541,7 @@ class RunwayVisualRangeTest {
         RunwayVisualRange rvr = RunwayVisualRange.of("04L", 2200);
 
         assertThat(rvr.runway()).isEqualTo("04L");
-        assertThat(rvr.visualRangeFeet()).isEqualTo(2200);
+        assertThat(rvr.visualRange()).isEqualTo(2200);
         assertThat(rvr.variableLow()).isNull();
         assertThat(rvr.variableHigh()).isNull();
         assertThat(rvr.prefix()).isNull();
@@ -553,7 +554,7 @@ class RunwayVisualRangeTest {
         RunwayVisualRange rvr = RunwayVisualRange.variable("22R", 1800, 2400);
 
         assertThat(rvr.runway()).isEqualTo("22R");
-        assertThat(rvr.visualRangeFeet()).isNull();
+        assertThat(rvr.visualRange()).isNull();
         assertThat(rvr.variableLow()).isEqualTo(1800);
         assertThat(rvr.variableHigh()).isEqualTo(2400);
         assertThat(rvr.prefix()).isNull();
@@ -569,7 +570,7 @@ class RunwayVisualRangeTest {
         RunwayVisualRange rvr = new RunwayVisualRange("04L", 2200, null, null, null, null);
 
         assertThat(rvr.runway()).isEqualTo("04L");
-        assertThat(rvr.visualRangeFeet()).isEqualTo(2200);
+        assertThat(rvr.visualRange()).isEqualTo(2200);
         assertThat(rvr.isVariable()).isFalse();
         assertThat(rvr.getSummary()).contains("2200 feet");
     }
@@ -591,7 +592,7 @@ class RunwayVisualRangeTest {
         RunwayVisualRange rvr = new RunwayVisualRange("22R", 6000, null, null, "P", null);
 
         assertThat(rvr.runway()).isEqualTo("22R");
-        assertThat(rvr.visualRangeFeet()).isEqualTo(6000);
+        assertThat(rvr.visualRange()).isEqualTo(6000);
         assertThat(rvr.isGreaterThan()).isTrue();
         assertThat(rvr.getSummary()).contains("Greater than");
     }
@@ -602,7 +603,7 @@ class RunwayVisualRangeTest {
         RunwayVisualRange rvr = new RunwayVisualRange("04L", 600, null, null, "M", null);
 
         assertThat(rvr.runway()).isEqualTo("04L");
-        assertThat(rvr.visualRangeFeet()).isEqualTo(600);
+        assertThat(rvr.visualRange()).isEqualTo(600);
         assertThat(rvr.isLessThan()).isTrue();
         assertThat(rvr.getSummary()).contains("Less than");
     }
@@ -613,7 +614,73 @@ class RunwayVisualRangeTest {
         RunwayVisualRange rvr = new RunwayVisualRange("04L", 2200, null, null, null, "D");
 
         assertThat(rvr.runway()).isEqualTo("04L");
-        assertThat(rvr.visualRangeFeet()).isEqualTo(2200);
+        assertThat(rvr.visualRange()).isEqualTo(2200);
         assertThat(rvr.getTrendDescription()).isEqualTo("Decreasing");
+    }
+
+    // ==================== METRIC RVR ====================
+
+    @Test
+    @DisplayName("Metric RVR keeps the reported value and converts to feet (#242)")
+    void testMetricRvr_SingleValue() {
+        // ENGM R19R/0650N
+        RunwayVisualRange rvr = new RunwayVisualRange("19R", 650, null, null, null, "N", RunwayVisualRange.METRES);
+
+        assertThat(rvr.visualRange()).isEqualTo(650);
+        assertThat(rvr.unit()).isEqualTo(RunwayVisualRange.METRES);
+        assertThat(rvr.getVisualRangeFeet()).isEqualTo(2133);
+        assertThat(rvr.getVisualRangeMeters()).isEqualTo(650.0);
+        assertThat(rvr.getVisualRangeStatuteMiles()).isCloseTo(0.4039, within(0.0001));
+    }
+
+    @Test
+    @DisplayName("Metric variable RVR converts both bounds to feet (#242)")
+    void testMetricRvr_Variable() {
+        RunwayVisualRange rvr = new RunwayVisualRange("01R", null, 600, 900, null, null, RunwayVisualRange.METRES);
+
+        assertThat(rvr.getVariableLowFeet()).isEqualTo(1969);
+        assertThat(rvr.getVariableHighFeet()).isEqualTo(2953);
+        assertThat(rvr.getVisualRangeFeet()).isNull();
+        assertThat(rvr.getVisualRangeMeters()).isEqualTo(750.0);
+    }
+
+    @Test
+    @DisplayName("Feet RVR derived feet values equal the reported values (#242)")
+    void testFeetRvr_DerivedFeetUnchanged() {
+        RunwayVisualRange rvr = RunwayVisualRange.variable("04L", 1800, 2400);
+
+        assertThat(rvr.unit()).isEqualTo(RunwayVisualRange.FEET);
+        assertThat(rvr.getVariableLowFeet()).isEqualTo(1800);
+        assertThat(rvr.getVariableHighFeet()).isEqualTo(2400);
+        assertThat(RunwayVisualRange.of("04L", 2200).getVisualRangeFeet()).isEqualTo(2200);
+    }
+
+    @Test
+    @DisplayName("Metric RVR summary and toString use metres (#242)")
+    void testMetricRvr_SummaryAndToString() {
+        RunwayVisualRange rvr = new RunwayVisualRange("24", 1500, null, null, "P", "N", RunwayVisualRange.METRES);
+
+        assertThat(rvr.getSummary()).isEqualTo("Runway 24: Greater than 1500 metres, No Change");
+        assertThat(rvr).hasToString("RunwayVisualRange{runway='24', visualRange=P1500m, trend=N}");
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"KM", "SM", "ft", ""})
+    @DisplayName("Should reject an RVR unit other than FT or M (#242)")
+    void testInvalidUnit(String unit) {
+        assertThatThrownBy(() -> new RunwayVisualRange("04L", 2200, null, null, null, null, unit))
+                .isInstanceOf(InvalidObservationException.class)
+                .hasMessageContaining("Invalid unit");
+    }
+
+    @Test
+    @DisplayName("Variable RVR toString uses the reported unit (#242)")
+    void testVariableRvr_ToString() {
+        RunwayVisualRange metres = new RunwayVisualRange("01R", null, 600, 900, null, "D", RunwayVisualRange.METRES);
+        RunwayVisualRange feet = RunwayVisualRange.variable("08L", 800, 1000);
+
+        assertThat(metres).hasToString("RunwayVisualRange{runway='01R', variable=600-900m, trend=D}");
+        assertThat(feet).hasToString("RunwayVisualRange{runway='08L', variable=800-1000ft}");
     }
 }

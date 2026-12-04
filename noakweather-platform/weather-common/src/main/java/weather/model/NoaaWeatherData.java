@@ -457,7 +457,7 @@ public non-sealed class NoaaWeatherData extends WeatherData {
 
         return runwayVisualRange.stream()
                 .filter(r -> !r.isLessThan()) // Exclude "less than" values for conservative estimate
-                .map(r -> r.isVariable() ? r.variableLow() : r.visualRangeFeet())
+                .map(r -> r.isVariable() ? r.getVariableLowFeet() : r.getVisualRangeFeet())
                 .filter(Objects::nonNull)
                 .min(Integer::compareTo)
                 .orElse(null);

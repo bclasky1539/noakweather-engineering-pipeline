@@ -644,25 +644,25 @@ class NoaaMetarParserTest {
 
     @ParameterizedTest
     @CsvSource({
-            // Simple RVR with trend
-            "'METAR KJFK 251651Z 19005KT R22R/0400N', 22R, 400, , , , N, 'RVR with no-change trend'",
-            "'METAR KJFK 251651Z 19005KT R24/P2000N', 24, 2000, , , P, N, 'RVR greater than with trend'",
-            "'METAR KJFK 251651Z 19005KT R23R/0450N', 23R, 450, , , , N, 'RVR with right designator'",
-            "'METAR KJFK 251651Z 19005KT R23L/0350D', 23L, 350, , , , D, 'RVR with falling trend'",
-            "'METAR KJFK 251651Z 19005KT R22C/1200U', 22C, 1200, , , , U, 'RVR with rising trend and center designator'",
-            "'METAR KJFK 251651Z 19005KT R04L/M0400N', 04L, 400, , , M, N, 'RVR less than'",
+            // Simple RVR with trend (no FT: metres)
+            "'METAR KJFK 251651Z 19005KT R22R/0400N', 22R, 400, , , , N, M, 'RVR with no-change trend'",
+            "'METAR KJFK 251651Z 19005KT R24/P2000N', 24, 2000, , , P, N, M, 'RVR greater than with trend'",
+            "'METAR KJFK 251651Z 19005KT R23R/0450N', 23R, 450, , , , N, M, 'RVR with right designator'",
+            "'METAR KJFK 251651Z 19005KT R23L/0350D', 23L, 350, , , , D, M, 'RVR with falling trend'",
+            "'METAR KJFK 251651Z 19005KT R22C/1200U', 22C, 1200, , , , U, M, 'RVR with rising trend and center designator'",
+            "'METAR KJFK 251651Z 19005KT R04L/M0400N', 04L, 400, , , M, N, M, 'RVR less than'",
             // Variable RVR
-            "'METAR KJFK 251651Z 19005KT R23L/0900V6000FT', 23L, , 900, 6000, , , 'Variable RVR with FT unit'",
-            "'METAR KJFK 251651Z 19005KT R22R/1200V1800N', 22R, , 1200, 1800, , N, 'Variable RVR with trend'",
-            "'METAR KJFK 251651Z 19005KT R04R/P6000VP6000FT', 04R, , 6000, 6000, P, , 'Variable RVR with P prefix'",
+            "'METAR KJFK 251651Z 19005KT R23L/0900V6000FT', 23L, , 900, 6000, , , FT, 'Variable RVR with FT unit'",
+            "'METAR KJFK 251651Z 19005KT R22R/1200V1800N', 22R, , 1200, 1800, , N, M, 'Variable RVR with trend'",
+            "'METAR KJFK 251651Z 19005KT R04R/P6000VP6000FT', 04R, , 6000, 6000, P, , FT, 'Variable RVR with P prefix'",
             // Multiple RVR entries
-            "'METAR KJFK 251651Z 19005KT R23R/0450N R23L/0350N', 23L, 350, , , , N, 'Multiple RVR - verify last one'"
+            "'METAR KJFK 251651Z 19005KT R23R/0450N R23L/0350N', 23L, 350, , , , N, M, 'Multiple RVR - verify last one'"
     })
     @DisplayName("Should parse runway visual range (RVR) correctly")
     void testParseRunwayVisualRange(String metar, String expectedRunway,
                                     Integer expectedVisualRange, Integer expectedVarLow,
                                     Integer expectedVarHigh, String expectedPrefix,
-                                    String expectedTrend) {
+                                    String expectedTrend, String expectedUnit) {
         // Parse METAR
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
 
@@ -683,7 +683,7 @@ class NoaaMetarParserTest {
 
         // Assert visual range or variable range
         if (expectedVisualRange != null) {
-            assertThat(rvr.visualRangeFeet()).as("Visual range").isEqualTo(expectedVisualRange);
+            assertThat(rvr.visualRange()).as("Visual range").isEqualTo(expectedVisualRange);
             assertThat(rvr.isVariable()).as("Should not be variable").isFalse();
         } else {
             assertThat(rvr.isVariable()).as("Should be variable").isTrue();
@@ -705,6 +705,9 @@ class NoaaMetarParserTest {
         if (expectedTrend != null && !expectedTrend.isBlank()) {
             assertThat(rvr.trend()).isEqualTo(expectedTrend);
         }
+
+        // Assert unit: FT means feet, no FT means metres
+        assertThat(rvr.unit()).as("Unit").isEqualTo(expectedUnit);
     }
 
     @Test
@@ -723,17 +726,23 @@ class NoaaMetarParserTest {
         // Verify each runway
         RunwayVisualRange rvr23R = data.getRvrForRunway("23R");
         assertThat(rvr23R).isNotNull();
-        assertThat(rvr23R.visualRangeFeet()).isEqualTo(450);
+        assertThat(rvr23R.visualRange()).isEqualTo(450);
+        assertThat(rvr23R.unit()).isEqualTo(RunwayVisualRange.METRES);
+        assertThat(rvr23R.getVisualRangeFeet()).isEqualTo(1476);
         assertThat(rvr23R.trend()).isEqualTo("N");
 
         RunwayVisualRange rvr23L = data.getRvrForRunway("23L");
         assertThat(rvr23L).isNotNull();
-        assertThat(rvr23L.visualRangeFeet()).isEqualTo(350);
+        assertThat(rvr23L.visualRange()).isEqualTo(350);
+        assertThat(rvr23L.unit()).isEqualTo(RunwayVisualRange.METRES);
+        assertThat(rvr23L.getVisualRangeFeet()).isEqualTo(1148);
         assertThat(rvr23L.trend()).isEqualTo("N");
 
         RunwayVisualRange rvr22R = data.getRvrForRunway("22R");
         assertThat(rvr22R).isNotNull();
-        assertThat(rvr22R.visualRangeFeet()).isEqualTo(6000);
+        assertThat(rvr22R.visualRange()).isEqualTo(6000);
+        assertThat(rvr22R.unit()).isEqualTo(RunwayVisualRange.FEET);
+        assertThat(rvr22R.getVisualRangeFeet()).isEqualTo(6000);
         assertThat(rvr22R.isGreaterThan()).isTrue();
     }
 
@@ -789,14 +798,16 @@ class NoaaMetarParserTest {
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
 
-        // Test getMinimumRvrFeet()
+        // Test getMinimumRvrFeet(): compared in feet across units
         Integer minRvr = data.getMinimumRvrFeet();
-        assertThat(minRvr).isEqualTo(350); // Should be the lowest value
+        assertThat(minRvr).isEqualTo(1148); // 23L, 350 m
 
         // Test getRvrForRunway()
         RunwayVisualRange rvr23L = data.getRvrForRunway("23L");
         assertThat(rvr23L).isNotNull();
-        assertThat(rvr23L.visualRangeFeet()).isEqualTo(350);
+        assertThat(rvr23L.visualRange()).isEqualTo(350);
+        assertThat(rvr23L.unit()).isEqualTo(RunwayVisualRange.METRES);
+        assertThat(rvr23L.getVisualRangeFeet()).isEqualTo(1148);
 
         // Test with non-existent runway
         RunwayVisualRange rvrNone = data.getRvrForRunway("04L");
@@ -862,7 +873,7 @@ class NoaaMetarParserTest {
         assertThat(rvr).as("RVR for runway " + expectedRunway).isNotNull();
         if (expectedVisualRange != null) {
             assertThat(rvr.isVariable()).as("Should not be variable").isFalse();
-            assertThat(rvr.visualRangeFeet()).as("Visual range").isEqualTo(expectedVisualRange);
+            assertThat(rvr.visualRange()).as("Visual range").isEqualTo(expectedVisualRange);
         } else {
             assertThat(rvr.isVariable()).as("Should be variable").isTrue();
             assertThat(rvr.variableLow()).as("Variable low").isEqualTo(expectedVarLow);
@@ -962,9 +973,13 @@ class NoaaMetarParserTest {
 
         // Exactly the two real RVR groups - no 1 ft / 2 ft entries
         assertThat(data.getRunwayVisualRange()).hasSize(2);
-        assertThat(data.getRvrForRunway("23R").visualRangeFeet()).isEqualTo(450);
-        assertThat(data.getRvrForRunway("23L").visualRangeFeet()).isEqualTo(350);
-        assertThat(data.getMinimumRvrFeet()).isEqualTo(350);
+        assertThat(data.getRvrForRunway("23R").visualRange()).isEqualTo(450);
+        assertThat(data.getRvrForRunway("23R").unit()).isEqualTo(RunwayVisualRange.METRES);
+        assertThat(data.getRvrForRunway("23R").getVisualRangeFeet()).isEqualTo(1476);
+        assertThat(data.getRvrForRunway("23L").visualRange()).isEqualTo(350);
+        assertThat(data.getRvrForRunway("23L").unit()).isEqualTo(RunwayVisualRange.METRES);
+        assertThat(data.getRvrForRunway("23L").getVisualRangeFeet()).isEqualTo(1148);
+        assertThat(data.getMinimumRvrFeet()).isEqualTo(1148);
 
         assertThat(data.getRunwayStates()).containsExactly(
                 RunwayState.fromCodes("23R", "1", "/", "//", "60"),

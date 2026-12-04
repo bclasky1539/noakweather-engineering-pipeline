@@ -557,6 +557,18 @@ class NoaaWeatherDataTest {
         assertThat(data.getRunwayVisualRange()).isEmpty();
     }
 
+    @Test
+    @DisplayName("Minimum RVR compares runways in feet across units")
+    void testGetMinimumRvrFeet_MixedUnits() {
+        NoaaWeatherData data = new NoaaWeatherData("KJFK", now, "METAR");
+        // 2000 ft vs 500 m (1640 ft): the metric runway is lower
+        data.addRunwayVisualRange(RunwayVisualRange.of("04L", 2000));
+        data.addRunwayVisualRange(
+                new RunwayVisualRange("22R", 500, null, null, null, null, RunwayVisualRange.METRES));
+
+        assertThat(data.getMinimumRvrFeet()).isEqualTo(1640);
+    }
+
     // ========== RUNWAY STATE TESTS ==========
 
     @Test

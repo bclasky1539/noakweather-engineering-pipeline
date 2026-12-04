@@ -130,8 +130,8 @@ conditions_schema = StructType([
 rvr_element_schema = StructType([
     StructField("runway", StringType(), True),
     StructField("visualRangeFeet", IntegerType(), True),
-    StructField("variableLow", IntegerType(), True),
-    StructField("variableHigh", IntegerType(), True),
+    StructField("variableLowFeet", IntegerType(), True),
+    StructField("variableHighFeet", IntegerType(), True),
 ])
 
 metadata_schema = StructType([
@@ -330,11 +330,11 @@ silver_df = bronze_df.select(
     .otherwise(None).cast(IntegerType()).alias("rvr_visual_range_feet"),
 
     when(size(runway_visual_range_col) > lit(0),
-         runway_visual_range_col[0].variableLow)
+         runway_visual_range_col[0].variableLowFeet)
     .otherwise(None).cast(IntegerType()).alias("rvr_variable_low_feet"),
 
     when(size(runway_visual_range_col) > lit(0),
-         runway_visual_range_col[0].variableHigh)
+         runway_visual_range_col[0].variableHighFeet)
     .otherwise(None).cast(IntegerType()).alias("rvr_variable_high_feet"),
 
     # Raw data preservation
