@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## Version 1.35.5-SNAPSHOT - December 4, 2026
+
+### Fixed
+- A wind group with its unit written twice (e.g. 02012G22KTKT) is now
+  parsed as the single-unit group, with a WARNING parse issue recording
+  the correction. Other malformed units remain unparsed (#236).
+
 ## Version 1.35.4-SNAPSHOT - December 3, 2026
 
 ### Fixed
