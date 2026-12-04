@@ -141,11 +141,13 @@ public final class RegExprConst {
     /**
      * Present weather
      * Example: "-RA BR", "+TSRA", "VCFG"
+     * A token made only of intensity or vicinity markers (a lone "-", "+" or "VC")
+     * names no weather and does not match.
      * Complexity is required to capture intensity, descriptor, precipitation, obscuration, and other phenomena
      */
     @SuppressWarnings("java:S5843") // Complex regex required for weather phenomena combinations
     public static final Pattern PRESENT_WEATHER_PATTERN = Pattern.compile(
-            "^(?<int>(?:VC|-|\\+)*+)(?<desc>(?:MI|PR|BC|DR|BL|SH|TS|FZ)++)?(?<prec>(?:DZ|RA|SN|SG|IC|PL|GR|GS|UP|/)*+)(?<obsc>BR|FG|FU|VA|DU|SA|HZ|PY)?(?<other>PO|SQ|FC|SS|DS|NSW|/++)?(?<int2>[-+])?\\s++"
+            "^(?!(?:VC|-|\\+)*+\\s)(?<int>(?:VC|-|\\+)*+)(?<desc>(?:MI|PR|BC|DR|BL|SH|TS|FZ)++)?(?<prec>(?:DZ|RA|SN|SG|IC|PL|GR|GS|UP|/)*+)(?<obsc>BR|FG|FU|VA|DU|SA|HZ|PY)?(?<other>PO|SQ|FC|SS|DS|NSW|/++)?(?<int2>[-+])?\\s++"
     );
 
     /**
@@ -177,7 +179,7 @@ public final class RegExprConst {
      * <p>
      * Digits are matched as \d+ on purpose: the handler requires exactly two and rejects
      * any other count (e.g. a truncated "04/0") as a REJECTED tempDewpoint issue, keeping
-     * the group in unparsedMainBody (#180).
+     * the group in unparsedMainBody.
      */
     @SuppressWarnings("java:S5843") // Complex regex required for weather phenomena combinations
     public static final Pattern TEMP_DEWPOINT_PATTERN = Pattern.compile(
@@ -200,7 +202,7 @@ public final class RegExprConst {
      * Same body as {@link #ALTIMETER_PATTERN}, but a unit is required: either a
      * prefix (A, AA, Q, QNH) or the INS suffix. Without it, any bare 4-digit
      * remark token (e.g. a wind shift time "2530") would be read as an
-     * altimeter setting (#115). The main-body pattern is unchanged.
+     * altimeter setting. The main-body pattern is unchanged.
      */
     @SuppressWarnings("java:S5843") // Complex regex required for altimeter unit/OCR variations
     public static final Pattern SECONDARY_ALTIMETER_PATTERN = Pattern.compile(
@@ -211,7 +213,7 @@ public final class RegExprConst {
     /**
      * QFE (pressure at aerodrome elevation) in the remarks section, reported in
      * millimeters of mercury by Russian-region stations, optionally followed by
-     * the hPa value (#193).
+     * the hPa value.
      * <p>
      * Examples: QFE759, QFE752/1003, QFE640/853
      */
@@ -224,8 +226,8 @@ public final class RegExprConst {
      * remark, e.g. "E SE", "N NE S SW", "S-SW", "S-SW W".
      * Each segment is a compass point or a hyphenated range and must end at a token
      * boundary. So a following token that starts with a compass letter (SLP186, STNRY,
-     * WSHFT, NOSPECI) is never partly consumed (#118), and a range is kept whole
-     * rather than leaving "-SW" behind in free text (#179).
+     * WSHFT, NOSPECI) is never partly consumed, and a range is kept whole
+     * rather than leaving "-SW" behind in free text.
      */
     @SuppressWarnings("java:S5843") // Complex regex required for compass direction list
     public static final Pattern DIRECTION_LIST_PATTERN = Pattern.compile(
@@ -257,7 +259,7 @@ public final class RegExprConst {
      * (AO1A, AO2A) indicates the observation was manually augmented by a
      * human observer.
      * The value is required and the match ends at a token boundary, so a malformed
-     * group does not match and surfaces whole in remarks freeText (#115).
+     * group does not match and surfaces whole in remarks freeText.
      */
     public static final Pattern AUTO_PATTERN = Pattern.compile(
             "^A[O0](?<type>[12])(?<augmented>A)?(?=\\s|$)"
@@ -292,7 +294,7 @@ public final class RegExprConst {
      * Sea-Level Pressure (SLPppp). At designated stations, the sea-level
      * pressure shall be coded in the format SLPppp
      * The value is required and the match ends at a token boundary, so a malformed
-     * group does not match and surfaces whole in remarks freeText (#115).
+     * group does not match and surfaces whole in remarks freeText.
      * Example: "SLP210" = 1021.0 hPa
      */
     public static final Pattern SEALVL_PRESS_PATTERN = Pattern.compile(
@@ -304,7 +306,7 @@ public final class RegExprConst {
      * format, PK_WND_dddff(f)/(hh)mm of the next METAR
      * Complexity is required to capture direction, speed, and time.
      * The value is required and the match ends at a token boundary, so a malformed
-     * group does not match and surfaces whole in remarks freeText (#115).
+     * group does not match and surfaces whole in remarks freeText.
      * Example: "PK WND 28032/15"
      */
     public static final Pattern PEAK_WIND_PATTERN = Pattern.compile(
@@ -315,7 +317,7 @@ public final class RegExprConst {
      * Wind Shift (WSHFT_(hh)mm). A wind shift shall be coded in the format
      * WSHFT_(hh)mm
      * The value is required and the match ends at a token boundary, so a malformed
-     * group does not match and surfaces whole in remarks freeText (#115).
+     * group does not match and surfaces whole in remarks freeText.
      * Example: "WSHFT 15 FROPA"
      */
     public static final Pattern WIND_SHIFT_PATTERN = Pattern.compile(
@@ -341,7 +343,7 @@ public final class RegExprConst {
      * visibility or surface visibility shall be coded in the formats,
      * TWR_VIS_vvvvv or SFC_VIS_vvvvv, respectively.
      * The value is required and the match ends at a token boundary, so a malformed
-     * group does not match and surfaces whole in remarks freeText (#115).
+     * group does not match and surfaces whole in remarks freeText.
      * Example: "TWR VIS 1 1/2"
      */
     public static final Pattern TWR_SFC_VIS_PATTERN = Pattern.compile(
@@ -359,7 +361,7 @@ public final class RegExprConst {
      * Sector visibility (VIS [DIR] vvvvv, e.g. "VIS N-NE 2", "VIS 1/2 E-SE-SW-W")
      * and visibility at a second location (VIS vvvvv [LOC], e.g. "VIS 2 RWY11")
      * are not modeled and deliberately do not match, so they surface whole in
-     * remarks freeText instead of being partially consumed (#115).
+     * remarks freeText instead of being partially consumed.
      * Tower and surface visibility (TWR VIS, SFC VIS) have their own patterns.
      */
     @SuppressWarnings("java:S5843") // Complex regex required for variable visibility distances
@@ -453,7 +455,7 @@ public final class RegExprConst {
     public static final Pattern ALL_QUADRANTS_PATTERN = Pattern.compile("^ALQDS(?=\\s|$)");
 
     /**
-     * Location qualifier after a weather code in remarks (#129), e.g. "SH DSNT N", "SHRA OHD".
+     * Location qualifier after a weather code in remarks, e.g. "SH DSNT N", "SHRA OHD".
      * Same qualifiers as TS_CLD_LOC_PATTERN except ALQDS, which ALL_QUADRANTS_PATTERN matches.
      */
     public static final Pattern REMARK_WEATHER_LOCATION_PATTERN = Pattern.compile(
@@ -461,7 +463,7 @@ public final class RegExprConst {
     );
 
     /**
-     * A remark weather code joined to one compass point by a hyphen (#129), e.g. "VCSH-NE"
+     * A remark weather code joined to one compass point by a hyphen, e.g. "VCSH-NE"
      * (MBSC). Only a single point: a hyphenated range after a weather code is not modeled.
      */
     public static final Pattern WEATHER_HYPHEN_DIRECTION_PATTERN = Pattern.compile(
@@ -507,7 +509,7 @@ public final class RegExprConst {
      * Hourly Precipitation Amount (Prrrr). At designated automated stations,
      * the hourly precipitation amount shall be coded in the format, Prrrr.
      * The value is required and the match ends at a token boundary, so a malformed
-     * group does not match and surfaces whole in remarks freeText (#115).
+     * group does not match and surfaces whole in remarks freeText.
      * Example: "P0015" = 0.15 inches
      */
     public static final Pattern PRECIP_1HR_PATTERN = Pattern.compile(
@@ -539,7 +541,7 @@ public final class RegExprConst {
 
     /**
      * 3-hour pressure tendency
-     * Examples: "52032", "54///", "5/123", "5////" (missing elements as solidi, #198)
+     * Examples: "52032", "54///", "5/123", "5////" (missing elements as solidi)
      */
     public static final Pattern PRESS_3HR_PATTERN = Pattern.compile(
             "^(?<type>5)(?<tend>[0-8/])(?<press>\\d{3}|/{3})(?=\\s|$)"
@@ -551,7 +553,7 @@ public final class RegExprConst {
      * Precipitation Amount (7R24R24 R24R24). At designated stations, the
      * 24-hour precipitation amount shall be coded in the format, 7R24R24R24R24.
      * The value is required and the match ends at a token boundary, so a malformed
-     * group does not match and surfaces whole in remarks freeText (#115).
+     * group does not match and surfaces whole in remarks freeText.
      * Example: "60015" or "70123"
      */
     public static final Pattern PRECIP_3HR_24HR_PATTERN = Pattern.compile(
@@ -563,7 +565,7 @@ public final class RegExprConst {
      * stations, the hourly temperature and dew point group shall be coded to
      * the tenth of a degree Celsius in the format, TsnT'T'T'snT'dT'dT'd.
      * The value is required and the match ends at a token boundary, so a malformed
-     * group does not match and surfaces whole in remarks freeText (#115).
+     * group does not match and surfaces whole in remarks freeText.
      * Example: "T02330139" = temp 23.3°C, dewpoint 13.9°C
      */
     public static final Pattern TEMP_1HR_PATTERN = Pattern.compile(
@@ -689,7 +691,7 @@ public final class RegExprConst {
             Pattern.compile("^FM(?<time>\\d{6})\\s+");
 
     /**
-     * Start of a METAR trend (TEMPO, BECMG, ...); the main body stops there (#211).
+     * Start of a METAR trend (TEMPO, BECMG, ...); the main body stops there.
      * Not the TAF change groups ({@link #TEMPO_PATTERN} etc.): a METAR trend has no validity period.
      */
     public static final Pattern METAR_TREND_START_PATTERN = Pattern.compile(
@@ -732,7 +734,7 @@ public final class RegExprConst {
      * Format: GR 1/2, GR 3/4, GR 1, GR 1 3/4
      * <p>
      * The value is required and the match ends at a token boundary, so a malformed
-     * group does not match and surfaces whole in remarks freeText (#115).
+     * group does not match and surfaces whole in remarks freeText.
      * Examples:
      * - "GR 1/2" → 0.5 inch hail
      * - "GR 1 3/4" → 1.75 inch hail
@@ -747,7 +749,7 @@ public final class RegExprConst {
      * Ceiling varies between minimum and maximum heights in hundreds of feet.
      * <p>
      * The value is required and the match ends at a token boundary, so a malformed
-     * group does not match and surfaces whole in remarks freeText (#115).
+     * group does not match and surfaces whole in remarks freeText.
      * Examples:
      * - "CIG 005V010" → Ceiling 500-1000 feet
      * - "CIG 020V035" → Ceiling 2000-3500 feet
@@ -763,7 +765,7 @@ public final class RegExprConst {
      * Height is in hundreds of feet, location is optional.
      * <p>
      * The value is required and the match ends at a token boundary, so a malformed
-     * group does not match and surfaces whole in remarks freeText (#115).
+     * group does not match and surfaces whole in remarks freeText.
      * Examples:
      * - "CIG 002 RY11" → Ceiling 200 ft at runway 11
      * - "CIG 005 RWY06" → Ceiling 500 ft at runway 06
@@ -781,7 +783,7 @@ public final class RegExprConst {
      * Obscuration Layer ([Coverage] [Phenomenon] [Height]).
      * Represents obscuration like fog, mist, smoke at a specific height.
      * The value is required and the match ends at a token boundary, so a malformed
-     * group does not match and surfaces whole in remarks freeText (#115).
+     * group does not match and surfaces whole in remarks freeText.
      * <p>
      * Examples:
      * - "FEW FG 000" → Few fog at ground level

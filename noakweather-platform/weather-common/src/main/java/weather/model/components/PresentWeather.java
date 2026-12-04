@@ -16,6 +16,8 @@
  */
 package weather.model.components;
 
+import weather.exception.InvalidObservationException;
+
 /**
  * Represents present weather phenomena in aviation weather reports.
  * <p>
@@ -87,6 +89,13 @@ public record PresentWeather(
 
         // Extract intensity
         extractIntensity(ctx);
+
+        // A code made only of an intensity or vicinity marker ("-", "+", "VC")
+        // names no weather; it is not a weather group
+        if (ctx.pos == code.length()) {
+            throw new InvalidObservationException("PresentWeather.rawCode", code,
+                    "Weather code has an intensity but no phenomenon");
+        }
 
         // Special case: NSW
         if (ctx.remaining().equals("NSW")) {

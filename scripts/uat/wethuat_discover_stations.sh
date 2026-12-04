@@ -160,6 +160,8 @@ declare -a PATTERNS=(
      "241-minimum-visibility-three-digit (Reviewed / No Action)|(^| )[0-9]{4} [0-9]{3}(N|NE|E|SE|S|SW|W|NW)( |\"|\$)"
      # #242 RVR values without the FT suffix are treated as feet
      "242-rvr-metres|(^| )R[0-9]{2}[LRC]?/[MP]?[0-9]{4}(V[MP]?[0-9]{4})?[NDU]?( |$)"
+     # #191 Long METAR Bronze UAT round, November–December 2026 (uat-long-2026-11)
+     "229-lone-intensity|RMK .*( |^)[-+]( |$)"
 )
 
 for entry in "${PATTERNS[@]}"; do

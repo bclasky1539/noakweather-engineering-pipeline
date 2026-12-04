@@ -3133,3 +3133,53 @@
   remarks: null
   parseIssues: 0
 
+=== METAR CYCG 241800Z 13002KT 3SM -SN FEW005 SCT017 OVC038 01/00 A3026 RMK ST2SC1SC5 LO CLD S - NE SLP270
+  stationId: CYCG
+  reportType: METAR
+  reportModifier: null
+  unparsedMainBody: null
+  conditions.wind: Wind[directionDegrees=130, speedValue=2, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=KT]
+  conditions.visibility: Visibility[distanceValue=3.0, unit=SM, lessThan=false, greaterThan=false, specialCondition=null]
+  conditions.presentWeather: [PresentWeather[intensity=-, descriptor=null, precipitation=SN, obscuration=null, other=null, rawCode=-SN]]
+  conditions.skyConditions: [SkyCondition[coverage=FEW, heightFeet=500, cloudType=null], SkyCondition[coverage=SCATTERED, heightFeet=1700, cloudType=null], SkyCondition[coverage=OVERCAST, heightFeet=3800, cloudType=null]]
+  conditions.temperature: Temperature[celsius=1.0, dewpointCelsius=0.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.pressure: Pressure[value=30.26, unit=INCHES_HG]
+  runwayVisualRange: []
+  runwayStates: []
+  minimumVisibility: null
+  recentWeather: []
+  recentWeatherNotObservable: false
+  noSignificantChange: false
+  remarks.automatedStationType: null
+  remarks.seaLevelPressure: Pressure[value=1027.0, unit=HECTOPASCALS]
+  remarks.preciseTemperature: null
+  remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
+  remarks.directionalWeather: null
+  remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.obscurationLayers: []
+  remarks.cloudTypes: [CloudType[cloudType=ST, oktas=2, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=SC, oktas=1, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=SC, oktas=5, intensity=null, location=null, directionSegments=[], movementDirection=null]]
+  remarks.hourlyPrecipitation: null
+  remarks.ppGroupValue: null
+  remarks.sixHourPrecipitation: null
+  remarks.twentyFourHourPrecipitation: null
+  remarks.hailSize: null
+  remarks.weatherEvents: []
+  remarks.thunderstormLocations: []
+  remarks.exceptDirections: []
+  remarks.pressure: PressureRemarks[pressureTendency=null, pressureRapidChange=null]
+  remarks.icing: null
+  remarks.secondaryAltimeter: null
+  remarks.qfe: null
+  remarks.sixHourMaxTemperature: null
+  remarks.sixHourMinTemperature: null
+  remarks.twentyFourHourMaxTemperature: null
+  remarks.twentyFourHourMinTemperature: null
+  remarks.densityAltitudeFeet: null
+  remarks.maintenance: MaintenanceRemarks[automatedMaintenanceIndicators=[], maintenanceRequired=false]
+  remarks.observationProgramStatus: null
+  remarks.lightningRemarks: []
+  remarks.predominantCloudTypes: null
+  remarks.freeText: LO CLD S - NE
+  parseIssues: 0
+

@@ -85,3 +85,6 @@ METAR K46D 250555Z AUTO 16008KT 5SM BR OVC003 M02/M01 A3033 RMK AO2
 
 # --- RVR values without the FT suffix are treated as feet (#242) ---
 METAR ENGM 011150Z 19006KT 0500 300SW R19R/0650N R01R/0600D R19L/0900D R01L/0450D DZ FG VV002 07/06 Q1012 NOSIG
+
+# --- Lone "-" in remarks parsed as light weather intensity, creating a weather entry with no phenomenon (#229) ---
+METAR CYCG 241800Z 13002KT 3SM -SN FEW005 SCT017 OVC038 01/00 A3026 RMK ST2SC1SC5 LO CLD S - NE SLP270
