@@ -158,6 +158,8 @@ declare -a PATTERNS=(
      "241-minimum-visibility (pending UAT)|(^| )[MP]?[0-9]{4}(NDV)? [0-9]{4}(N|NE|E|SE|S|SW|W|NW)?( |\"|\$)"
      # #241 — malformed three-digit minimum visibility (ENGM 300SW); stays in unparsedMainBody.
      "241-minimum-visibility-three-digit (Reviewed / No Action)|(^| )[0-9]{4} [0-9]{3}(N|NE|E|SE|S|SW|W|NW)( |\"|\$)"
+     # #242 RVR values without the FT suffix are treated as feet
+     "242-rvr-metres|(^| )R[0-9]{2}[LRC]?/[MP]?[0-9]{4}(V[MP]?[0-9]{4})?[NDU]?( |$)"
 )
 
 for entry in "${PATTERNS[@]}"; do

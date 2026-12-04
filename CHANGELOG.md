@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## Version 1.35.3-SNAPSHOT - December 3, 2026
+
+### Fixed
+- Runway visual range without the FT suffix is now read as metres, as ICAO
+  specifies (#242). Values are stored as reported with their unit, and the
+  feet values used by Silver are converted from it. Previously metric RVR was
+  stored as feet, about a third of its real value.
+
 ## Version 1.35.2-SNAPSHOT - December 3, 2026
 
 ### Fixed
@@ -21,10 +29,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Golden output renders `minimumVisibility`; TTPP prevailing visibility corrected from 4000 m to 9000 m.
 - UAT discovery script: status updates for closed issues.
-
-### Not changed
-- Three-digit minimum visibility (`0500 300SW`, ENGM) is not recognized and remains in `unparsedMainBody` (station coding error, Reviewed / No Action).
-- TAF parsing and the shared condition handlers are unchanged.
 
 ## Version 1.35.1-SNAPSHOT - November 30, 2026
 

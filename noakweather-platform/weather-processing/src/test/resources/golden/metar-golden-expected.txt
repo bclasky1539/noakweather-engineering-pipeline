@@ -1659,7 +1659,7 @@
   conditions.skyConditions: [SkyCondition[coverage=BROKEN, heightFeet=500, cloudType=null]]
   conditions.temperature: Temperature[celsius=1.0, dewpointCelsius=-1.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
   conditions.pressure: Pressure[value=29.84, unit=INCHES_HG]
-  runwayVisualRange: [RunwayVisualRange[runway=32L, visualRangeFeet=1000, variableLow=null, variableHigh=null, prefix=null, trend=null]]
+  runwayVisualRange: [RunwayVisualRange[runway=32L, visualRange=1000, variableLow=null, variableHigh=null, prefix=null, trend=null, unit=FT]]
   runwayStates: []
   minimumVisibility: null
   recentWeather: []
@@ -1709,7 +1709,7 @@
   conditions.skyConditions: [SkyCondition[coverage=VERTICAL_VISIBILITY, heightFeet=200, cloudType=null]]
   conditions.temperature: Temperature[celsius=10.0, dewpointCelsius=10.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
   conditions.pressure: Pressure[value=30.09, unit=INCHES_HG]
-  runwayVisualRange: [RunwayVisualRange[runway=08L, visualRangeFeet=null, variableLow=800, variableHigh=1000, prefix=null, trend=N], RunwayVisualRange[runway=08R, visualRangeFeet=null, variableLow=1600, variableHigh=2000, prefix=null, trend=N]]
+  runwayVisualRange: [RunwayVisualRange[runway=08L, visualRange=null, variableLow=800, variableHigh=1000, prefix=null, trend=N, unit=FT], RunwayVisualRange[runway=08R, visualRange=null, variableLow=1600, variableHigh=2000, prefix=null, trend=N, unit=FT]]
   runwayStates: []
   minimumVisibility: null
   recentWeather: []
@@ -2359,7 +2359,7 @@
   conditions.skyConditions: [SkyCondition[coverage=VERTICAL_VISIBILITY, heightFeet=200, cloudType=null]]
   conditions.temperature: Temperature[celsius=1.0, dewpointCelsius=0.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
   conditions.pressure: Pressure[value=1017.0, unit=HECTOPASCALS]
-  runwayVisualRange: [RunwayVisualRange[runway=23R, visualRangeFeet=450, variableLow=null, variableHigh=null, prefix=null, trend=N], RunwayVisualRange[runway=23L, visualRangeFeet=350, variableLow=null, variableHigh=null, prefix=null, trend=N]]
+  runwayVisualRange: [RunwayVisualRange[runway=23R, visualRange=450, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M], RunwayVisualRange[runway=23L, visualRange=350, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M]]
   runwayStates: [RunwayState[runway=23R, deposit=DAMP, extent=NOT_REPORTED, depth=NOT_SIGNIFICANT, depthMm=null, friction=MEASURED, frictionValue=0.6, cleared=false, reportNotUpdated=false], RunwayState[runway=23L, deposit=WET_OR_WATER_PATCHES, extent=NOT_REPORTED, depth=MILLIMETRES, depthMm=1, friction=MEASURED, frictionValue=0.5, cleared=false, reportNotUpdated=false]]
   minimumVisibility: null
   recentWeather: []
@@ -3112,4 +3112,24 @@
   parseIssue[0].component: Temperature.dewpointCelsius
   parseIssue[0].rejectedValue: -1.0
   parseIssue[0].reason: Dewpoint above temperature (-2.0°C) within sensor tolerance
+
+=== METAR ENGM 011150Z 19006KT 0500 300SW R19R/0650N R01R/0600D R19L/0900D R01L/0450D DZ FG VV002 07/06 Q1012 NOSIG
+  stationId: ENGM
+  reportType: METAR
+  reportModifier: null
+  unparsedMainBody: 300SW
+  conditions.wind: Wind[directionDegrees=190, speedValue=6, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=KT]
+  conditions.visibility: Visibility[distanceValue=500.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
+  conditions.presentWeather: [PresentWeather[intensity=null, descriptor=null, precipitation=DZ, obscuration=null, other=null, rawCode=DZ], PresentWeather[intensity=null, descriptor=null, precipitation=null, obscuration=FG, other=null, rawCode=FG]]
+  conditions.skyConditions: [SkyCondition[coverage=VERTICAL_VISIBILITY, heightFeet=200, cloudType=null]]
+  conditions.temperature: Temperature[celsius=7.0, dewpointCelsius=6.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.pressure: Pressure[value=1012.0, unit=HECTOPASCALS]
+  runwayVisualRange: [RunwayVisualRange[runway=19R, visualRange=650, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M], RunwayVisualRange[runway=01R, visualRange=600, variableLow=null, variableHigh=null, prefix=null, trend=D, unit=M], RunwayVisualRange[runway=19L, visualRange=900, variableLow=null, variableHigh=null, prefix=null, trend=D, unit=M], RunwayVisualRange[runway=01L, visualRange=450, variableLow=null, variableHigh=null, prefix=null, trend=D, unit=M]]
+  runwayStates: []
+  minimumVisibility: null
+  recentWeather: []
+  recentWeatherNotObservable: false
+  noSignificantChange: true
+  remarks: null
+  parseIssues: 0
 

@@ -23,12 +23,14 @@ import weather.utils.ValidationPatterns;
  * Immutable value object representing runway visual range (RVR) conditions.
  * <p>
  * RVR indicates the horizontal distance a pilot can see down the runway,
- * typically reported when visibility is poor. This is critical information for
- * takeoff and landing decisions.
+ * typically reported when visibility is poor. It is measured by
+ * transmissometers alongside the runway and is more precise than prevailing
+ * visibility.
  * <p>
- * RVR is measured by transmissometers installed alongside runways and is
- * more precise than prevailing visibility. Values are reported in feet in the
- * United States and meters internationally.
+ * Values are stored as reported, with their unit (#242). A group ending in
+ * {@code FT} is in feet (United States, FMH-1); a group without {@code FT} is in
+ * metres (ICAO Annex 3, Appendix 3, 4.3.6). The derived feet and metre values
+ * convert from the reported unit.
  * <p>
  * Runway surface condition groups that share the {@code Rdd/} prefix, including
  * the {@code CLRD} (contamination cleared) form, are not RVR; see {@link RunwayState}.
@@ -41,37 +43,70 @@ import weather.utils.ValidationPatterns;
  * R04L/M0600FT       → Runway 04 Left, less than 600 feet
  * R04L/2200FT/D      → Runway 04 Left, 2200 feet, decreasing
  * R18/1200V1800FT/U  → Runway 18, variable 1200-1800 feet, increasing
+ * R19R/0650N         → Runway 19 Right, 650 metres, no change
+ * R24/P1500N         → Runway 24, greater than 1500 metres, no change
  *
- * @param runway          Runway identifier (e.g., "04L", "22R", "18", "09")
- * @param visualRangeFeet Primary visual range value in feet (null if variable)
- * @param variableLow     Lower bound of variable range in feet (null if not variable)
- * @param variableHigh    Upper bound of variable range in feet (null if not variable)
- * @param prefix          Prefix modifier: "P" (greater than), "M" (less than), or null
- * @param trend           Trend indicator: "D" (decreasing), "N" (no change), "U" (increasing), or null
+ * @param runway       Runway identifier (e.g., "04L", "22R", "18", "09")
+ * @param visualRange  Primary visual range value in feet (null if variable)
+ * @param variableLow  Lower bound of variable range in feet (null if not variable)
+ * @param variableHigh Upper bound of variable range in feet (null if not variable)
+ * @param prefix       Prefix modifier: "P" (greater than), "M" (less than), or null
+ * @param trend        Trend indicator: "D" (decreasing), "N" (no change), "U" (increasing), or null
+ * @param unit         Reported unit: {@link #FEET} or {@link #METRES}
  * @author bclasky1539
  *
  */
 public record RunwayVisualRange(
         String runway,
-        Integer visualRangeFeet,
+        Integer visualRange,
         Integer variableLow,
         Integer variableHigh,
         String prefix,
-        String trend
+        String trend,
+        String unit
 ) {
+
+    /**
+     * RVR reported in feet: the group ends in FT.
+     */
+    public static final String FEET = "FT";
+
+    /**
+     * RVR reported in metres: the group has no FT (ICAO).
+     */
+    public static final String METRES = "M";
+
+    private static final double METRES_PER_FOOT = 0.3048;
+    private static final double FEET_PER_STATUTE_MILE = 5280.0;
 
     /**
      * Compact constructor with validation.
      */
     public RunwayVisualRange {
         validateRunway(runway);
-        validateVisualRange(visualRangeFeet, variableLow, variableHigh);
+        validateVisualRange(visualRange, variableLow, variableHigh);
         validatePrefix(prefix);
         validateTrend(trend);
+        validateUnit(unit);
     }
 
     /**
-     * Factory method for creating a simple RVR with just a runway and value.
+     * RVR in feet, the United States form.
+     *
+     * @param runway       runway identifier
+     * @param visualRange  visual range in feet (null if variable)
+     * @param variableLow  lower bound in feet (null if not variable)
+     * @param variableHigh upper bound in feet (null if not variable)
+     * @param prefix       "P", "M" or null
+     * @param trend        "D", "N", "U" or null
+     */
+    public RunwayVisualRange(String runway, Integer visualRange, Integer variableLow,
+                             Integer variableHigh, String prefix, String trend) {
+        this(runway, visualRange, variableLow, variableHigh, prefix, trend, FEET);
+    }
+
+    /**
+     * Factory method for a simple RVR in feet.
      *
      * @param runway          runway identifier
      * @param visualRangeFeet visual range in feet
@@ -82,7 +117,7 @@ public record RunwayVisualRange(
     }
 
     /**
-     * Factory method for creating a variable RVR.
+     * Factory method for a variable RVR in feet.
      *
      * @param runway  runway identifier
      * @param varLow  lower bound in feet
@@ -116,20 +151,17 @@ public record RunwayVisualRange(
      * Validate visual range values.
      */
     private static void validateVisualRange(Integer visualRange, Integer varLow, Integer varHigh) {
-        // Must have either a single value or a variable range
         if (visualRange == null && (varLow == null || varHigh == null)) {
             throw new IllegalArgumentException(
-                    "Must have either visualRangeFeet or both variableLow and variableHigh"
+                    "Must have either visualRange or both variableLow and variableHigh"
             );
         }
 
-        // Validate visual range if present
         if (visualRange != null && visualRange < 0) {
             throw new InvalidObservationException(
-                    "RunwayVisualRange.visualRangeFeet", String.valueOf(visualRange), "Visual range cannot be negative");
+                    "RunwayVisualRange.visualRange", String.valueOf(visualRange), "Visual range cannot be negative");
         }
 
-        // Validate variable range if present
         if (varLow != null || varHigh != null) {
             validateVariableRange(varLow, varHigh);
         }
@@ -193,6 +225,16 @@ public record RunwayVisualRange(
     }
 
     /**
+     * Validate the reported unit.
+     */
+    private static void validateUnit(String unit) {
+        if (!FEET.equals(unit) && !METRES.equals(unit)) {
+            throw new InvalidObservationException(
+                    "RunwayVisualRange.unit", String.valueOf(unit), "Invalid unit (valid values: FT, M)");
+        }
+    }
+
+    /**
      * Check if this RVR has variable range values.
      *
      * @return true if the range is variable (e.g., 1800V2400), false if fixed
@@ -238,47 +280,71 @@ public record RunwayVisualRange(
     }
 
     /**
-     * Get visual range in statute miles.
-     * <p>
-     * If range is variable, returns the midpoint of the range.
+     * Get the visual range in feet, converted from the reported unit.
+     * Kept under the Bronze key "visualRangeFeet", read by the Silver layer.
+     *
+     * @return visual range in feet, or null if variable
+     */
+    public Integer getVisualRangeFeet() {
+        return toFeet(visualRange);
+    }
+
+    /**
+     * @return lower bound of a variable range in feet, or null if not variable
+     */
+    public Integer getVariableLowFeet() {
+        return toFeet(variableLow);
+    }
+
+    /**
+     * @return upper bound of a variable range in feet, or null if not variable
+     */
+    public Integer getVariableHighFeet() {
+        return toFeet(variableHigh);
+    }
+
+    /**
+     * Get visual range in statute miles. If range is variable, returns the midpoint.
      *
      * @return visual range in statute miles
      */
     public double getVisualRangeStatuteMiles() {
-        if (isVariable()) {
-            // Return midpoint of variable range
-            double avgFeet = (variableLow + variableHigh) / 2.0;
-            return avgFeet / 5280.0;
-        } else if (visualRangeFeet != null) {
-            return visualRangeFeet / 5280.0;
-        }
-        return 0.0;
+        double value = reportedValueOrMidpoint();
+        double feet = FEET.equals(unit) ? value : value / METRES_PER_FOOT;
+        return feet / FEET_PER_STATUTE_MILE;
     }
 
     /**
-     * Get visual range in meters.
-     * <p>
-     * If range is variable, returns the midpoint of the range.
+     * Get visual range in meters. If range is variable, returns the midpoint.
      *
      * @return visual range in meters
      */
     public double getVisualRangeMeters() {
+        double value = reportedValueOrMidpoint();
+        return FEET.equals(unit) ? value * METRES_PER_FOOT : value;
+    }
+
+    private double reportedValueOrMidpoint() {
         if (isVariable()) {
-            // Return midpoint of variable range
-            double avgFeet = (variableLow + variableHigh) / 2.0;
-            return avgFeet * 0.3048;
-        } else if (visualRangeFeet != null) {
-            return visualRangeFeet * 0.3048;
+            return (variableLow + variableHigh) / 2.0;
         }
-        return 0.0;
+        return visualRange != null ? visualRange : 0.0;
+    }
+
+    private Integer toFeet(Integer value) {
+        if (value == null) {
+            return null;
+        }
+        return FEET.equals(unit) ? value : (int) Math.round(value / METRES_PER_FOOT);
     }
 
     /**
-     * Get a human-readable summary of the RVR.
+     * Get a human-readable summary of the RVR, in the reported unit.
      *
      * @return formatted string describing the RVR
      */
     public String getSummary() {
+        String unitLabel = FEET.equals(unit) ? " feet" : " metres";
         StringBuilder sb = new StringBuilder();
         sb.append("Runway ").append(runway).append(": ");
 
@@ -289,9 +355,9 @@ public record RunwayVisualRange(
         }
 
         if (isVariable()) {
-            sb.append(variableLow).append(" to ").append(variableHigh).append(" feet");
+            sb.append(variableLow).append(" to ").append(variableHigh).append(unitLabel);
         } else {
-            sb.append(visualRangeFeet).append(" feet");
+            sb.append(visualRange).append(unitLabel);
         }
 
         if (trend != null && !trend.isBlank()) {
@@ -304,16 +370,17 @@ public record RunwayVisualRange(
     @SuppressWarnings("NullableProblems")
     @Override
     public String toString() {
+        String suffix = FEET.equals(unit) ? "ft" : "m";
         StringBuilder sb = new StringBuilder("RunwayVisualRange{runway='").append(runway).append("'");
 
-        if (visualRangeFeet != null) {
+        if (visualRange != null) {
             sb.append(", visualRange=");
             if (prefix != null && !prefix.isBlank()) sb.append(prefix);
-            sb.append(visualRangeFeet).append("ft");
+            sb.append(visualRange).append(suffix);
         } else if (isVariable()) {
             sb.append(", variable=");
             if (prefix != null && !prefix.isBlank()) sb.append(prefix);
-            sb.append(variableLow).append("-").append(variableHigh).append("ft");
+            sb.append(variableLow).append("-").append(variableHigh).append(suffix);
         }
 
         if (trend != null && !trend.isBlank()) {

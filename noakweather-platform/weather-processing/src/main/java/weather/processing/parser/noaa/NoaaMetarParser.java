@@ -486,8 +486,11 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         // Extract trend (slash form after FT, or bare letter after a metre value)
         String trend = extractRvrTrend(matcher.group("trend"), matcher.group("unit"), runwayName);
 
+        // FT means feet (FMH-1); no FT means metres (ICAO Annex 3) (#242)
+        String unit = "FT".equals(matcher.group("unit")) ? RunwayVisualRange.FEET : RunwayVisualRange.METRES;
+
         // Create and add RVR
-        createAndAddRvr(runwayName, range, prefix, trend);
+        createAndAddRvr(runwayName, range, prefix, trend, unit);
     }
 
     /**
@@ -570,21 +573,22 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @param prefix     The M/P prefix
      * @param trend      The trend indicator
      */
-    private void createAndAddRvr(String runwayName, RvrRange range, String prefix, String trend) {
+    private void createAndAddRvr(String runwayName, RvrRange range, String prefix, String trend, String unit) {
         RunwayVisualRange rvr = new RunwayVisualRange(
                 runwayName,
                 range.visualRange(),
                 range.variableLow(),
                 range.variableHigh(),
                 prefix,
-                trend
+                trend,
+                unit
         );
 
         weatherData.addRunwayVisualRange(rvr);
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("RVR: Runway {}, Visual Range: {}, Variable: {}-{}, Prefix: {}, Trend: {}",
-                    runwayName, range.visualRange(), range.variableLow(), range.variableHigh(), prefix, trend);
+            LOGGER.debug("RVR: Runway {}, Visual Range: {}, Variable: {}-{}, Prefix: {}, Trend: {}, Unit: {}",
+                    runwayName, range.visualRange(), range.variableLow(), range.variableHigh(), prefix, trend, unit);
         }
     }
 
