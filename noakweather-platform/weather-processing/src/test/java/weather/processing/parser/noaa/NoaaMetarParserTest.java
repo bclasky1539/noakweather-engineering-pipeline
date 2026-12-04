@@ -1134,7 +1134,7 @@ class NoaaMetarParserTest {
     }
 
     @Test
-    @DisplayName("Minimum visibility (#241): invalid direction is rejected; prevailing preserved")
+    @DisplayName("Minimum visibility: invalid direction is rejected; prevailing preserved")
     void testMinimumVisibility_InvalidDirection_Rejected() {
         ParseResult<NoaaWeatherData> result = parser.parse(
                 "METAR UEEE 180000Z 07001MPS 0350 0250EW FG VV003 M40/M43 Q1027");
@@ -1439,6 +1439,38 @@ class NoaaMetarParserTest {
         PresentWeather fog = weatherList.get(1);
         assertThat(fog.rawCode()).isEqualTo("FG");
         assertThat(fog.obscuration()).isEqualTo("FG");
+    }
+
+    @Test
+    @DisplayName("Should not create a weather entry from the lone '-' in a spaced range (CYCG, #229)")
+    void testLoneHyphenInRemarks_NoWeatherEntry_CYCG() {
+        ParseResult<NoaaWeatherData> result = parser.parse(
+                "METAR CYCG 241800Z 13002KT 3SM -SN FEW005 SCT017 OVC038 01/00 A3026 "
+                        + "RMK ST2SC1SC5 LO CLD S - NE SLP270");
+
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getRemarks().directionalWeather()).as("no 'Light: NE' entry").isNull();
+        assertThat(data.getRemarks().freeText()).contains("LO CLD S - NE");
+        assertThat(data.getRemarks().seaLevelPressure()).isNotNull();
+
+        // The real light snow in the main body is unaffected
+        assertThat(data.getConditions().presentWeather()).singleElement()
+                .satisfies(wx -> {
+                    assertThat(wx.isLight()).isTrue();
+                    assertThat(wx.precipitation()).isEqualTo("SN");
+                });
+    }
+
+    @Test
+    @DisplayName("Should leave a lone '-' in the main body unparsed, not as weather")
+    void testLoneHyphenInMainBody_Unparsed() {
+        ParseResult<NoaaWeatherData> result =
+                parser.parse("METAR KJFK 151751Z 27012KT 10SM - FEW250 22/12 A3012");
+
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getConditions().presentWeather()).isEmpty();
+        assertThat(data.getUnparsedMainBody()).isEqualTo("-");
+        assertThat(data.getConditions().skyConditions()).hasSize(1);
     }
 
     // ========== RECENT WEATHER TESTS ==========

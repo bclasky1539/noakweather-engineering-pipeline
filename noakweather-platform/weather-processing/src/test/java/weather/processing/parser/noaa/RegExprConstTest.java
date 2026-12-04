@@ -22,6 +22,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import weather.exception.InvalidObservationException;
+import weather.model.components.PresentWeather;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -403,6 +405,38 @@ class RegExprConstTest {
     @DisplayName("PRESENT_WEATHER_PATTERN should not match recent weather groups")
     void testPresentWeatherPattern_RejectsRecentWeather(String input) {
         assertThat(RegExprConst.PRESENT_WEATHER_PATTERN.matcher(input).find()).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-", "+", "VC"})
+    @DisplayName("Should reject a code that is only an intensity or vicinity marker")
+    void testParse_IntensityOnly_Rejected(String code) {
+        assertThatThrownBy(() -> PresentWeather.parse(code))
+                .isInstanceOf(InvalidObservationException.class)
+                .hasMessageContaining("no phenomenon");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-SN, -, SN", "+RA, +, RA", "VCSH, VC, "})
+    @DisplayName("Should still parse intensity attached to a weather code")
+    void testParse_IntensityWithPhenomenon(String code, String intensity, String precipitation) {
+        PresentWeather wx = PresentWeather.parse(code);
+        assertThat(wx.intensity()).isEqualTo(intensity);
+        assertThat(wx.precipitation()).isEqualTo(precipitation);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"- NE", "+ N", "VC S"})
+    @DisplayName("PRESENT_WEATHER_PATTERN should not match a lone intensity or vicinity marker")
+    void testPresentWeatherPattern_LoneMarker_NoMatch(String input) {
+        assertThat(RegExprConst.PRESENT_WEATHER_PATTERN.matcher(input).find()).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-SN ", "+TSRA ", "VCSH ", "// "})
+    @DisplayName("PRESENT_WEATHER_PATTERN should still match weather with a phenomenon")
+    void testPresentWeatherPattern_WithPhenomenon_Matches(String input) {
+        assertThat(RegExprConst.PRESENT_WEATHER_PATTERN.matcher(input).find()).isTrue();
     }
 
     // ========== REMARKS PATTERNS ==========
@@ -909,7 +943,7 @@ class RegExprConstTest {
         Matcher matcher = RegExprConst.CLOUD_OKTA_PATTERN.matcher(input);
 
         // The boundary after the cloud code rejects "CI9" outright rather
-        // than falling back to a bare "CI" match with the "9" ignored (#225)
+        // than falling back to a bare "CI" match with the "9" ignored
         assertThat(matcher.find()).isFalse();
     }
 
@@ -995,7 +1029,7 @@ class RegExprConstTest {
     }
 
     @Test
-    @DisplayName("CLOUD_OKTA_PATTERN should capture a direction chain separately from location (#225)")
+    @DisplayName("CLOUD_OKTA_PATTERN should capture a direction chain separately from location")
     void testCloudOktaPattern_LocationAndDirectionChain() {
         String input = "ACC DSNT N AND W";
         Matcher matcher = RegExprConst.CLOUD_OKTA_PATTERN.matcher(input);
@@ -1008,7 +1042,7 @@ class RegExprConstTest {
     }
 
     @Test
-    @DisplayName("CLOUD_OKTA_PATTERN should capture a direction range followed by movement (#225)")
+    @DisplayName("CLOUD_OKTA_PATTERN should capture a direction range followed by movement")
     void testCloudOktaPattern_DirectionRangeWithMovement() {
         String input = "ACSL SW-S MOV E";
         Matcher matcher = RegExprConst.CLOUD_OKTA_PATTERN.matcher(input);
@@ -1029,7 +1063,7 @@ class RegExprConstTest {
             "CCSL E,   CCSL",
             "CBMAM W,  CBMAM"
     })
-    @DisplayName("CLOUD_OKTA_PATTERN should match the full significant cloud code, not a shorter prefix (#225)")
+    @DisplayName("CLOUD_OKTA_PATTERN should match the full significant cloud code, not a shorter prefix")
     void testCloudOktaPattern_LongestCodeWins(String input, String expectedCloud) {
         Matcher matcher = RegExprConst.CLOUD_OKTA_PATTERN.matcher(input);
 
@@ -3034,7 +3068,7 @@ class RegExprConstTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"NOSIG", "NOSIG ", "NOSIG RMK"})
-    @DisplayName("NO_SIG_CHANGE_PATTERN should match NOSIG at end of text or before another token (#211)")
+    @DisplayName("NO_SIG_CHANGE_PATTERN should match NOSIG at end of text or before another token")
     void testNoSigChangePattern_TokenBoundary(String input) {
         Matcher matcher = RegExprConst.NO_SIG_CHANGE_PATTERN.matcher(input);
 
@@ -3043,7 +3077,7 @@ class RegExprConstTest {
     }
 
     @Test
-    @DisplayName("NO_SIG_CHANGE_PATTERN should not match a token that only starts with NOSIG (#211)")
+    @DisplayName("NO_SIG_CHANGE_PATTERN should not match a token that only starts with NOSIG")
     void testNoSigChangePattern_NotPartOfLongerToken() {
         assertThat(RegExprConst.NO_SIG_CHANGE_PATTERN.matcher("NOSIGX").find()).isFalse();
     }
@@ -3425,20 +3459,20 @@ class RegExprConstTest {
     @ParameterizedTest
     @ValueSource(strings = {"TEMPO 5000-TSRA", "TEMPO 4000 +RA BKN008", "BECMG FM1300 9999 NSW",
             "PROB30 TSRA", "FM1300 24010KT", "TEMPO"})
-    @DisplayName("METAR trend start matches METAR trend indicators (#211)")
+    @DisplayName("METAR trend start matches METAR trend indicators")
     void metarTrendStartMatches(String text) {
         assertThat(RegExprConst.METAR_TREND_START_PATTERN.matcher(text).find()).isTrue();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"TEMPOX 5000", "BKN014 TEMPO 5000", "FM12 24010KT", "NOSIG", "8000-RA"})
-    @DisplayName("METAR trend start does not match other tokens or a trend later in the text (#211)")
+    @DisplayName("METAR trend start does not match other tokens or a trend later in the text")
     void metarTrendStartDoesNotMatch(String text) {
         assertThat(RegExprConst.METAR_TREND_START_PATTERN.matcher(text).find()).isFalse();
     }
 
     @Test
-    @DisplayName("TAF TEMPO pattern does not match a METAR trend, which has no validity period (#211)")
+    @DisplayName("TAF TEMPO pattern does not match a METAR trend, which has no validity period")
     void tafTempoPatternDoesNotMatchMetarTrend() {
         assertThat(RegExprConst.TEMPO_PATTERN.matcher("TEMPO 5000-TSRA ").find()).isFalse();
     }

@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import weather.exception.InvalidObservationException;
 
 import static org.assertj.core.api.Assertions.*;
@@ -708,5 +709,23 @@ class PresentWeatherTest {
             assertThat(weather.precipitation()).isEqualTo("RA");
             assertThat(weather.other()).isEqualTo("XX");
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-", "+", "VC"})
+    @DisplayName("Should reject a code that is only an intensity or vicinity marker")
+    void testParse_IntensityOnly_Rejected(String code) {
+        assertThatThrownBy(() -> PresentWeather.parse(code))
+                .isInstanceOf(InvalidObservationException.class)
+                .hasMessageContaining("no phenomenon");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-SN, -, SN", "+RA, +, RA", "VCSH, VC, "})
+    @DisplayName("Should still parse intensity attached to a weather code")
+    void testParse_IntensityWithPhenomenon(String code, String intensity, String precipitation) {
+        PresentWeather wx = PresentWeather.parse(code);
+        assertThat(wx.intensity()).isEqualTo(intensity);
+        assertThat(wx.precipitation()).isEqualTo(precipitation);
     }
 }
