@@ -219,13 +219,7 @@ class NoaaAviationWeatherParserTest {
         }
 
         @ParameterizedTest
-        @CsvSource({
-                "'10SM ', 10.0, 'whole number'",
-                "'1/2SM ', 0.5, 'simple fraction'",
-                "'1 1/2SM ', 1.5, 'mixed fraction'",
-                "'3/4SM ', 0.75, 'three-quarter fraction'",
-                "'2 3/4SM ', 2.75, 'mixed fraction with 3/4'"
-        })
+        @CsvSource({"'10SM ', 10.0, 'whole number'", "'1/2SM ', 0.5, 'simple fraction'", "'1 1/2SM ', 1.5, 'mixed fraction'", "'3/4SM ', 0.75, 'three-quarter fraction'", "'2 3/4SM ', 2.75, 'mixed fraction with 3/4'"})
         @DisplayName("handleVisibility should parse statute miles in various formats")
         void testHandleVisibility_StatuteMiles(String input, double expectedMiles, String scenario) {
             Matcher matcher = VISIBILITY_PATTERN.matcher(input);
@@ -234,13 +228,9 @@ class NoaaAviationWeatherParserTest {
             parser.handleVisibility(matcher);
             WeatherConditions conditions = parser.buildConditions();
 
-            assertThat(conditions.visibility())
-                    .as("Visibility should be present for: %s", scenario)
-                    .isNotNull();
+            assertThat(conditions.visibility()).as("Visibility should be present for: %s", scenario).isNotNull();
             Visibility vis = conditions.visibility();
-            assertThat(vis.toStatuteMiles())
-                    .as("Statute miles should match for: %s", scenario)
-                    .isEqualTo(expectedMiles);
+            assertThat(vis.toStatuteMiles()).as("Statute miles should match for: %s", scenario).isEqualTo(expectedMiles);
         }
 
         @Test
@@ -298,15 +288,7 @@ class NoaaAviationWeatherParserTest {
     class FractionalDistanceTests {
 
         @ParameterizedTest
-        @CsvSource({
-                "10, 10.0",
-                "1/2, 0.5",
-                "1/4, 0.25",
-                "3/4, 0.75",
-                "1 1/2, 1.5",
-                "2 1/4, 2.25",
-                "5 3/4, 5.75"
-        })
+        @CsvSource({"10, 10.0", "1/2, 0.5", "1/4, 0.25", "3/4, 0.75", "1 1/2, 1.5", "2 1/4, 2.25", "5 3/4, 5.75"})
         @DisplayName("parseFractionalDistance should parse various formats")
         void testParseFractionalDistance(String input, double expected) {
             double result = parser.parseFractionalDistance(input);
@@ -323,11 +305,10 @@ class NoaaAviationWeatherParserTest {
         @ParameterizedTest
         @ValueSource(strings = {"1/0", "0/0", "1 1/0", "3/00"})
         void testZeroDenominatorRejected(String distance) {
-            assertThatThrownBy(() -> parser.parseFractionalDistance(distance))
-                    .isInstanceOfSatisfying(InvalidObservationException.class, e -> {
-                        assertThat(e.getComponent()).isEqualTo("Visibility.distanceValue");
-                        assertThat(e.getMessage()).startsWith("Fraction denominator cannot be zero: ");
-                    });
+            assertThatThrownBy(() -> parser.parseFractionalDistance(distance)).isInstanceOfSatisfying(InvalidObservationException.class, e -> {
+                assertThat(e.getComponent()).isEqualTo("Visibility.distanceValue");
+                assertThat(e.getMessage()).startsWith("Fraction denominator cannot be zero: ");
+            });
         }
     }
 
@@ -571,11 +552,7 @@ class NoaaAviationWeatherParserTest {
         }
 
         @ParameterizedTest
-        @CsvSource({
-                "'Q1013 ', 1013.0, 'International Q-prefix format'",
-                "'QNH1013 ', 1013.0, 'QNH format'",
-                "'998 ', 998.0, 'Value-based heuristic, no prefix/suffix'"
-        })
+        @CsvSource({"'Q1013 ', 1013.0, 'International Q-prefix format'", "'QNH1013 ', 1013.0, 'QNH format'", "'998 ', 998.0, 'Value-based heuristic, no prefix/suffix'"})
         @DisplayName("handleAltimeter should parse hectopascal formats correctly")
         void testHandleAltimeter_HectopascalFormats(String input, double expectedValue, String scenario) {
             parser.initializeSharedState();
@@ -721,17 +698,8 @@ class NoaaAviationWeatherParserTest {
     class CoverageParsingTests {
 
         @ParameterizedTest
-        @CsvSource({
-                "SKC, SKC",
-                "CLR, CLR",
-                "NSC, NSC",
-                "NCD, NSC",  // NCD treated as NSC
-                "FEW, FEW",
-                "SCT, SCATTERED",
-                "BKN, BROKEN",
-                "OVC, OVERCAST",
-                "VV, VERTICAL_VISIBILITY",
-                "0VC, OVERCAST",  // OCR error: 0→O
+        @CsvSource({"SKC, SKC", "CLR, CLR", "NSC, NSC", "NCD, NSC",  // NCD treated as NSC
+                "FEW, FEW", "SCT, SCATTERED", "BKN, BROKEN", "OVC, OVERCAST", "VV, VERTICAL_VISIBILITY", "0VC, OVERCAST",  // OCR error: 0→O
                 "SCK, SKC"        // OCR error: K→C
         })
         @DisplayName("parseCoverage should handle various formats")
@@ -743,25 +711,19 @@ class NoaaAviationWeatherParserTest {
         @Test
         @DisplayName("parseCoverage should throw exception for null")
         void testParseCoverage_Null() {
-            assertThatThrownBy(() -> parser.parseCoverage(null))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("cannot be null");
+            assertThatThrownBy(() -> parser.parseCoverage(null)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("cannot be null");
         }
 
         @Test
         @DisplayName("parseCoverage should throw exception for blank")
         void testParseCoverage_Blank() {
-            assertThatThrownBy(() -> parser.parseCoverage(""))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("cannot be null or blank");
+            assertThatThrownBy(() -> parser.parseCoverage("")).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("cannot be null or blank");
         }
 
         @Test
         @DisplayName("parseCoverage should throw exception for unknown coverage")
         void testParseCoverage_Unknown() {
-            assertThatThrownBy(() -> parser.parseCoverage("XXX"))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("Unknown sky coverage");
+            assertThatThrownBy(() -> parser.parseCoverage("XXX")).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Unknown sky coverage");
         }
     }
 
@@ -795,9 +757,7 @@ class NoaaAviationWeatherParserTest {
         @Test
         @DisplayName("parseHeight should throw exception for VV without height")
         void testParseHeight_VerticalVisibilityRequiresHeight() {
-            assertThatThrownBy(() -> parser.parseHeight(null, SkyCoverage.VERTICAL_VISIBILITY))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("must have height");
+            assertThatThrownBy(() -> parser.parseHeight(null, SkyCoverage.VERTICAL_VISIBILITY)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("must have height");
         }
 
         @Test
@@ -810,9 +770,7 @@ class NoaaAviationWeatherParserTest {
         @Test
         @DisplayName("parseHeight should throw exception for invalid format")
         void testParseHeight_Invalid() {
-            assertThatThrownBy(() -> parser.parseHeight("ABC", SkyCoverage.FEW))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("Invalid cloud height");
+            assertThatThrownBy(() -> parser.parseHeight("ABC", SkyCoverage.FEW)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Invalid cloud height");
         }
     }
 
@@ -899,13 +857,11 @@ class NoaaAviationWeatherParserTest {
         @Test
         void testDomainRejectionLoggedAtDebugWithComponent() {
             try (LogCapture logs = LogCapture.of(REJECTED, Level.DEBUG)) {
-                NoaaAviationWeatherParser.logRejected("altimeter", "A9999",
-                        new InvalidObservationException("Pressure.value", "99.99", "Pressure out of range"));
+                NoaaAviationWeatherParser.logRejected("altimeter", "A9999", new InvalidObservationException("Pressure.value", "99.99", "Pressure out of range"));
 
                 assertThat(logs.events()).singleElement().satisfies(event -> {
                     assertThat(event.getLevel()).isEqualTo(Level.DEBUG);
-                    assertThat(event.getMessage().getFormattedMessage())
-                            .isEqualTo("Rejected altimeter 'A9999' [Pressure.value]: Pressure out of range: 99.99");
+                    assertThat(event.getMessage().getFormattedMessage()).isEqualTo("Rejected altimeter 'A9999' [Pressure.value]: Pressure out of range: 99.99");
                 });
             }
         }
@@ -913,20 +869,16 @@ class NoaaAviationWeatherParserTest {
         @Test
         void testNumberFormatRejectionLoggedWithoutComponent() {
             try (LogCapture logs = LogCapture.of(REJECTED, Level.DEBUG)) {
-                NoaaAviationWeatherParser.logRejected("pressure", "29X2",
-                        new NumberFormatException("For input string: \"29X2\""));
+                NoaaAviationWeatherParser.logRejected("pressure", "29X2", new NumberFormatException("For input string: \"29X2\""));
 
-                assertThat(logs.events()).singleElement()
-                        .extracting(event -> event.getMessage().getFormattedMessage())
-                        .isEqualTo("Rejected pressure '29X2': For input string: \"29X2\"");
+                assertThat(logs.events()).singleElement().extracting(event -> event.getMessage().getFormattedMessage()).isEqualTo("Rejected pressure '29X2': For input string: \"29X2\"");
             }
         }
 
         @Test
         void testNothingLoggedWhenDebugDisabled() {
             try (LogCapture logs = LogCapture.of(REJECTED, Level.INFO)) {
-                NoaaAviationWeatherParser.logRejected("altimeter", "A9999",
-                        new InvalidObservationException("Pressure.value", "99.99", "Pressure out of range"));
+                NoaaAviationWeatherParser.logRejected("altimeter", "A9999", new InvalidObservationException("Pressure.value", "99.99", "Pressure out of range"));
 
                 assertThat(logs.events()).isEmpty();
             }
@@ -1011,6 +963,11 @@ class NoaaAviationWeatherParserTest {
         @Override
         public WeatherConditions buildConditions() {
             return super.buildConditions();
+        }
+
+        @Override
+        protected String conditionsSection() {
+            return "test conditions";
         }
     }
 

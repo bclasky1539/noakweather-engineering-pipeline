@@ -77,17 +77,10 @@ class NoaaTafParserTest {
         }
 
         @ParameterizedTest
-        @CsvSource({
-                "'TAF KJFK 151800Z 1518/1624 18010KT P6SM FEW250', 'standard TAF'",
-                "'2025/12/15 20:57 TAF AMD KCLT 151953Z 1520/1624 VRB02KT P6SM FEW250', 'TAF with date prefix'",
-                "'TAF AMD KJFK 151800Z 1518/1624 18010KT P6SM FEW250', 'TAF with AMD modifier'",
-                "'TAF COR KJFK 151800Z 1518/1624 18010KT P6SM FEW250', 'TAF with COR modifier'"
-        })
+        @CsvSource({"'TAF KJFK 151800Z 1518/1624 18010KT P6SM FEW250', 'standard TAF'", "'2025/12/15 20:57 TAF AMD KCLT 151953Z 1520/1624 VRB02KT P6SM FEW250', 'TAF with date prefix'", "'TAF AMD KJFK 151800Z 1518/1624 18010KT P6SM FEW250', 'TAF with AMD modifier'", "'TAF COR KJFK 151800Z 1518/1624 18010KT P6SM FEW250', 'TAF with COR modifier'"})
         @DisplayName("Should correctly identify valid TAF formats")
         void testCanParse_ValidTAFs(String taf, String description) {
-            assertThat(parser.canParse(taf))
-                    .as("Should parse TAF: %s", description)
-                    .isTrue();
+            assertThat(parser.canParse(taf)).as("Should parse TAF: %s", description).isTrue();
         }
 
         @Test
@@ -199,11 +192,7 @@ class NoaaTafParserTest {
         }
 
         @ParameterizedTest
-        @CsvSource({
-                ", 'null or empty', 'null input'",
-                "'', 'null or empty', 'empty string'",
-                "'INVALID DATA', 'not a valid TAF', 'invalid data'"
-        })
+        @CsvSource({", 'null or empty', 'null input'", "'', 'null or empty', 'empty string'", "'INVALID DATA', 'not a valid TAF', 'invalid data'"})
         @DisplayName("Should handle invalid TAF inputs")
         void testParseInvalidInputs(String input, String expectedErrorFragment, String description) {
             ParseResult<NoaaWeatherData> result = parser.parse(input);
@@ -512,8 +501,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse single FM group")
         void testParseSingleFM() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "FM152100 21015KT P6SM FEW100";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "FM152100 21015KT P6SM FEW100";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -537,9 +525,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse multiple FM groups")
         void testParseMultipleFM() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "FM152100 21015KT P6SM FEW100 " +
-                    "FM160300 18010KT P6SM SKC";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "FM152100 21015KT P6SM FEW100 " + "FM160300 18010KT P6SM SKC";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -557,8 +543,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse FM with complete weather conditions")
         void testParseFMWithCompleteConditions() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "FM160000 27020G30KT 3SM -SHRA BKN015CB";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "FM160000 27020G30KT 3SM -SHRA BKN015CB";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -578,8 +563,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse FM at minute precision")
         void testParseFMWithMinutes() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "FM152145 21015KT P6SM FEW100";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "FM152145 21015KT P6SM FEW100";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -602,8 +586,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse single TEMPO group")
         void testParseSingleTEMPO() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "TEMPO 1520/1523 5SM -RA BKN020";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "TEMPO 1520/1523 5SM -RA BKN020";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -623,8 +606,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse TEMPO with time period")
         void testParseTEMPOTimePeriod() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "TEMPO 1520/1523 5SM -RA BKN020";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "TEMPO 1520/1523 5SM -RA BKN020";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -646,9 +628,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse multiple TEMPO groups")
         void testParseMultipleTEMPO() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "TEMPO 1520/1523 5SM -RA BKN020 " +
-                    "TEMPO 1600/1606 3SM -SN OVC015";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "TEMPO 1520/1523 5SM -RA BKN020 " + "TEMPO 1600/1606 3SM -SN OVC015";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -665,8 +645,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse TEMPO with complete conditions")
         void testParseTEMPOWithCompleteConditions() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "TEMPO 1520/1523 27025G35KT 1SM +TSRA OVC010CB";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "TEMPO 1520/1523 27025G35KT 1SM +TSRA OVC010CB";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -692,8 +671,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse single BECMG group")
         void testParseSingleBECMG() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "BECMG 1520/1522 21015KT";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "BECMG 1520/1522 21015KT";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -713,8 +691,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse BECMG with time period")
         void testParseBECMGTimePeriod() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "BECMG 1521/1523 21015KT";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "BECMG 1521/1523 21015KT";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -734,8 +711,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse BECMG with visibility change")
         void testParseBECMGWithVisibility() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "BECMG 1520/1522 3SM BR";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "BECMG 1520/1522 3SM BR";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -758,8 +734,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse PROB30 group")
         void testParsePROB30() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "PROB30 1520/1523 3SM -SHRA BKN020";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "PROB30 1520/1523 3SM -SHRA BKN020";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -778,8 +753,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse PROB40 group")
         void testParsePROB40() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "PROB40 1520/1523 2SM +TSRA BKN015CB";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "PROB40 1520/1523 2SM +TSRA BKN015CB";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -794,8 +768,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse PROB with time period")
         void testParsePROBTimePeriod() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "PROB30 1520/1602 1SM +SN OVC010";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "PROB30 1520/1602 1SM +SN OVC010";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -824,9 +797,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse TAF with FM and TEMPO")
         void testParseFMAndTEMPO() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "FM152100 21015KT P6SM FEW100 " +
-                    "TEMPO 1523/1602 5SM -RA BKN020";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "FM152100 21015KT P6SM FEW100 " + "TEMPO 1523/1602 5SM -RA BKN020";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -844,11 +815,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse TAF with all change group types")
         void testParseAllChangeGroupTypes() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "FM152100 21015KT P6SM FEW100 " +
-                    "TEMPO 1523/1602 5SM -RA BKN020 " +
-                    "BECMG 1603/1605 27020KT " +
-                    "PROB30 1608/1612 2SM +TSRA OVC015CB";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "FM152100 21015KT P6SM FEW100 " + "TEMPO 1523/1602 5SM -RA BKN020 " + "BECMG 1603/1605 27020KT " + "PROB30 1608/1612 2SM +TSRA OVC015CB";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -868,11 +835,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse TAF with multiple FM groups and TEMPO")
         void testParseMultipleFMWithTEMPO() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "FM152100 21015KT P6SM FEW100 " +
-                    "FM160000 27020KT P6SM SCT080 " +
-                    "TEMPO 1603/1606 5SM -SHRA BKN030 " +
-                    "FM160900 18010KT P6SM SKC";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "FM152100 21015KT P6SM FEW100 " + "FM160000 27020KT P6SM SCT080 " + "TEMPO 1603/1606 5SM -SHRA BKN030 " + "FM160900 18010KT P6SM SKC";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -893,8 +856,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse maximum temperature forecast")
         void testParseMaxTemperature() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "TX28/1521Z";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "TX28/1521Z";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -909,8 +871,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse minimum temperature forecast")
         void testParseMinTemperature() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "TN12/1612Z";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "TN12/1612Z";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -925,8 +886,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse both max and min temperature forecasts")
         void testParseMaxAndMinTemperatures() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "TX28/1521Z TN12/1612Z";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "TX28/1521Z TN12/1612Z";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -941,8 +901,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse negative temperature forecast")
         void testParseNegativeTemperature() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "TNM05/1612Z";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "TNM05/1612Z";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -956,8 +915,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse temperature forecast with time")
         void testParseTemperatureForecastTime() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "TX28/1521Z";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "TX28/1521Z";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -965,8 +923,7 @@ class NoaaTafParserTest {
             assertThat(result.getData()).isPresent();
             NoaaTafData data = (NoaaTafData) result.getData().get();
 
-            LocalDateTime forecastTime = LocalDateTime.ofInstant(
-                    data.getMaxTemperatureTime(), ZoneOffset.UTC);
+            LocalDateTime forecastTime = LocalDateTime.ofInstant(data.getMaxTemperatureTime(), ZoneOffset.UTC);
             assertThat(forecastTime.getDayOfMonth()).isEqualTo(15);
             assertThat(forecastTime.getHour()).isEqualTo(21);
         }
@@ -981,9 +938,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse real TAF from KJFK")
         void testRealTAF_KJFK() {
-            String taf = "TAF KJFK 151730Z 1518/1624 18012KT P6SM FEW250 " +
-                    "FM152100 21015KT P6SM FEW250 " +
-                    "FM160300 24012KT P6SM SCT250";
+            String taf = "TAF KJFK 151730Z 1518/1624 18012KT P6SM FEW250 " + "FM152100 21015KT P6SM FEW250 " + "FM160300 24012KT P6SM SCT250";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -997,10 +952,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse real TAF from KCLT with AMD")
         void testRealTAF_KCLT_AMD() {
-            String taf = "2025/12/15 20:57 " +
-                    "TAF AMD KCLT 151953Z 1520/1624 VRB02KT P6SM FEW250 " +
-                    "FM152100 21005KT P6SM SCT250 " +
-                    "FM160400 20007KT P6SM BKN250";
+            String taf = "2025/12/15 20:57 " + "TAF AMD KCLT 151953Z 1520/1624 VRB02KT P6SM FEW250 " + "FM152100 21005KT P6SM SCT250 " + "FM160400 20007KT P6SM BKN250";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -1015,10 +967,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse complex TAF with TEMPO and weather")
         void testComplexTAF_WithTEMPO() {
-            String taf = "TAF KLGA 151800Z 1518/1624 27015G25KT P6SM SCT050 BKN100 " +
-                    "FM152200 28018G28KT P6SM BKN040 " +
-                    "TEMPO 1522/1602 5SM -SHRA BKN030 " +
-                    "FM160200 30012KT P6SM BKN050";
+            String taf = "TAF KLGA 151800Z 1518/1624 27015G25KT P6SM SCT050 BKN100 " + "FM152200 28018G28KT P6SM BKN040 " + "TEMPO 1522/1602 5SM -SHRA BKN030 " + "FM160200 30012KT P6SM BKN050";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -1036,10 +985,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse TAF with PROB and thunderstorms")
         void testTAF_WithPROBAndThunderstorms() {
-            String taf = "TAF KATL 151730Z 1518/1624 20012KT P6SM SCT040 BKN100 " +
-                    "FM152100 22015G25KT P6SM SCT030 BKN080 " +
-                    "PROB30 1521/1524 3SM TSRA BKN025CB " +
-                    "FM160000 25012KT P6SM FEW040 SCT250";
+            String taf = "TAF KATL 151730Z 1518/1624 20012KT P6SM SCT040 BKN100 " + "FM152100 22015G25KT P6SM SCT030 BKN080 " + "PROB30 1521/1524 3SM TSRA BKN025CB " + "FM160000 25012KT P6SM FEW040 SCT250";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -1058,9 +1004,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse TAF with temperature forecasts")
         void testTAF_WithTemperatureForecasts() {
-            String taf = "TAF KORD 151730Z 1518/1624 27012KT P6SM SCT100 " +
-                    "TX24/1521Z TN08/1612Z " +
-                    "FM152100 28015KT P6SM FEW100";
+            String taf = "TAF KORD 151730Z 1518/1624 27012KT P6SM SCT100 " + "TX24/1521Z TN08/1612Z " + "FM152100 28015KT P6SM FEW100";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -1074,10 +1018,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse TAF with BECMG and visibility reduction")
         void testTAF_WithBECMGAndVisibility() {
-            String taf = "TAF KSFO 151730Z 1518/1624 29012KT P6SM FEW015 FEW200 " +
-                    "FM152300 30015KT P6SM FEW020 " +
-                    "BECMG 1603/1605 4SM BR " +
-                    "FM160900 VRB03KT 1SM BR OVC005";
+            String taf = "TAF KSFO 151730Z 1518/1624 29012KT P6SM FEW015 FEW200 " + "FM152300 30015KT P6SM FEW020 " + "BECMG 1603/1605 4SM BR " + "FM160900 VRB03KT 1SM BR OVC005";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -1095,9 +1036,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse international TAF with metric visibility")
         void testInternationalTAF_MetricVisibility() {
-            String taf = "TAF EGLL 151700Z 1518/1624 27015KT 9999 SCT030 " +
-                    "TEMPO 1518/1522 5000 -RA BKN015 " +
-                    "FM160000 30012KT 9999 FEW020";
+            String taf = "TAF EGLL 151700Z 1518/1624 27015KT 9999 SCT030 " + "TEMPO 1518/1522 5000 -RA BKN015 " + "FM160000 30012KT 9999 FEW020";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -1118,9 +1057,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should parse TAF with multiple weather phenomena")
         void testTAF_MultipleWeatherPhenomena() {
-            String taf = "TAF KDEN 151730Z 1518/1624 35015G25KT P6SM FEW100 " +
-                    "FM160000 02020G30KT 3SM -SN BLSN BKN030 OVC050 " +
-                    "TEMPO 1600/1606 1SM +SN VV010";
+            String taf = "TAF KDEN 151730Z 1518/1624 35015G25KT P6SM FEW100 " + "FM160000 02020G30KT 3SM -SN BLSN BKN030 OVC050 " + "TEMPO 1600/1606 1SM +SN VV010";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -1376,9 +1313,7 @@ class NoaaTafParserTest {
         try (LogCapture logs = LogCapture.of(NoaaAviationWeatherParser.class.getName(), Level.DEBUG)) {
             tafParser.handleRunwayState(matcher);
 
-            assertThat(logs.events()).singleElement()
-                    .satisfies(event -> assertThat(event.getMessage().getFormattedMessage())
-                            .startsWith("Runway state pattern matched: R05R/090060"));
+            assertThat(logs.events()).singleElement().satisfies(event -> assertThat(event.getMessage().getFormattedMessage()).startsWith("Runway state pattern matched: R05R/090060"));
         }
     }
 
@@ -1395,11 +1330,8 @@ class NoaaTafParserTest {
             assertThat(data.getRecentWeather()).isEmpty();
             assertThat(data.isRecentWeatherNotObservable()).isFalse();
             // RERA was consumed, so the sky group after it still parsed
-            assertThat(data.getForecastPeriods()).singleElement()
-                    .satisfies(period -> assertThat(period.conditions().skyConditions()).hasSize(1));
-            assertThat(logs.events())
-                    .extracting(event -> event.getMessage().getFormattedMessage())
-                    .contains("Recent weather in TAF (not stored): RERA");
+            assertThat(data.getForecastPeriods()).singleElement().satisfies(period -> assertThat(period.conditions().skyConditions()).hasSize(1));
+            assertThat(logs.events()).extracting(event -> event.getMessage().getFormattedMessage()).contains("Recent weather in TAF (not stored): RERA");
         }
     }
 
@@ -1423,8 +1355,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("Should handle malformed change group gracefully")
         void testMalformedChangeGroup() {
-            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " +
-                    "FMXXX 21015KT P6SM FEW100";
+            String taf = "TAF KJFK 151800Z 1518/1624 18010KT P6SM SKC " + "FMXXX 21015KT P6SM FEW100";
 
             ParseResult<NoaaWeatherData> result = parser.parse(taf);
 
@@ -1450,8 +1381,7 @@ class NoaaTafParserTest {
         @Test
         @DisplayName("A rejected group in a forecast period is a REJECTED issue")
         void testParseIssues_RejectedGroupInForecastPeriod() {
-            ParseResult<NoaaWeatherData> result = parser.parse(
-                    "2026/10/15 17:20 TAF KSAN 151720Z 1518/1624 40012KT P6SM SKC FM152100 25010KT P6SM FEW020");
+            ParseResult<NoaaWeatherData> result = parser.parse("2026/10/15 17:20 TAF KSAN 151720Z 1518/1624 40012KT P6SM SKC FM152100 25010KT P6SM FEW020");
 
             assertThat(result.isSuccess()).isTrue();
             assertThat(result.getIssues()).singleElement().satisfies(issue -> {
@@ -1460,15 +1390,37 @@ class NoaaTafParserTest {
                 assertThat(issue.handler()).isEqualTo("wind");
                 assertThat(issue.text()).isEqualTo("40012KT");
             });
-            assertThat(result.getData().orElseThrow().getParseIssues())
-                    .isEqualTo(result.getIssues().stream().map(ParseIssue::toRecord).toList());
+            assertThat(result.getData().orElseThrow().getParseIssues()).isEqualTo(result.getIssues().stream().map(ParseIssue::toRecord).toList());
+        }
+
+        @Test
+        @DisplayName("A duplicated wind unit in a forecast period is corrected with a WARNING issue (Issue #236)")
+        void testParseIssues_DuplicatedWindUnitInForecastPeriod() {
+            ParseResult<NoaaWeatherData> result = parser.parse("2026/11/26 17:20 TAF MHTE 261720Z 2618/2718 02012G22KTKT 9999 SCT023 BKN070");
+
+            assertThat(result.isSuccess()).isTrue();
+            NoaaTafData data = (NoaaTafData) result.getData().orElseThrow();
+            ForecastPeriod base = data.getForecastPeriods().get(0);
+            assertThat(base.conditions().wind().directionDegrees()).isEqualTo(20);
+            assertThat(base.conditions().wind().speedValue()).isEqualTo(12);
+            assertThat(base.conditions().wind().gustValue()).isEqualTo(22);
+            assertThat(base.conditions().wind().unit()).isEqualTo("KT");
+
+            assertThat(result.getIssues()).singleElement().satisfies(issue -> {
+                assertThat(issue.kind()).isEqualTo(ParseIssueKind.WARNING);
+                assertThat(issue.section()).isEqualTo("TAF forecast period");
+                assertThat(issue.handler()).isEqualTo("wind");
+                assertThat(issue.text()).isEqualTo("02012G22KTKT");
+                assertThat(issue.component()).isEqualTo("Wind.unit");
+                assertThat(issue.rejectedValue()).isEqualTo("KTKT");
+            });
+            assertThat(data.getParseIssues()).isEqualTo(result.getIssues().stream().map(ParseIssue::toRecord).toList());
         }
 
         @Test
         @DisplayName("A cleanly parsed TAF has no parse issues")
         void testParseIssues_CleanTafHasNone() {
-            ParseResult<NoaaWeatherData> result = parser.parse(
-                    "2026/10/15 17:20 TAF KJFK 151720Z 1518/1624 18012KT P6SM FEW250 FM152100 21015KT P6SM FEW250");
+            ParseResult<NoaaWeatherData> result = parser.parse("2026/10/15 17:20 TAF KJFK 151720Z 1518/1624 18012KT P6SM FEW250 FM152100 21015KT P6SM FEW250");
 
             assertThat(result.getIssues()).isEmpty();
         }
@@ -1484,17 +1436,14 @@ class NoaaTafParserTest {
             };
 
             try (LogCapture errors = LogCapture.of(NoaaTafParser.class)) {
-                ParseResult<NoaaWeatherData> result =
-                        failingParser.parse("TAF KJFK 151720Z 1518/1624 18012KT P6SM FEW250");
+                ParseResult<NoaaWeatherData> result = failingParser.parse("TAF KJFK 151720Z 1518/1624 18012KT P6SM FEW250");
 
                 assertThat(result.isFailure()).isTrue();
                 assertThat(result.getErrorMessage()).isEqualTo("Unexpected parsing error: boom");
                 assertThat(result.getException()).containsInstanceOf(UnsupportedOperationException.class);
                 // Thrown before any section ran, so nothing was collected
                 assertThat(result.getIssues()).isEmpty();
-                assertThat(errors.events()).singleElement()
-                        .satisfies(event -> assertThat(event.getMessage().getFormattedMessage())
-                                .isEqualTo("Unexpected error parsing TAF data"));
+                assertThat(errors.events()).singleElement().satisfies(event -> assertThat(event.getMessage().getFormattedMessage()).isEqualTo("Unexpected error parsing TAF data"));
             }
         }
     }

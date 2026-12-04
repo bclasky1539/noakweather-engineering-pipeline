@@ -96,11 +96,14 @@ public final class RegExprConst {
     /**
      * Wind, Wind Variability
      * Example: "28016KT", "VRB03KT", "18016G28KT 180V240"
+     * A unit written twice ("KTKT", "MPSMPS", "KMHKMH") is captured in dupunits so the
+     * group can be parsed with a correction recorded (#236). Any other repeat or
+     * malformed unit ("KTT", "KTSKTS", "KTMPS") does not match.
      * Complexity is required to capture wind direction, speed, gusts, units, and variability
      */
     @SuppressWarnings("java:S5843") // Complex regex required for wind format with all variations
     public static final Pattern WIND_PATTERN = Pattern.compile(
-            "^(?<dir>\\d{3}|/{1,5}|MMM|VRB)(?<speed>\\d{2,3})?(?<inden>G(?<gust>\\d{2,3}))?(?<units>KTS?|LT|K|T|KMH|MPS)\\s?((?<varfrom>\\d{3})V(?<varto>\\d{3}))?\\s+"
+            "^(?<dir>\\d{3}|/{1,5}|MMM|VRB)(?<speed>\\d{2,3})?(?<inden>G(?<gust>\\d{2,3}))?(?<units>KTS?|LT|K|T|KMH|MPS)(?<dupunits>(?<=KT)KT|(?<=MPS)MPS|(?<=KMH)KMH)?\\s?((?<varfrom>\\d{3})V(?<varto>\\d{3}))?\\s+"
     );
 
     /**

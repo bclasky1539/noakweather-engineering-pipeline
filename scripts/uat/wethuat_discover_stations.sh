@@ -162,6 +162,8 @@ declare -a PATTERNS=(
      "242-rvr-metres|(^| )R[0-9]{2}[LRC]?/[MP]?[0-9]{4}(V[MP]?[0-9]{4})?[NDU]?( |$)"
      # #191 Long METAR Bronze UAT round, November–December 2026 (uat-long-2026-11)
      "229-lone-intensity|RMK .*( |^)[-+]( |$)"
+     # #236 Accept wind group with duplicated unit suffix (KTKT), recording a correction parse issue
+     "236-wind-dup-unit|(^| )(VRB|[0-9]{3})[0-9]{2,3}(G[0-9]{2,3})?(KTKT|MPSMPS|KMHKMH)( |$)"
 )
 
 for entry in "${PATTERNS[@]}"; do

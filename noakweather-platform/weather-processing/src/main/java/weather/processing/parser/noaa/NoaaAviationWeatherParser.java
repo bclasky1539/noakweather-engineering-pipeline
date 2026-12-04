@@ -89,9 +89,17 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
     // Pattern for RVR M/P prefix
     private static final String RVR_PREFIX_PATTERN = "^[MP]";
 
+    private static final String UNITS_STRING = "units";
+
     private static final String RECENT_WEATHER_NOT_OBSERVABLE = "//";
 
     private static final String VISIBILITY_STRING = "visibility";
+
+    // Handler name for the wind group, in logs and parse issues
+    static final String WIND_HANDLER = "wind";
+
+    // Parse issue component for a corrected wind unit
+    private static final String WIND_UNIT_COMPONENT = "Wind.unit";
 
     // ==================== SHARED STATE FOR BUILDING CONDITIONS ====================
 
@@ -158,7 +166,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
      */
     static <P extends NoaaAviationWeatherParser<?>> List<GroupHandler<P>> conditionHandlers() {
         return List.of(
-                PatternGroupHandler.single("wind", WIND_PATTERN, NoaaAviationWeatherParser::handleWind),
+                PatternGroupHandler.single(WIND_HANDLER, WIND_PATTERN, NoaaAviationWeatherParser::handleWind),
                 PatternGroupHandler.single(VISIBILITY_STRING, VISIBILITY_PATTERN,
                         NoaaAviationWeatherParser::handleVisibility),
                 // Before runway: both start with Rdd/, and the first matching handler wins
@@ -237,7 +245,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
         String directionStr = matcher.group("dir");
         String speedStr = matcher.group("speed");
         String gustStr = matcher.group("gust");
-        String unitStr = matcher.group("units");
+        String unitStr = matcher.group(UNITS_STRING);
 
         Integer direction = parseWindDirection(directionStr);
         Integer speed = parseWindSpeed(speedStr);
@@ -248,10 +256,27 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
 
         if (wind != null) {
             conditionsBuilder.wind(wind);
+            recordDuplicatedWindUnit(matcher);
             logWindData(direction, speed, gust, unit);
         } else {
             LOGGER.debug("Wind: Missing speed or direction, not setting wind data");
         }
+    }
+
+    /**
+     * Record a WARNING when the wind unit was written twice ("02012G22KTKT"). The
+     * group is stored with the single unit; the issue keeps the original text so
+     * the correction is visible downstream (#236).
+     */
+    private void recordDuplicatedWindUnit(Matcher matcher) {
+        String duplicate = matcher.group("dupunits");
+        if (duplicate == null) {
+            return;
+        }
+        String unit = matcher.group(UNITS_STRING);
+        recordWarning(conditionsSection(), WIND_HANDLER, matcher.group(0).trim(),
+                WIND_UNIT_COMPONENT, unit + duplicate,
+                "Duplicated wind unit " + unit + duplicate + " corrected to " + unit);
     }
 
     /**
@@ -450,7 +475,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
      */
     private void handleUSVisibility(Matcher matcher) {
         String distU = matcher.group("distu");
-        String unit = matcher.group("units");
+        String unit = matcher.group(UNITS_STRING);
 
         if (distU == null || unit == null) {
             return;
@@ -965,6 +990,14 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
         logWarning(groupType, text, component, reason);
         parseIssues.add(issue);
     }
+
+    /**
+     * The name of the section that holds the shared condition groups (wind,
+     * visibility, weather, sky), used when a shared handler records a parse issue.
+     *
+     * @return the section name, e.g. "METAR main body"
+     */
+    protected abstract String conditionsSection();
 
     /**
      * Record the rejections, failures and disabled handlers of one section run. The

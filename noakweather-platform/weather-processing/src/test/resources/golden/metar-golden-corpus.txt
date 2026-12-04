@@ -88,3 +88,6 @@ METAR ENGM 011150Z 19006KT 0500 300SW R19R/0650N R01R/0600D R19L/0900D R01L/0450
 
 # --- Lone "-" in remarks parsed as light weather intensity, creating a weather entry with no phenomenon (#229) ---
 METAR CYCG 241800Z 13002KT 3SM -SN FEW005 SCT017 OVC038 01/00 A3026 RMK ST2SC1SC5 LO CLD S - NE SLP270
+
+# --- Accept wind group with duplicated unit suffix (KTKT), recording a correction parse issue (#236) ---
+METAR MHTE 261800Z 02012G22KTKT 9999 SCT023 BKN070 27/23 Q1018 A3006
