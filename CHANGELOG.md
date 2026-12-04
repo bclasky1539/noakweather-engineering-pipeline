@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## Version 1.35.4-SNAPSHOT - December 3, 2026
+
+### Fixed
+- A lone intensity sign ("-" or "+") is no longer read as present weather.
+  In remarks, it stays in freeText. In the main body it goes to
+  unparsedMainBody (#229).
+
 ## Version 1.35.3-SNAPSHOT - December 3, 2026
 
 ### Fixed
