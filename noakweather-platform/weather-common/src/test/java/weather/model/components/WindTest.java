@@ -835,4 +835,44 @@ class WindTest {
         assertThat(rangeWind.hasVariableDirection()).isFalse();
         assertThat(rangeWind.isVariable()).isTrue();
     }
+
+    // ==================== Variability ====================
+
+    @Test
+    @DisplayName("withVariability sets the range and keeps the rest of the wind")
+    void testWithVariability_SetsRange() {
+        Wind wind = Wind.ofWithGusts(280, 16, 28, "KT").withVariability(240, 320);
+
+        assertThat(wind.directionDegrees()).isEqualTo(280);
+        assertThat(wind.speedValue()).isEqualTo(16);
+        assertThat(wind.gustValue()).isEqualTo(28);
+        assertThat(wind.unit()).isEqualTo("KT");
+        assertThat(wind.variabilityFrom()).isEqualTo(240);
+        assertThat(wind.variabilityTo()).isEqualTo(320);
+        assertThat(wind.isVariable()).isTrue();
+    }
+
+    @Test
+    @DisplayName("withVariability accepts a range that crosses north (from greater than to)")
+    void testWithVariability_CrossesNorth() {
+        Wind wind = Wind.of(80, 3, "KT").withVariability(360, 140);
+
+        assertThat(wind.variabilityFrom()).isEqualTo(360);
+        assertThat(wind.variabilityTo()).isEqualTo(140);
+        assertThat(wind.getSummary()).isEqualTo("80° at 3 KT (variable 360°-140°)");
+    }
+
+    @ParameterizedTest(name = "{0}V{1}")
+    @CsvSource({
+            "400, 140, Variability from",
+            "360, 400, Variability to"
+    })
+    @DisplayName("withVariability rejects a direction outside 0-360")
+    void testWithVariability_OutOfRange_Throws(int from, int to, String message) {
+        Wind wind = Wind.of(80, 3, "KT");
+
+        assertThatThrownBy(() -> wind.withVariability(from, to))
+                .isInstanceOf(InvalidObservationException.class)
+                .hasMessageContaining(message);
+    }
 }

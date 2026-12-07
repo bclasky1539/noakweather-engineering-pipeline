@@ -400,7 +400,7 @@ class NoaaMetarParserTest {
         assertEquals(0, data.getWind().speedValue());
     }
 
-    // ========== DUPLICATED WIND UNIT TESTS (Issue #236) ==========
+    // ========== DUPLICATED WIND UNIT TESTS ==========
 
     @Test
     @DisplayName("Should parse MHTE wind with a duplicated KT unit and record a WARNING (Issue #236)")
@@ -459,6 +459,68 @@ class NoaaMetarParserTest {
         assertThat(data.getWind()).isNull();
         assertThat(data.getUnparsedMainBody()).isEqualTo(group);
         assertThat(result.getIssues()).noneMatch(issue -> issue.kind() == ParseIssueKind.WARNING);
+    }
+
+    // ========== WIND VARIABILITY TESTS ==========
+
+    @Test
+    @DisplayName("Should store the variable wind direction range, crossing north (LFPG, Issue #249)")
+    void testParseWind_Variability_CrossesNorth_LFPG() {
+        NoaaMetarData data = parseData("METAR LFPG 070600Z AUTO 08003KT 360V140 0400 0350 "
+                + "R27L/0450U R09R/0500N R26R/0550N R08L/0500N R26L/0550N R08R/0600N R27R/0450N R09L/0400N "
+                + "FZFG VV/// M02/M02 Q1039 BECMG 0200 FZFG");
+
+        assertThat(data.getWind().directionDegrees()).isEqualTo(80);
+        assertThat(data.getWind().speedValue()).isEqualTo(3);
+        assertThat(data.getWind().variabilityFrom()).isEqualTo(360);
+        assertThat(data.getWind().variabilityTo()).isEqualTo(140);
+        assertThat(data.getUnparsedMainBody()).doesNotContain("360V140");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+            "'14006KT 090V180',    140, 6,  , 90,  180",
+            "'28016G28KT 240V320', 280, 16, 28, 240, 320",
+            "'05008MPS 010V090',   50,  8,  , 10,  90"
+    })
+    @DisplayName("Should store the variable wind direction range with the wind (Issue #249)")
+    void testParseWind_Variability_Stored(String group, int direction, int speed, Integer gust,
+                                          int from, int to) {
+        ParseResult<NoaaWeatherData> result = parser.parse(
+                "METAR KJFK 151751Z " + group + " 10SM FEW250 15/10 A3012");
+
+        assertThat(result.isSuccess()).isTrue();
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getWind().directionDegrees()).isEqualTo(direction);
+        assertThat(data.getWind().speedValue()).isEqualTo(speed);
+        assertThat(data.getWind().gustValue()).isEqualTo(gust);
+        assertThat(data.getWind().variabilityFrom()).isEqualTo(from);
+        assertThat(data.getWind().variabilityTo()).isEqualTo(to);
+        assertThat(data.getUnparsedMainBody()).isNull();
+        assertThat(result.getIssues()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Should keep the wind and reject only an out-of-range variability (Issue #249)")
+    void testParseWind_Variability_OutOfRange_RangeRejected() {
+        ParseResult<NoaaWeatherData> result = parser.parse(
+                "METAR KJFK 151751Z 08003KT 360V400 10SM FEW250 15/10 A3012");
+
+        assertThat(result.isSuccess()).isTrue();
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getWind().directionDegrees()).isEqualTo(80);
+        assertThat(data.getWind().speedValue()).isEqualTo(3);
+        assertThat(data.getWind().isVariable()).isFalse();
+        assertThat(data.getUnparsedMainBody()).isNull();
+
+        assertThat(result.getIssues()).singleElement().satisfies(issue -> {
+            assertThat(issue.kind()).isEqualTo(ParseIssueKind.REJECTED);
+            assertThat(issue.section()).isEqualTo("METAR main body");
+            assertThat(issue.handler()).isEqualTo("wind");
+            assertThat(issue.text()).isEqualTo("360V400");
+            assertThat(issue.component()).isEqualTo("Wind.variabilityTo");
+            assertThat(issue.rejectedValue()).isEqualTo("400");
+        });
     }
 
     @Test

@@ -255,6 +255,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
         Wind wind = createWind(directionStr, direction, speed, gust, unit);
 
         if (wind != null) {
+            wind = applyVariability(wind, matcher);
             conditionsBuilder.wind(wind);
             recordDuplicatedWindUnit(matcher);
             logWindData(direction, speed, gust, unit);
@@ -277,6 +278,24 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
         recordWarning(conditionsSection(), WIND_HANDLER, matcher.group(0).trim(),
                 WIND_UNIT_COMPONENT, unit + duplicate,
                 "Duplicated wind unit " + unit + duplicate + " corrected to " + unit);
+    }
+
+    /**
+     * Add the variable wind direction group ("360V140") to the wind. An out-of-range
+     * direction drops only the range, with a REJECTED issue; the wind itself is kept (#249).
+     */
+    private Wind applyVariability(Wind wind, Matcher matcher) {
+        String from = matcher.group("varfrom");
+        if (from == null) {
+            return wind;
+        }
+        String to = matcher.group("varto");
+        try {
+            return wind.withVariability(Integer.parseInt(from), Integer.parseInt(to));
+        } catch (InvalidObservationException e) {
+            recordRejected(conditionsSection(), WIND_HANDLER, from + "V" + to, e);
+            return wind;
+        }
     }
 
     /**
