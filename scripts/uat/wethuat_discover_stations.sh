@@ -164,6 +164,8 @@ declare -a PATTERNS=(
      "229-lone-intensity|RMK .*( |^)[-+]( |$)"
      # #236 Accept wind group with duplicated unit suffix (KTKT), recording a correction parse issue
      "236-wind-dup-unit|(^| )(VRB|[0-9]{3})[0-9]{2,3}(G[0-9]{2,3})?(KTKT|MPSMPS|KMHKMH)( |$)"
+     # #249 The variable wind direction group (dndndnVdxdxdx) is consumed but not stored
+     "249-wind-variability|(^| )(VRB|[0-9]{3})[0-9]{2,3}(G[0-9]{2,3})?(KT|MPS|KMH) [0-9]{3}V[0-9]{3}( |$)"
 )
 
 for entry in "${PATTERNS[@]}"; do

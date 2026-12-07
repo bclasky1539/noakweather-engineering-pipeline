@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## Version 1.35.6-SNAPSHOT - December 7, 2026
+
+### Fixed
+- The variable wind direction group (e.g. 360V140) is now stored in
+  variabilityFrom and variabilityTo. Previously it was consumed and
+  lost without a trace (#249).
+
 ## Version 1.35.5-SNAPSHOT - December 4, 2026
 
 ### Fixed

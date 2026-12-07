@@ -953,7 +953,7 @@
   reportType: METAR
   reportModifier: null
   unparsedMainBody: TEMPO 5000 TSRA
-  conditions.wind: Wind[directionDegrees=140, speedValue=6, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=KT]
+  conditions.wind: Wind[directionDegrees=140, speedValue=6, gustValue=null, variabilityFrom=90, variabilityTo=180, unit=KT]
   conditions.visibility: Visibility[distanceValue=9000.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
   conditions.presentWeather: [PresentWeather[intensity=null, descriptor=TS, precipitation=RA, obscuration=null, other=null, rawCode=TSRA]]
   conditions.skyConditions: [SkyCondition[coverage=BROKEN, heightFeet=1000, cloudType=CB], SkyCondition[coverage=SCATTERED, heightFeet=1800, cloudType=null]]
@@ -1653,7 +1653,7 @@
   reportType: METAR
   reportModifier: AUTO
   unparsedMainBody: null
-  conditions.wind: Wind[directionDegrees=250, speedValue=15, gustValue=30, variabilityFrom=null, variabilityTo=null, unit=KT]
+  conditions.wind: Wind[directionDegrees=250, speedValue=15, gustValue=30, variabilityFrom=210, variabilityTo=290, unit=KT]
   conditions.visibility: Visibility[distanceValue=0.375, unit=SM, lessThan=false, greaterThan=false, specialCondition=null]
   conditions.presentWeather: [PresentWeather[intensity=null, descriptor=null, precipitation=null, obscuration=FG, other=null, rawCode=FG]]
   conditions.skyConditions: [SkyCondition[coverage=BROKEN, heightFeet=500, cloudType=null]]
@@ -2103,7 +2103,7 @@
   reportType: METAR
   reportModifier: null
   unparsedMainBody: null
-  conditions.wind: Wind[directionDegrees=70, speedValue=4, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=KT]
+  conditions.wind: Wind[directionDegrees=70, speedValue=4, gustValue=null, variabilityFrom=50, variabilityTo=110, unit=KT]
   conditions.visibility: Visibility[distanceValue=6.0, unit=SM, lessThan=false, greaterThan=false, specialCondition=null]
   conditions.presentWeather: [PresentWeather[intensity=-, descriptor=null, precipitation=SN, obscuration=null, other=null, rawCode=-SN], PresentWeather[intensity=null, descriptor=null, precipitation=null, obscuration=BR, other=null, rawCode=BR]]
   conditions.skyConditions: [SkyCondition[coverage=FEW, heightFeet=800, cloudType=null], SkyCondition[coverage=SCATTERED, heightFeet=1400, cloudType=null], SkyCondition[coverage=OVERCAST, heightFeet=2000, cloudType=null]]
@@ -2353,7 +2353,7 @@
   reportType: METAR
   reportModifier: null
   unparsedMainBody: null
-  conditions.wind: Wind[directionDegrees=200, speedValue=2, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=MPS]
+  conditions.wind: Wind[directionDegrees=200, speedValue=2, gustValue=null, variabilityFrom=180, variabilityTo=240, unit=MPS]
   conditions.visibility: Visibility[distanceValue=100.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
   conditions.presentWeather: [PresentWeather[intensity=null, descriptor=null, precipitation=null, obscuration=FG, other=null, rawCode=FG]]
   conditions.skyConditions: [SkyCondition[coverage=VERTICAL_VISIBILITY, heightFeet=200, cloudType=null]]
@@ -2413,7 +2413,7 @@
   reportType: METAR
   reportModifier: null
   unparsedMainBody: null
-  conditions.wind: Wind[directionDegrees=60, speedValue=3, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=KT]
+  conditions.wind: Wind[directionDegrees=60, speedValue=3, gustValue=null, variabilityFrom=40, variabilityTo=110, unit=KT]
   conditions.visibility: Visibility[distanceValue=8000.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
   conditions.presentWeather: [PresentWeather[intensity=VC, descriptor=SH, precipitation=null, obscuration=null, other=null, rawCode=VCSH]]
   conditions.skyConditions: [SkyCondition[coverage=FEW, heightFeet=1500, cloudType=TCU], SkyCondition[coverage=SCATTERED, heightFeet=2500, cloudType=null], SkyCondition[coverage=BROKEN, heightFeet=5000, cloudType=null]]
@@ -3209,4 +3209,31 @@
   parseIssue[0].component: Wind.unit
   parseIssue[0].rejectedValue: KTKT
   parseIssue[0].reason: Duplicated wind unit KTKT corrected to KT
+
+=== METAR LFPG 070600Z AUTO 08003KT 360V140 0400 0350 R27L/0450U R09R/0500N R26R/0550N R08L/0500N R26L/0550N R08R/0600N R27R/0450N R09L/0400N FZFG VV/// M02/M02 Q1039 BECMG 0200 FZFG
+  stationId: LFPG
+  reportType: METAR
+  reportModifier: AUTO
+  unparsedMainBody: VV/// BECMG 0200 FZFG
+  conditions.wind: Wind[directionDegrees=80, speedValue=3, gustValue=null, variabilityFrom=360, variabilityTo=140, unit=KT]
+  conditions.visibility: Visibility[distanceValue=400.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
+  conditions.presentWeather: [PresentWeather[intensity=null, descriptor=FZ, precipitation=null, obscuration=FG, other=null, rawCode=FZFG]]
+  conditions.skyConditions: []
+  conditions.temperature: Temperature[celsius=-2.0, dewpointCelsius=-2.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.pressure: Pressure[value=1039.0, unit=HECTOPASCALS]
+  runwayVisualRange: [RunwayVisualRange[runway=27L, visualRange=450, variableLow=null, variableHigh=null, prefix=null, trend=U, unit=M], RunwayVisualRange[runway=09R, visualRange=500, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M], RunwayVisualRange[runway=26R, visualRange=550, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M], RunwayVisualRange[runway=08L, visualRange=500, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M], RunwayVisualRange[runway=26L, visualRange=550, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M], RunwayVisualRange[runway=08R, visualRange=600, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M], RunwayVisualRange[runway=27R, visualRange=450, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M], RunwayVisualRange[runway=09L, visualRange=400, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M]]
+  runwayStates: []
+  minimumVisibility: MinimumVisibility[visibility=Visibility[distanceValue=350.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null], direction=null]
+  recentWeather: []
+  recentWeatherNotObservable: false
+  noSignificantChange: false
+  remarks: null
+  parseIssues: 1
+  parseIssue[0].kind: REJECTED
+  parseIssue[0].section: METAR main body
+  parseIssue[0].handler: skyCondition
+  parseIssue[0].text: VV///
+  parseIssue[0].component: SkyCondition.heightFeet
+  parseIssue[0].rejectedValue: ///
+  parseIssue[0].reason: Vertical visibility must have height specified
 

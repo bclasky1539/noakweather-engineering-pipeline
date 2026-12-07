@@ -459,4 +459,18 @@ public record Wind(
     public static Wind ofWithGusts(int direction, int speed, int gust, String unit) {
         return new Wind(direction, speed, gust, null, null, unit);
     }
+
+    /**
+     * Return a copy of this wind with a direction variability range ("360V140").
+     * The range runs clockwise from {@code from} to {@code to}, so {@code from}
+     * is greater than {@code to} when the range crosses north.
+     *
+     * @param from first direction of the range, in degrees
+     * @param to   last direction of the range, in degrees
+     * @return a copy of this wind with the range set
+     * @throws InvalidObservationException if either direction is outside 0-360
+     */
+    public Wind withVariability(int from, int to) {
+        return new Wind(directionDegrees, speedValue, gustValue, from, to, unit);
+    }
 }
