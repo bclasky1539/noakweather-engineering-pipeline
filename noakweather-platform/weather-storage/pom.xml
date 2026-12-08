@@ -30,6 +30,13 @@
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>dynamodb</artifactId>
             <!-- Version managed by parent BOM -->
+            <exclusions>
+                <!-- Only the synchronous S3Client is used; the async Netty client is not needed -->
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- S3 Client (for batch layer) -->
@@ -37,6 +44,13 @@
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>
             <!-- Version managed by parent BOM -->
+            <exclusions>
+                <!-- Only the synchronous S3Client is used; the async Netty client is not needed -->
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Snowflake JDBC -->

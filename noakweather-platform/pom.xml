@@ -217,12 +217,6 @@
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- WireMock for HTTP testing (available to all modules) -->
-        <dependency>
-            <groupId>org.wiremock</groupId>
-            <artifactId>wiremock</artifactId>
-            <scope>test</scope>
-        </dependency>
     </dependencies>
 
      <!-- Build Configuration -->

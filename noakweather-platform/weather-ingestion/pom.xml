@@ -33,6 +33,13 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>
+            <exclusions>
+                <!-- Only the synchronous S3Client is used; the async Netty client is not needed -->
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         
         <!-- Mockito for mocking in unit tests -->
@@ -47,6 +54,11 @@
             <artifactId>mockito-junit-jupiter</artifactId>
             <version>5.23.0</version>
             <scope>test</scope>
+        </dependency>
+        <!-- WireMock for HTTP testing -->
+        <dependency>
+            <groupId>org.wiremock</groupId>
+            <artifactId>wiremock</artifactId>
         </dependency>
 
         <!-- HTTP Client -->
