@@ -14,7 +14,7 @@
     <artifactId>weather-storage</artifactId>
     <packaging>jar</packaging>
     <name>Weather Storage</name>
-    <description>Database population and management (Speed Layer - DynamoDB, Batch Layer - Snowflake/S3)</description>
+    <description>Database population and management (Speed Layer - DynamoDB, Batch Layer - S3)</description>
 
     <dependencies>
         <!-- Internal Dependencies -->
@@ -51,13 +51,6 @@
                     <artifactId>netty-nio-client</artifactId>
                 </exclusion>
             </exclusions>
-        </dependency>
-
-        <!-- Snowflake JDBC -->
-        <dependency>
-            <groupId>net.snowflake</groupId>
-            <artifactId>snowflake-jdbc</artifactId>
-            <!-- Version managed by parent -->
         </dependency>
 
         <!-- JSON Processing (from parent) -->

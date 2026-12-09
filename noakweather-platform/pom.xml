@@ -53,7 +53,6 @@
         
         <!-- Dependency versions -->
         <aws-sdk.version>2.60.1</aws-sdk.version>
-        <snowflake-jdbc.version>3.23.1</snowflake-jdbc.version>
         <junit.version>5.13.4</junit.version>
         <assertj.version>3.27.7</assertj.version>
         <mockito.version>5.25.0</mockito.version>
@@ -149,11 +148,6 @@
             </dependency>
 
             <!-- Database -->
-            <dependency>
-                <groupId>net.snowflake</groupId>
-                <artifactId>snowflake-jdbc</artifactId>
-                <version>${snowflake-jdbc.version}</version>
-            </dependency>
 
             <!-- Logging -->
             <dependency>
