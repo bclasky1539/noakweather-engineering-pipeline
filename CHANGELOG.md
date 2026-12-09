@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## Version 1.35.7-SNAPSHOT - December 9, 2026
+
+### Security
+- Jackson 2.18.2 -> 2.23.0 (now managed through the Jackson BOM),
+  Log4j 2.25.3 -> 2.26.1, AWS SDK 2.41.10 -> 2.60.1 and
+  SLF4J API 2.0.7 -> 2.0.20, clearing their known vulnerabilities.
+- The unused async Netty client is excluded from the AWS SDK
+  dependencies; commons-codec no longer ships with the AWS SDK.
+- The unused Snowflake JDBC driver and AWS CDK library are removed.
+
+### Changed
+- WireMock is declared only in weather-ingestion, the one module that
+  uses it, instead of being inherited by every module.
+- Test libraries updated: AssertJ 3.27.7, Mockito 5.25.0,
+  Testcontainers 2.0.5, Awaitility 4.4.0. Mockito and Awaitility
+  versions are now managed in the platform parent.
+
 ## Version 1.35.6-SNAPSHOT - December 7, 2026
 
 ### Fixed

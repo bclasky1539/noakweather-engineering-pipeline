@@ -8,7 +8,7 @@
     <parent>
         <groupId>weather</groupId>
         <artifactId>noakweather-platform</artifactId>
-        <version>1.35.6-SNAPSHOT</version>
+        <version>1.35.7-SNAPSHOT</version>
     </parent>
 
     <artifactId>weather-infrastructure</artifactId>
@@ -18,11 +18,8 @@
 
     <dependencies>
         <!-- AWS CDK -->
-        <dependency>
-            <groupId>software.amazon.awscdk</groupId>
-            <artifactId>aws-cdk-lib</artifactId>
-            <version>2.90.0</version>
-        </dependency>
+        <!-- aws-cdk-lib will be added here when the CDK stacks are written;
+              use the current release at that time -->
     </dependencies>
 
     <build>

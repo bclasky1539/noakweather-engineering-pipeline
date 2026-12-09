@@ -8,13 +8,13 @@
     <parent>
         <groupId>weather</groupId>
         <artifactId>noakweather-platform</artifactId>
-        <version>1.35.6-SNAPSHOT</version>
+        <version>1.35.7-SNAPSHOT</version>
     </parent>
 
     <artifactId>weather-storage</artifactId>
     <packaging>jar</packaging>
     <name>Weather Storage</name>
-    <description>Database population and management (Speed Layer - DynamoDB, Batch Layer - Snowflake/S3)</description>
+    <description>Database population and management (Speed Layer - DynamoDB, Batch Layer - S3)</description>
 
     <dependencies>
         <!-- Internal Dependencies -->
@@ -30,6 +30,13 @@
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>dynamodb</artifactId>
             <!-- Version managed by parent BOM -->
+            <exclusions>
+                <!-- Only the synchronous S3Client is used; the async Netty client is not needed -->
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- S3 Client (for batch layer) -->
@@ -37,13 +44,13 @@
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>
             <!-- Version managed by parent BOM -->
-        </dependency>
-
-        <!-- Snowflake JDBC -->
-        <dependency>
-            <groupId>net.snowflake</groupId>
-            <artifactId>snowflake-jdbc</artifactId>
-            <!-- Version managed by parent -->
+            <exclusions>
+                <!-- Only the synchronous S3Client is used; the async Netty client is not needed -->
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- JSON Processing (from parent) -->
@@ -63,14 +70,10 @@
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
-            <version>5.23.0</version>
-            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-junit-jupiter</artifactId>
-            <version>5.23.0</version>
-            <scope>test</scope>
         </dependency>
 
         <!-- AssertJ for better assertions -->
@@ -105,8 +108,6 @@
         <dependency>
             <groupId>org.awaitility</groupId>
             <artifactId>awaitility</artifactId>
-            <version>4.3.0</version>
-            <scope>test</scope>
         </dependency>
     </dependencies>
 

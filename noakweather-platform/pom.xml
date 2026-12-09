@@ -7,7 +7,7 @@
 
     <groupId>weather</groupId>
     <artifactId>noakweather-platform</artifactId>
-    <version>1.35.6-SNAPSHOT</version>
+    <version>1.35.7-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>NoakWeather Engineering Pipeline</name>
@@ -52,16 +52,17 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         
         <!-- Dependency versions -->
-        <aws-sdk.version>2.41.10</aws-sdk.version>
-        <snowflake-jdbc.version>3.23.1</snowflake-jdbc.version>
+        <aws-sdk.version>2.60.1</aws-sdk.version>
         <junit.version>5.13.4</junit.version>
-        <assertj.version>3.24.2</assertj.version>
-        <log4j.version>2.25.3</log4j.version>
-        <jackson.version>2.18.2</jackson.version>
-        <slf4j.version>2.0.7</slf4j.version>
+        <assertj.version>3.27.7</assertj.version>
+        <mockito.version>5.25.0</mockito.version>
+        <log4j.version>2.26.1</log4j.version>
+        <jackson.version>2.23.0</jackson.version>
+        <slf4j.version>2.0.20</slf4j.version>
         <logback.version>1.4.11</logback.version>
         <wiremock.version>3.13.2</wiremock.version>
-        <testcontainers.version>2.0.3</testcontainers.version>
+        <testcontainers.version>2.0.5</testcontainers.version>
+        <awaitility.version>4.4.0</awaitility.version>
         
         <!-- Plugin versions -->
         <maven.compiler.version>3.13.0</maven.compiler.version>
@@ -87,6 +88,16 @@
     <!-- Dependency Management -->
     <dependencyManagement>
         <dependencies>
+            <!-- Jackson BOM - keeps every Jackson artifact (core, databind,
+            annotations, datatypes) on one version, including those pulled
+            in transitively (e.g. jackson-core via aws-cdk-lib) -->
+            <dependency>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>${jackson.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <!-- JUnit 5 BOM - manages Jupiter + Platform together, keeping
              them aligned even when a transitive dependency (like
              mockito-junit-jupiter) pulls in a JUnit artifact directly -->
@@ -137,11 +148,6 @@
             </dependency>
 
             <!-- Database -->
-            <dependency>
-                <groupId>net.snowflake</groupId>
-                <artifactId>snowflake-jdbc</artifactId>
-                <version>${snowflake-jdbc.version}</version>
-            </dependency>
 
             <!-- Logging -->
             <dependency>
@@ -190,6 +196,26 @@
                 <version>${wiremock.version}</version>
                 <scope>test</scope>
             </dependency>
+            <!-- Mockito for mocking in unit tests -->
+            <dependency>
+                <groupId>org.mockito</groupId>
+                <artifactId>mockito-core</artifactId>
+                <version>${mockito.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.mockito</groupId>
+                <artifactId>mockito-junit-jupiter</artifactId>
+                <version>${mockito.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <!-- Awaitility for asynchronous test assertions -->
+            <dependency>
+                <groupId>org.awaitility</groupId>
+                <artifactId>awaitility</artifactId>
+                <version>${awaitility.version}</version>
+                <scope>test</scope>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -215,12 +241,6 @@
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <!-- WireMock for HTTP testing (available to all modules) -->
-        <dependency>
-            <groupId>org.wiremock</groupId>
-            <artifactId>wiremock</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
