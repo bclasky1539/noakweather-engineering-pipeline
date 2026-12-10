@@ -7,7 +7,7 @@
 
     <groupId>weather</groupId>
     <artifactId>noakweather-platform</artifactId>
-    <version>1.35.8-SNAPSHOT</version>
+    <version>1.35.9-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>NoakWeather Engineering Pipeline</name>
@@ -25,7 +25,6 @@
         <developer>
             <id>bclasky1539</id>
             <name>Brian Clasky</name>
-            <email>quark95cos@noayok.com</email>
             <organization></organization>
             <roles>
                 <role>architect</role>

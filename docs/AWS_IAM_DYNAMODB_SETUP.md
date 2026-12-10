@@ -42,9 +42,8 @@ Complete guide for creating an IAM user with DynamoDB permissions for the weathe
 When prompted "Are you providing console access to a person?":
 
 - **Select:** `"I want to create an IAM user"`
-    - This is for programmatic access (AWS SDK)
-    - Simpler setup for individual developers
-    - Direct access keys generation
+    - Simpler setup for an individual developer than IAM Identity Center
+    - The access keys the AWS SDK uses are created separately, in Step 6
 
 **Console Password Settings:**
 
@@ -392,7 +391,7 @@ This guide covers DynamoDB only. The same user also needs:
 1. Verify IAM user has correct permissions
 2. Check policy is attached to user or group
 3. Wait 30-60 seconds after policy changes (propagation time)
-4. Verify you're using the correct region
+4. Verify you are using the correct region
 
 ### AWS CLI Not Found
 
@@ -441,7 +440,7 @@ Use AWS Console
 
 1. In the left sidebar, click **"Tables"**
 2. Click the **"Create table"** button (orange button, top right)
-3. You should see the DynamoDB Dashboard
+3. You should see the "Create table" page
 
 ### Table Configuration
 
@@ -455,7 +454,7 @@ Use AWS Console
 
 ## Step 4: Review and Create
 
-1. Review all user details:
+1. Review all table details:
     - Table name
     - Partition key
     - Sort key
@@ -507,7 +506,7 @@ The time-bucket GSI used for time-range queries is added afterward; see
 
 ## Maintenance
 
-**Document Version:** 1.1  
-**Last Updated:** November 13, 2026,  
+**Document Version:** 1.2  
+**Last Updated:** December 10, 2026  
 **Author:** NoakWeather Engineering Team  
 **Project:** NoakWeather Engineering Pipeline (weather-storage module)

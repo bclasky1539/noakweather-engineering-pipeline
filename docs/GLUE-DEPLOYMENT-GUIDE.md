@@ -2,7 +2,7 @@
 
 **Purpose:** Deploy the Bronze → Silver METAR transformation job to AWS Glue  
 **Author:** NoakWeather Engineering Team  
-**Last Updated:** 2026-11-13  
+**Last Updated:** 2026-12-10  
 **Glue Version:** 4.0 (Python 3.10, PySpark 3.3.0)
 
 > **Current state (November 2026).** The job `bronze-to-silver-metar` is deployed and is run
@@ -83,7 +83,7 @@ Example
 
 ```bash
 # Navigate to project root
-cd ~/Development/Projects/Java/noakweather-engineering-pipeline
+cd path/to/noakweather-engineering-pipeline
 
 # Upload the Bronze → Silver transformation script
 aws s3 cp glue-jobs/bronze_to_silver_metar.py s3://noakweather-glue-scripts/
@@ -202,7 +202,7 @@ aws iam attach-role-policy \
 
 1. Go to **IAM Console**: https://console.aws.amazon.com/iam/
 
-2. **Navigate to Roles:**
+2. **Navigate to Users:**
    - Click **"Users"** in left sidebar
    - Click on "noakweather-platform-dev"
 
@@ -249,7 +249,7 @@ aws iam attach-role-policy \
    - **Policy name:** GlueJobManagement
    - Click "Create policy"
 
-6. **Verify at console:**
+6. **Verify with the AWS CLI:**
 ```bash
 # Check if policy is now attached
 aws iam list-user-policies --user-name noakweather-platform-dev
@@ -556,7 +556,7 @@ AccessDeniedException: Access Denied
 
 **Solution:**
 - Verify IAM role has S3 permissions
-- Check bucket policies don't deny Glue access
+- Check bucket policies do not deny Glue access
 - Ensure Glue service role trust relationship is correct
 
 ```bash
@@ -706,7 +706,7 @@ aws events put-targets \
 1. **Minimize worker count** for small datasets (2-3 workers)
 2. **Process in batches** (daily vs hourly)
 3. **Use partition pruning** (only read necessary partitions)
-4. **Monitor and adjust timeout** (don't pay for idle time)
+4. **Monitor and adjust timeout** (do not pay for idle time)
 5. **Archive old processed data** to S3 Glacier
 
 ---
@@ -737,5 +737,5 @@ current order.
 
 ---
 
-**Last Updated:** 2026-11-13  
+**Last Updated:** 2026-12-10  
 **Maintainer:** NoakWeather Data Engineering Team

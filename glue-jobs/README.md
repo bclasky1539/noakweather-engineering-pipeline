@@ -52,8 +52,7 @@ python3 glue-jobs/tools/analyze_bronze_station.py KATL 2026-09-01
 remarks content), `1` = FAIL (structural problem)
 
 **Dependencies:** Uses the same `requirements.txt` as the Glue jobs above (boto3).
-Run inside the `glue_env` conda environment, or any environment with `boto3`
-installed.
+Run in any Python environment with `boto3` installed.
 
 **Typically invoked via** `./scripts/uat/wethuat_metar_ingest.sh`,
 which runs it automatically after each station's ingestion during a UAT sweep.
@@ -97,7 +96,7 @@ AWS Glue Docker image, mount the `glue-jobs` directory (run this from the reposi
 ```bash
 docker run -it -v "$(pwd)/glue-jobs:/home/glue_user/workspace/" \
   amazon/aws-glue-libs:glue_libs_4.0.0_image_01 \
-  spark-submit /home/glue_user/workspace/bronze_to_silver_metar.py
+  spark-submit /home/glue_user/workspace/bronze_to_silver_metar.py --source_date 2026-02-10
 ```
 
 ## Future Jobs
@@ -105,3 +104,7 @@ docker run -it -v "$(pwd)/glue-jobs:/home/glue_user/workspace/" \
 - `silver_to_gold_hourly_aggregates.py` - Hourly roll-ups
 - `silver_to_gold_ml_features.py` - ML feature store
 
+---
+
+**Last Updated:** 2026-12-10  
+**Maintainer:** NoakWeather Data Engineering Team

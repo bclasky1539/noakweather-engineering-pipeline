@@ -15,7 +15,7 @@ For the current version, full change history, and detailed release notes, see [C
 
 ## Project Structure
 
-This project consists of two major components:
+This project consists of three major components:
 
 ### noakweather-platform (Multi-Module Architecture)
 Source-agnostic weather data platform with Lambda Architecture implementation:
@@ -23,9 +23,9 @@ Source-agnostic weather data platform with Lambda Architecture implementation:
 - **weather-common**: Shared models and interfaces (source-agnostic)
 - **weather-ingestion**: Universal data collection and S3 upload (Speed Layer)
 - **weather-processing**: Stream and batch processing (Batch Layer)
-- **weather-storage**: Multi-backend storage (Snowflake, DynamoDB, S3) with Phase 4 GSI implementation
-- **weather-analytics**: Universal analytics and reporting (Serving Layer)
-- **weather-infrastructure**: AWS CDK infrastructure as code
+- **weather-storage**: Storage repository abstraction with a DynamoDB implementation (time-bucket GSI)
+- **weather-analytics**: Analytics and reporting (Serving Layer) *(placeholder)*
+- **weather-infrastructure**: AWS CDK infrastructure as code *(placeholder)*
 
 ### glue-jobs (Medallion Architecture - Data Lakehouse)
 AWS Glue PySpark ETL scripts implementing a Bronze → Silver → Gold medallion architecture for batch analytics, queryable via Amazon Athena:
@@ -44,7 +44,7 @@ Original NOAA-specific METAR/TAF decoder (maintained for reference and gradual m
 The platform implements two complementary architectural patterns for different access needs:
 
 **Lambda Architecture** handles real-time, low-latency access:
-- **Speed Layer**: Real-time ingestion of weather data from multiple sources → S3 → DynamoDB with time-bucket GSI
+- **Speed Layer**: Ingestion of weather data into S3 (DynamoDB with a time-bucket GSI is implemented in weather-storage but not yet fed by ingestion)
 - **Batch Layer**: Historical data processing and reprocessing
 - **Serving Layer**: Unified query interface combining real-time and batch views
 
@@ -63,7 +63,6 @@ each date. See [Project Status](#project-status).
 - **Maven**: Multi-module build management
 - **AWS Services**: S3, DynamoDB, Glue, Athena (Lambda and scheduled orchestration planned)
 - **Apache Spark (PySpark)**: AWS Glue ETL transformations (Bronze → Silver)
-- **Snowflake**: Data warehouse for analytics
 - **JUnit 5**: Comprehensive testing framework
 - **JaCoCo**: Code coverage analysis
 - **SonarCloud**: Code quality and security scanning (quality gate enforced in CI)
@@ -97,7 +96,6 @@ TAF (Terminal Aerodrome Forecast) is a weather forecast report format used in av
 - Maven 3.8+
 - Docker (required for `scripts/wetht.sh` - weather-storage's DynamoDB integration tests use Testcontainers)
 - AWS CLI configured (for deployment and Glue/Athena work)
-- Snowflake account (for data warehouse features)
 - Python 3.10 with PySpark (only if developing/testing Glue ETL scripts locally; AWS Glue itself handles this at runtime)
 
 ### Development Scripts
@@ -272,7 +270,7 @@ for the conventions behind this.
   - Package organization and architecture principles
   - Naming conventions and code structure
   - Error handling patterns and testing standards
-  - Git workflow and quality metrics
+  - Quality metrics
   - Continuous integration requirements
 
 - **[Weather Format References](https://github.com/bclasky1539/noakweather-engineering-pipeline/blob/main/docs/WEATHER_FORMAT_REFERENCES.md)** - METAR/TAF format specifications
@@ -304,7 +302,7 @@ for the conventions behind this.
 
 ## Recent Milestones
 
-**METAR UAT Remediation (September – November 2026)**
+**METAR UAT Remediation (September 2026 – present)**
 - Repeated UAT rounds against live worldwide METARs, each followed by one issue, branch and PR per finding, with fixes kept in Pending UAT until confirmed on live data
 - One shared group-parsing engine for the METAR main body and remarks, with explicit policies for rejected and unrecognized text
 - Parse issues (`parseIssues`) recorded on every Bronze record, so rejected groups are visible instead of silently dropped or stored as false values
@@ -326,7 +324,7 @@ for the conventions behind this.
 - 50x performance improvement on time-range queries
 - Zero-downtime deployment support
 - Comprehensive integration test suite
-- Production-ready with complete documentation
+- Deployment guide and tool ready; index not yet created on the live table
 
 ## Development Workflow
 
@@ -426,7 +424,7 @@ See [CHANGELOG.md](https://github.com/bclasky1539/noakweather-engineering-pipeli
 
 ## Support & Contact
 
-**Maintainer**: Brian Clasky (quark95cos@noayok.com)
+**Maintainer**: Brian Clasky ([@bclasky1539](https://github.com/bclasky1539))
 
 **Resources:**
 - [GitHub Repository](https://github.com/bclasky1539/noakweather-engineering-pipeline)
