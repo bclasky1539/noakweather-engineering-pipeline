@@ -22,6 +22,7 @@ import weather.model.NoaaWeatherData;
 import weather.model.components.*;
 import weather.model.components.remark.*;
 import weather.model.components.remark.ceilingremarks.CeilingSecondSite;
+import weather.model.components.remark.ceilingremarks.CloudBaseHeight;
 import weather.model.components.remark.ceilingremarks.VariableCeiling;
 import weather.model.components.remark.maintenanceremarks.AutomatedMaintenanceIndicator;
 import weather.model.components.remark.pressureremarks.PressureRapidChange;
@@ -470,7 +471,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         // Extract trend (slash form after FT, or bare letter after a metre value)
         String trend = extractRvrTrend(matcher.group("trend"), matcher.group("unit"), runwayName);
 
-        // FT means feet (FMH-1); no FT means metres (ICAO Annex 3) (#242)
+        // FT means feet (FMH-1); no FT means metres (ICAO Annex 3)
         String unit = "FT".equals(matcher.group("unit")) ? RunwayVisualRange.FEET : RunwayVisualRange.METRES;
 
         // Create and add RVR
@@ -809,7 +810,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @return the remark handlers, in run order
      */
     private List<GroupHandler<NoaaMetarRemarks.Builder>> createRemarkHandlers() {
-        return List.of(GroupHandler.textStep("automated station type", this::handleAutomatedStationType), GroupHandler.textStep("sea level pressure", this::handleSeaLevelPressureSequential), GroupHandler.textStep(HOURLY_TEMPERATURE_HANDLER, this::handleHourlyTemperatureSequential), GroupHandler.textStep("peak wind", this::handlePeakWindSequential), GroupHandler.textStep("wind shift", this::handleWindShiftSequential), GroupHandler.textStep("wind-at-location", this::handleWindAtLocationSequential), GroupHandler.textStep("variable visibility", this::handleVariableVisibilitySequential), GroupHandler.textStep("variable ceiling", this::handleVariableCeilingSequential), GroupHandler.textStep("ceiling second site", this::handleCeilingSecondSiteSequential), GroupHandler.textStep("obscuration", this::handleObscurationSequential), GroupHandler.textStep("lightning", this::handleLightningSequential), GroupHandler.textStep("thunderstorm location", this::handleThunderstormLocationSequential), GroupHandler.textStep("cloud type", this::handleCloudTypeSequential), GroupHandler.textStep("tower/surface visibility", this::handleTowerSurfaceVisibilitySequential), GroupHandler.textStep("hourly precipitation", this::handleHourlyPrecipitationSequential), GroupHandler.textStep("PP group", this::handlePpGroupSequential), GroupHandler.textStep("predominant cloud type", this::handlePredominantCloudTypeSequential), GroupHandler.textStep("multi-hour precipitation", this::handleMultiHourPrecipitationSequential), GroupHandler.textStep("hail size", this::handleHailSizeSequential), GroupHandler.textStep("weather events", this::handleWeatherEventsSequential), GroupHandler.textStep("pressure tendency", this::handlePressureTendencySequential), GroupHandler.textStep("pressure rapid change", this::handlePressureRapidChangeSequential), GroupHandler.textStep("icing", this::handleIcingSequential), GroupHandler.textStep("6-hour max/min temperature", this::handle6HourMaxMinTemperatureSequential), GroupHandler.textStep("24-hour max/min temperature", this::handle24HourMaxMinTemperatureSequential), GroupHandler.textStep("density altitude", this::handleDensityAltitudeSequential), GroupHandler.textStep("automated maintenance", this::handleAutomatedMaintenanceSequential), GroupHandler.textStep("secondary altimeter", this::handleSecondaryAltimeterSequential), GroupHandler.textStep("QFE", this::handleQfeSequential), GroupHandler.textStep("directional weather", this::handleDirectionalWeatherSequential), GroupHandler.textStep("observation program status", this::handleObservationProgramStatusSequential), GroupHandler.textStep("except-direction", this::handleExceptDirectionSequential));
+        return List.of(GroupHandler.textStep("automated station type", this::handleAutomatedStationType), GroupHandler.textStep("sea level pressure", this::handleSeaLevelPressureSequential), GroupHandler.textStep(HOURLY_TEMPERATURE_HANDLER, this::handleHourlyTemperatureSequential), GroupHandler.textStep("peak wind", this::handlePeakWindSequential), GroupHandler.textStep("wind shift", this::handleWindShiftSequential), GroupHandler.textStep("wind-at-location", this::handleWindAtLocationSequential), GroupHandler.textStep("variable visibility", this::handleVariableVisibilitySequential), GroupHandler.textStep("variable ceiling", this::handleVariableCeilingSequential), GroupHandler.textStep("ceiling second site", this::handleCeilingSecondSiteSequential), GroupHandler.textStep("obscuration", this::handleObscurationSequential), GroupHandler.textStep("lightning", this::handleLightningSequential), GroupHandler.textStep("thunderstorm location", this::handleThunderstormLocationSequential), GroupHandler.textStep("cloud type", this::handleCloudTypeSequential), GroupHandler.textStep("tower/surface visibility", this::handleTowerSurfaceVisibilitySequential), GroupHandler.textStep("hourly precipitation", this::handleHourlyPrecipitationSequential), GroupHandler.textStep("PP group", this::handlePpGroupSequential), GroupHandler.textStep("predominant cloud type", this::handlePredominantCloudTypeSequential), GroupHandler.textStep("multi-hour precipitation", this::handleMultiHourPrecipitationSequential), GroupHandler.textStep("hail size", this::handleHailSizeSequential), GroupHandler.textStep("weather events", this::handleWeatherEventsSequential), GroupHandler.textStep("pressure tendency", this::handlePressureTendencySequential), GroupHandler.textStep("pressure rapid change", this::handlePressureRapidChangeSequential), GroupHandler.textStep("icing", this::handleIcingSequential), GroupHandler.textStep("6-hour max/min temperature", this::handle6HourMaxMinTemperatureSequential), GroupHandler.textStep("24-hour max/min temperature", this::handle24HourMaxMinTemperatureSequential), GroupHandler.textStep("density altitude", this::handleDensityAltitudeSequential), GroupHandler.textStep("automated maintenance", this::handleAutomatedMaintenanceSequential), GroupHandler.textStep("secondary altimeter", this::handleSecondaryAltimeterSequential), GroupHandler.textStep("QBB", this::handleQbbSequential), GroupHandler.textStep("QFE", this::handleQfeSequential), GroupHandler.textStep("directional weather", this::handleDirectionalWeatherSequential), GroupHandler.textStep("observation program status", this::handleObservationProgramStatusSequential), GroupHandler.textStep("except-direction", this::handleExceptDirectionSequential));
     }
 
     /**
@@ -2676,6 +2677,38 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      */
     private static boolean isQnhMillimetersHg(String unit, String pressureStr) {
         return "QNH".equalsIgnoreCase(unit) && pressureStr.length() == 3;
+    }
+
+    /**
+     * Handle the lowest cloud base height (QBB) in the remarks section, reported
+     * in whole metres by Russian-region and CIS stations.
+     * <p>
+     * Example: RMK QBB150 QNH775 QFE766
+     *
+     * @param remarksText remaining remarks text to process
+     * @param remarks     the remarks builder to populate
+     * @return the remaining text after processing (never null)
+     * is left in place for freeText
+     */
+    private String handleQbbSequential(String remarksText, NoaaMetarRemarks.Builder remarks) {
+        if (remarksText == null || remarksText.trim().isEmpty()) {
+            return remarksText != null ? remarksText : "";
+        }
+
+        String remaining = remarksText.trim();
+        Matcher matcher = QBB_PATTERN.matcher(remaining);
+        if (!matcher.find()) {
+            return remaining;
+        }
+
+        // Three digits always give 0-999 m, which CloudBaseHeight accepts, so no rejection path
+        CloudBaseHeight cloudBase = CloudBaseHeight.fromMetarGroup(matcher.group("metres"));
+        remarks.updateCeiling(c -> c.withCloudBase(cloudBase));
+
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("QBB: {}", cloudBase.getSummary());
+        }
+        return remaining.substring(matcher.end()).trim();
     }
 
     /**

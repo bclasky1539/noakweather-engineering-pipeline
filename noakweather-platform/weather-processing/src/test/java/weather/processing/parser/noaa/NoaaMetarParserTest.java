@@ -466,9 +466,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should store the variable wind direction range, crossing north (LFPG, Issue #249)")
     void testParseWind_Variability_CrossesNorth_LFPG() {
-        NoaaMetarData data = parseData("METAR LFPG 070600Z AUTO 08003KT 360V140 0400 0350 "
-                + "R27L/0450U R09R/0500N R26R/0550N R08L/0500N R26L/0550N R08R/0600N R27R/0450N R09L/0400N "
-                + "FZFG VV/// M02/M02 Q1039 BECMG 0200 FZFG");
+        NoaaMetarData data = parseData("METAR LFPG 070600Z AUTO 08003KT 360V140 0400 0350 " + "R27L/0450U R09R/0500N R26R/0550N R08L/0500N R26L/0550N R08R/0600N R27R/0450N R09L/0400N " + "FZFG VV/// M02/M02 Q1039 BECMG 0200 FZFG");
 
         assertThat(data.getWind().directionDegrees()).isEqualTo(80);
         assertThat(data.getWind().speedValue()).isEqualTo(3);
@@ -478,16 +476,10 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({
-            "'14006KT 090V180',    140, 6,  , 90,  180",
-            "'28016G28KT 240V320', 280, 16, 28, 240, 320",
-            "'05008MPS 010V090',   50,  8,  , 10,  90"
-    })
+    @CsvSource({"'14006KT 090V180',    140, 6,  , 90,  180", "'28016G28KT 240V320', 280, 16, 28, 240, 320", "'05008MPS 010V090',   50,  8,  , 10,  90"})
     @DisplayName("Should store the variable wind direction range with the wind (Issue #249)")
-    void testParseWind_Variability_Stored(String group, int direction, int speed, Integer gust,
-                                          int from, int to) {
-        ParseResult<NoaaWeatherData> result = parser.parse(
-                "METAR KJFK 151751Z " + group + " 10SM FEW250 15/10 A3012");
+    void testParseWind_Variability_Stored(String group, int direction, int speed, Integer gust, int from, int to) {
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KJFK 151751Z " + group + " 10SM FEW250 15/10 A3012");
 
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
@@ -503,8 +495,7 @@ class NoaaMetarParserTest {
     @Test
     @DisplayName("Should keep the wind and reject only an out-of-range variability (Issue #249)")
     void testParseWind_Variability_OutOfRange_RangeRejected() {
-        ParseResult<NoaaWeatherData> result = parser.parse(
-                "METAR KJFK 151751Z 08003KT 360V400 10SM FEW250 15/10 A3012");
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR KJFK 151751Z 08003KT 360V400 10SM FEW250 15/10 A3012");
 
         assertThat(result.isSuccess()).isTrue();
         NoaaMetarData data = extractMetarData(result);
@@ -8627,6 +8618,39 @@ class NoaaMetarParserTest {
         assertThat(data.getRemarks().secondaryAltimeter().unit()).isEqualTo(PressureUnit.HECTOPASCALS);
     }
 
+    // ========== QBB CLOUD BASE TESTS (Issue #251) ==========
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"'METAR UEEE 071800Z 29001MPS 0350 0250SW R23/1100U FG VV002 M41/M45 Q1034 R23/420159 NOSIG RMK QBB080 QNH776 QFE767', 80,  262", "'METAR UEEE 080000Z 29001MPS 0250 0200SW R23/1000U FG VV004 M41/M44 Q1034 R23/490158 NOSIG RMK QBB120 QNH775 QFE767', 120, 394", "'METAR UEEE 091200Z 36002MPS 0700 0550NE R23/1300D FG VV005 M39/M43 Q1034 R23/490157 NOSIG RMK QBB150 QNH775 QFE766', 150, 492"})
+    @DisplayName("Should parse the QBB cloud base in metres and leave nothing in freeText (UEEE, Issue #251)")
+    void testParseRemarks_QbbCloudBase_UEEE(String metar, int metres, int feet) {
+        NoaaMetarData data = parseData(metar);
+
+        assertThat(data.getRemarks().cloudBase().heightMetres()).isEqualTo(metres);
+        assertThat(data.getRemarks().cloudBase().getHeightFeet()).isEqualTo(feet);
+        assertThat(data.getRemarks().qfe()).isNotNull();
+        assertThat(data.getRemarks().freeText()).isNull();
+    }
+
+    @Test
+    @DisplayName("Should parse QBB wherever it appears among the remarks (Issue #251)")
+    void testParseRemarks_QbbCloudBase_AfterOtherRemarks() {
+        NoaaMetarData data = parseData("METAR UEEE 091200Z 36002MPS 0700 FG VV005 M39/M43 Q1034 NOSIG RMK QNH775 QFE766 QBB150");
+
+        assertThat(data.getRemarks().cloudBase().heightMetres()).isEqualTo(150);
+        assertThat(data.getRemarks().freeText()).isNull();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"QBB15", "QBB1500", "QBBX50"})
+    @DisplayName("Should leave a malformed QBB group in freeText (Issue #251)")
+    void testParseRemarks_QbbCloudBase_Malformed_StaysInFreeText(String group) {
+        NoaaMetarData data = parseData("METAR UEEE 091200Z 36002MPS 0700 FG VV005 M39/M43 Q1034 NOSIG RMK " + group + " QFE766");
+
+        assertThat(data.getRemarks().cloudBase()).isNull();
+        assertThat(data.getRemarks().freeText()).contains(group);
+    }
+
     // ========== OBSERVATION YEAR FROM HEADER TESTS ==========
 
     @Test
@@ -10822,8 +10846,7 @@ class NoaaMetarParserTest {
     // ========== MISC TESTS ==========
 
     @ParameterizedTest
-    @ValueSource(strings = {"2020/06/05 22:04 KCLT 052204Z 18010KT 10SM FEW035 SCT041TCU SCT065 BKN250 28/21 A2989 RMK AO2 F8 SLP998 CU1AS2CI0 TCU EMBDD PK WND 33035/1142 UPE12B29E31RAB12SNB15E20 PRESRR ICG PAST HR LTG DSNT NE-SE OCNL LTGICCC DSNT E TS DSNT E MOV E CB DSNT E TCU N-NE AND NW TCU ALQDS XCPT N-NE LAST STFD OBS/NEXT 021200 UTC VIA CYQB T02780206 DENSITY ALT 900FT $", "2026/10/02 18:53 KBFM 021853Z 08004KT 10SM FEW015 BKN031 BKN070 28/25 A2999 RMK AO2 RAE35 TSE13 SLP155 VCSH ALQDS P0016 T02780250", "2026/10/02 00:50 PTRO 020050Z 21010G20KT 4SM RA BKN014CB OVC100 26/24 A2991 RMK CB OHD AND ALQDS", "METAR KJFK 121853Z 28016KT 10SM A3015 RMK SC AC2"   // exercises the #92 rejection log
-    })
+    @ValueSource(strings = {"2020/06/05 22:04 KCLT 052204Z 18010KT 10SM FEW035 SCT041TCU SCT065 BKN250 28/21 A2989 RMK AO2 F8 SLP998 CU1AS2CI0 TCU EMBDD PK WND 33035/1142 UPE12B29E31RAB12SNB15E20 PRESRR ICG PAST HR LTG DSNT NE-SE OCNL LTGICCC DSNT E TS DSNT E MOV E CB DSNT E TCU N-NE AND NW TCU ALQDS XCPT N-NE LAST STFD OBS/NEXT 021200 UTC VIA CYQB T02780206 DENSITY ALT 900FT $", "2026/10/02 18:53 KBFM 021853Z 08004KT 10SM FEW015 BKN031 BKN070 28/25 A2999 RMK AO2 RAE35 TSE13 SLP155 VCSH ALQDS P0016 T02780250", "2026/10/02 00:50 PTRO 020050Z 21010G20KT 4SM RA BKN014CB OVC100 26/24 A2991 RMK CB OHD AND ALQDS", "METAR KJFK 121853Z 28016KT 10SM A3015 RMK SC AC2", "2026/12/07 18:00 UEEE 071800Z 29001MPS 0350 0250SW R23/1100U FG VV002 M41/M45 Q1034 R23/420159 NOSIG RMK QBB080 QNH776 QFE767"})
     @DisplayName("Should parse with DEBUG logging enabled (exercises debug-guarded branches)")
     void testParse_WithDebugLoggingEnabled(String metar) {
         String loggerName = NoaaMetarParser.class.getName();

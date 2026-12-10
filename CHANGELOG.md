@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## Version 1.35.8-SNAPSHOT - December 9, 2026
+
+### Fixed
+- The Russian and CIS cloud base remark QBBhhh is now parsed as the lowest
+  cloud base in metres (with feet derived) and stored with the ceiling
+  remarks, instead of staying in freeText (#251).
+
 ## Version 1.35.7-SNAPSHOT - December 9, 2026
 
 ### Security
