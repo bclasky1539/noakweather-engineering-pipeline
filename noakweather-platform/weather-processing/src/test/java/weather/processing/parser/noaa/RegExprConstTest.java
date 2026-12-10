@@ -30,7 +30,6 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static weather.processing.parser.noaa.RegExprConst.WIND_PATTERN;
 
 /**
  * Tests for RegExprConst pattern compilation and basic matching behavior.
@@ -52,9 +51,7 @@ class RegExprConstTest {
             var constructor = RegExprConst.class.getDeclaredConstructor();
             constructor.setAccessible(true);
             constructor.newInstance();
-        })
-                .hasCauseInstanceOf(UnsupportedOperationException.class)
-                .hasStackTraceContaining("Utility class - do not instantiate");
+        }).hasCauseInstanceOf(UnsupportedOperationException.class).hasStackTraceContaining("Utility class - do not instantiate");
     }
 
     // ========== PATTERN COMPILATION TEST ==========
@@ -63,7 +60,7 @@ class RegExprConstTest {
     void testAllPatternsCompile() {
         // If any pattern failed to compile, class loading would fail
         assertThat(RegExprConst.STATION_DAY_TIME_VALTMPER_PATTERN).isNotNull();
-        assertThat(WIND_PATTERN).isNotNull();
+        assertThat(RegExprConst.WIND_PATTERN).isNotNull();
         assertThat(RegExprConst.VISIBILITY_PATTERN).isNotNull();
         assertThat(RegExprConst.TEMP_DEWPOINT_PATTERN).isNotNull();
         assertThat(RegExprConst.ALTIMETER_PATTERN).isNotNull();
@@ -90,7 +87,7 @@ class RegExprConstTest {
     @Test
     void testWindPattern() {
         String input = "28016KT ";
-        Matcher matcher = WIND_PATTERN.matcher(input);
+        Matcher matcher = RegExprConst.WIND_PATTERN.matcher(input);
 
         assertThat(matcher.find()).isTrue();
         assertThat(matcher.group("dir")).isEqualTo("280");
@@ -101,7 +98,7 @@ class RegExprConstTest {
     @Test
     void testWindPattern_WithGusts() {
         String input = "18016G28KT ";
-        Matcher matcher = WIND_PATTERN.matcher(input);
+        Matcher matcher = RegExprConst.WIND_PATTERN.matcher(input);
 
         assertThat(matcher.find()).isTrue();
         assertThat(matcher.group("dir")).isEqualTo("180");
@@ -110,15 +107,9 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'02012G22KTKT ', KT",
-            "'02012KTKT ', KT",
-            "'05008MPSMPS ', MPS",
-            "'05008G15MPSMPS ', MPS",
-            "'27015KMHKMH ', KMH"
-    })
+    @CsvSource({"'02012G22KTKT ', KT", "'02012KTKT ', KT", "'05008MPSMPS ', MPS", "'05008G15MPSMPS ', MPS", "'27015KMHKMH ', KMH"})
     void testWindPattern_DuplicatedUnit_CapturesDuplicate(String input, String unit) {
-        Matcher matcher = WIND_PATTERN.matcher(input);
+        Matcher matcher = RegExprConst.WIND_PATTERN.matcher(input);
 
         assertThat(matcher.find()).isTrue();
         assertThat(matcher.group("units")).isEqualTo(unit);
@@ -128,12 +119,12 @@ class RegExprConstTest {
     @ParameterizedTest
     @ValueSource(strings = {"02012KTT ", "02012KTSKTS ", "02012KTMPS ", "02012KTK ", "02012KKT "})
     void testWindPattern_MalformedUnit_DoesNotMatch(String input) {
-        assertThat(WIND_PATTERN.matcher(input).find()).isFalse();
+        assertThat(RegExprConst.WIND_PATTERN.matcher(input).find()).isFalse();
     }
 
     @Test
     void testWindPattern_SingleUnit_NoDuplicate() {
-        Matcher matcher = WIND_PATTERN.matcher("02012G22KT ");
+        Matcher matcher = RegExprConst.WIND_PATTERN.matcher("02012G22KT ");
 
         assertThat(matcher.find()).isTrue();
         assertThat(matcher.group("dupunits")).isNull();
@@ -283,16 +274,9 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({
-            "'R23R/1///60 ', 23R, 1, /, //, 60",
-            "'R23L/2/0150 ', 23L, 2, /, 01, 50",
-            "'R05R/090060 ', 05R, 0, 9, 00, 60",
-            "'R10///99// ',  10,  /, /, 99, //",
-            "'R24/////// ',  24,  /, /, //, //"
-    })
+    @CsvSource({"'R23R/1///60 ', 23R, 1, /, //, 60", "'R23L/2/0150 ', 23L, 2, /, 01, 50", "'R05R/090060 ', 05R, 0, 9, 00, 60", "'R10///99// ',  10,  /, /, 99, //", "'R24/////// ',  24,  /, /, //, //"})
     @DisplayName("RUNWAY_STATE_PATTERN should capture each code field")
-    void testRunwayStatePattern_Fields(String input, String name, String deposit, String extent,
-                                       String depth, String friction) {
+    void testRunwayStatePattern_Fields(String input, String name, String deposit, String extent, String depth, String friction) {
         Matcher matcher = RegExprConst.RUNWAY_STATE_PATTERN.matcher(input);
 
         assertThat(matcher.find()).isTrue();
@@ -328,26 +312,16 @@ class RegExprConstTest {
             // RVR shapes
             "R22R/0400N ", "R24/P2000N ", "R23L/0900V6000FT ", "R08L/0800V1000FT/N ", "R24/1100 ", "R06/1200FT ",
             // undefined codes and malformed groups
-            "R22R/CLRD ", "R34L/040070 ", "R10/119150 ", "R10/111000 ", "R10/111096 ", "R10/131050 ", "R10/11105 "
-    })
+            "R22R/CLRD ", "R34L/040070 ", "R10/119150 ", "R10/111000 ", "R10/111096 ", "R10/131050 ", "R10/11105 "})
     @DisplayName("RUNWAY_STATE_PATTERN should not match RVR shapes or undefined codes")
     void testRunwayStatePattern_Rejects(String input) {
         assertThat(RegExprConst.RUNWAY_STATE_PATTERN.matcher(input).find()).isFalse();
     }
 
     @ParameterizedTest(name = "{5}")
-    @CsvSource({
-            "'R28L/1200FT/U ',      28L, ,     U, 1200, 'Fixed RVR FT with upward trend'",
-            "'R28L/1200FT/D ',      28L, ,     D, 1200, 'Fixed RVR FT with downward trend'",
-            "'R28L/1200FT/N ',      28L, ,     N, 1200, 'Fixed RVR FT with no-change trend'",
-            "'R08L/0800V1000FT/U ', 08L, 1000, U, 0800, 'Variable RVR FT with upward trend'",
-            "'R08L/0800V1000FT/D ', 08L, 1000, D, 0800, 'Variable RVR FT with downward trend'",
-            "'R08L/0800V1000FT/N ', 08L, 1000, N, 0800, 'Variable RVR FT with no-change trend'"
-    })
+    @CsvSource({"'R28L/1200FT/U ',      28L, ,     U, 1200, 'Fixed RVR FT with upward trend'", "'R28L/1200FT/D ',      28L, ,     D, 1200, 'Fixed RVR FT with downward trend'", "'R28L/1200FT/N ',      28L, ,     N, 1200, 'Fixed RVR FT with no-change trend'", "'R08L/0800V1000FT/U ', 08L, 1000, U, 0800, 'Variable RVR FT with upward trend'", "'R08L/0800V1000FT/D ', 08L, 1000, D, 0800, 'Variable RVR FT with downward trend'", "'R08L/0800V1000FT/N ', 08L, 1000, N, 0800, 'Variable RVR FT with no-change trend'"})
     @DisplayName("RUNWAY_PATTERN should capture FT unit and slash trend suffix separately")
-    void testRunwayPattern_FtWithTrendSuffix(String input, String expectedName, String expectedHigh,
-                                             String expectedTrend, String expectedLvalue,
-                                             String description) {
+    void testRunwayPattern_FtWithTrendSuffix(String input, String expectedName, String expectedHigh, String expectedTrend, String expectedLvalue, String description) {
         Matcher matcher = RegExprConst.RUNWAY_PATTERN.matcher(input);
 
         assertThat(matcher.find()).as(description).isTrue();
@@ -378,8 +352,7 @@ class RegExprConstTest {
         assertThat(matcher.find()).isTrue();
         assertThat(matcher.group("name")).isEqualTo("08L");
         assertThat(matcher.group("trend")).isEqualTo("N");
-        assertThat(input.substring(matcher.end()))
-                .isEqualTo("R08R/1600V2000FT/N FG VV002 10/10 A3009");
+        assertThat(input.substring(matcher.end())).isEqualTo("R08R/1600V2000FT/N FG VV002 10/10 A3009");
     }
 
     @ParameterizedTest
@@ -392,19 +365,7 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest(name = "{0} -> {1}")
-    @CsvSource({
-            "'REDZRA ',   DZRA",
-            "'RESHRA ',   SHRA",
-            "'RETSRA ',   TSRA",
-            "'REFZRA ',   FZRA",
-            "'REBLSN ',   BLSN",
-            "'RERA ',     RA",
-            "'REUP ',     UP",
-            "'RESHRASN ', SHRASN",
-            "'REFC ',     FC",
-            "'REVA ',     VA",
-            "'RE// ',     //"
-    })
+    @CsvSource({"'REDZRA ',   DZRA", "'RESHRA ',   SHRA", "'RETSRA ',   TSRA", "'REFZRA ',   FZRA", "'REBLSN ',   BLSN", "'RERA ',     RA", "'REUP ',     UP", "'RESHRASN ', SHRASN", "'REFC ',     FC", "'REVA ',     VA", "'RE// ',     //"})
     @DisplayName("RECENT_WEATHER_PATTERN should capture the weather code")
     void testRecentWeatherPattern_Code(String input, String expectedCode) {
         Matcher matcher = RegExprConst.RECENT_WEATHER_PATTERN.matcher(input);
@@ -442,9 +403,7 @@ class RegExprConstTest {
     @ValueSource(strings = {"-", "+", "VC"})
     @DisplayName("Should reject a code that is only an intensity or vicinity marker")
     void testParse_IntensityOnly_Rejected(String code) {
-        assertThatThrownBy(() -> PresentWeather.parse(code))
-                .isInstanceOf(InvalidObservationException.class)
-                .hasMessageContaining("no phenomenon");
+        assertThatThrownBy(() -> PresentWeather.parse(code)).isInstanceOf(InvalidObservationException.class).hasMessageContaining("no phenomenon");
     }
 
     @ParameterizedTest
@@ -564,32 +523,14 @@ class RegExprConstTest {
     // ========== HAIL SIZE PATTERN TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'GR 1/4 ', 1/4, 'Quarter inch'",
-            "'GR 1/2 ', 1/2, 'Half inch'",
-            "'GR 3/4 ', 3/4, 'Three-quarter inch'",
-            "'GR 1 ', 1, 'One inch (severe threshold)'",
-            "'GR 1 1/4 ', '1 1/4', 'One and quarter'",
-            "'GR 1 1/2 ', '1 1/2', 'One and half'",
-            "'GR 1 3/4 ', '1 3/4', 'One and three-quarter'",
-            "'GR 2 ', 2, 'Two inches (significantly severe)'",
-            "'GR 2 1/2 ', '2 1/2', 'Two and half'",
-            "'GR 3 ', 3, 'Three inches'",
-            "'GR 4 ', 4, 'Four inches'",
-            "'GR 2 3/4 ', '2 3/4', 'Baseball sized'",
-            "'GR 1 3/4', '1 3/4', 'Without trailing space'"
-    })
+    @CsvSource({"'GR 1/4 ', 1/4, 'Quarter inch'", "'GR 1/2 ', 1/2, 'Half inch'", "'GR 3/4 ', 3/4, 'Three-quarter inch'", "'GR 1 ', 1, 'One inch (severe threshold)'", "'GR 1 1/4 ', '1 1/4', 'One and quarter'", "'GR 1 1/2 ', '1 1/2', 'One and half'", "'GR 1 3/4 ', '1 3/4', 'One and three-quarter'", "'GR 2 ', 2, 'Two inches (significantly severe)'", "'GR 2 1/2 ', '2 1/2', 'Two and half'", "'GR 3 ', 3, 'Three inches'", "'GR 4 ', 4, 'Four inches'", "'GR 2 3/4 ', '2 3/4', 'Baseball sized'", "'GR 1 3/4', '1 3/4', 'Without trailing space'"})
     @DisplayName("HAIL_SIZE_PATTERN should match various hail sizes")
     void testHailSizePattern_VariousSizes(String input, String expectedSize, String scenario) {
         Matcher matcher = RegExprConst.HAIL_SIZE_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
 
-        assertThat(matcher.group("size"))
-                .as("Size should match: %s", scenario)
-                .isEqualTo(expectedSize);
+        assertThat(matcher.group("size")).as("Size should match: %s", scenario).isEqualTo(expectedSize);
     }
 
     @Test
@@ -805,8 +746,7 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "RAB05 ",           // Rain began :05
+    @ValueSource(strings = {"RAB05 ",           // Rain began :05
             "SNE30 ",           // Snow ended :30
             "FZRAB1159 ",       // Freezing rain began 11:59
             "TSE0240 ",         // Thunderstorm ended 02:40
@@ -819,9 +759,7 @@ class RegExprConstTest {
     })
     void testBeginEndWeatherPattern_VariousFormats(String input) {
         Matcher matcher = RegExprConst.BEGIN_END_WEATHER_PATTERN.matcher(input);
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", input.trim())
-                .isTrue();
+        assertThat(matcher.find()).as("Pattern should match: %s", input.trim()).isTrue();
     }
 
     // ========== REPORT MODIFIER TEST ==========
@@ -836,20 +774,13 @@ class RegExprConstTest {
     // ========== PRESSURE RAPID CHANGE PATTERN TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'PRESRR ', R, 'Rising rapidly'",
-            "'PRESFR ', F, 'Falling rapidly'"
-    })
+    @CsvSource({"'PRESRR ', R, 'Rising rapidly'", "'PRESFR ', F, 'Falling rapidly'"})
     @DisplayName("PRES_RF_RAPDLY_PATTERN should match rising/falling codes")
     void testPressureRapidChangePattern(String input, String expectedCode, String scenario) {
         Matcher matcher = RegExprConst.PRES_RF_RAPDLY_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("presrisfal"))
-                .as("Code should match: %s", scenario)
-                .isEqualTo(expectedCode);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("presrisfal")).as("Code should match: %s", scenario).isEqualTo(expectedCode);
     }
 
     @Test
@@ -923,25 +854,14 @@ class RegExprConstTest {
     // ========== CLOUD OKTA PATTERN TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'CI1 ', CI, 1, 'Cirrus 1 okta'",
-            "'CI8 ', CI, 8, 'Cirrus 8 oktas'",
-            "'AC8SC1 ', AC, 8, 'Chained - first code'",
-            "'SC5 ', SC, 5, 'Stratocumulus 5 oktas'"
-    })
+    @CsvSource({"'CI1 ', CI, 1, 'Cirrus 1 okta'", "'CI8 ', CI, 8, 'Cirrus 8 oktas'", "'AC8SC1 ', AC, 8, 'Chained - first code'", "'SC5 ', SC, 5, 'Stratocumulus 5 oktas'"})
     @DisplayName("CLOUD_OKTA_PATTERN should match cloud type with oktas 1-8")
     void testCloudOktaPattern_ValidOktas(String input, String expectedCloud, String expectedOkta, String scenario) {
         Matcher matcher = RegExprConst.CLOUD_OKTA_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("cloud"))
-                .as("Cloud type should match: %s", scenario)
-                .isEqualTo(expectedCloud);
-        assertThat(matcher.group("okta"))
-                .as("Okta should match: %s", scenario)
-                .isEqualTo(expectedOkta);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("cloud")).as("Cloud type should match: %s", scenario).isEqualTo(expectedCloud);
+        assertThat(matcher.group("okta")).as("Okta should match: %s", scenario).isEqualTo(expectedOkta);
     }
 
     @Test
@@ -1087,13 +1007,7 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "ACSL NE,  ACSL",
-            "ACC NW,   ACC",
-            "SCSL S,   SCSL",
-            "CCSL E,   CCSL",
-            "CBMAM W,  CBMAM"
-    })
+    @CsvSource({"ACSL NE,  ACSL", "ACC NW,   ACC", "SCSL S,   SCSL", "CCSL E,   CCSL", "CBMAM W,  CBMAM"})
     @DisplayName("CLOUD_OKTA_PATTERN should match the full significant cloud code, not a shorter prefix")
     void testCloudOktaPattern_LongestCodeWins(String input, String expectedCloud) {
         Matcher matcher = RegExprConst.CLOUD_OKTA_PATTERN.matcher(input);
@@ -1191,23 +1105,14 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "KT, 'Knots (single K T)'",
-            "KTS, 'Knots (plural)'",
-            "MPS, 'Meters per second'",
-            "KMH, 'Kilometers per hour'"
-    })
+    @CsvSource({"KT, 'Knots (single K T)'", "KTS, 'Knots (plural)'", "MPS, 'Meters per second'", "KMH, 'Kilometers per hour'"})
     @DisplayName("WIND_AT_LOCATION_PATTERN should match all valid unit formats")
     void testWindAtLocationPattern_AllUnits(String unit, String scenario) {
         String input = "WIND 1400FT 23010" + unit + " ";
         Matcher matcher = RegExprConst.WIND_AT_LOCATION_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("unit"))
-                .as("Unit should match: %s", scenario)
-                .isEqualTo(unit);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("unit")).as("Unit should match: %s", scenario).isEqualTo(unit);
     }
 
     @Test
@@ -1232,18 +1137,12 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'1400FT 23010KT ', 'Missing WIND prefix'",
-            "'WIND RWY 320 00000KT ', 'Runway designator with three digits'",
-            "'WIND 1400FT 23010XYZ ', 'Invalid unit'"
-    })
+    @CsvSource({"'1400FT 23010KT ', 'Missing WIND prefix'", "'WIND RWY 320 00000KT ', 'Runway designator with three digits'", "'WIND 1400FT 23010XYZ ', 'Invalid unit'"})
     @DisplayName("WIND_AT_LOCATION_PATTERN should not match invalid formats")
     void testWindAtLocationPattern_DoesNotMatchInvalidFormats(String input, String scenario) {
         Matcher matcher = RegExprConst.WIND_AT_LOCATION_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Should not match: %s", scenario)
-                .isFalse();
+        assertThat(matcher.find()).as("Should not match: %s", scenario).isFalse();
     }
 
     // ========== THUNDERSTORM CLOUD LOCATION PATTERN TESTS ==========
@@ -1254,9 +1153,7 @@ class RegExprConstTest {
         String input = "TCU EMBDD";
         Matcher matcher = RegExprConst.TS_CLD_LOC_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("TCU EMBDD should be excluded here so CLOUD_OKTA_PATTERN can match it instead")
-                .isFalse();
+        assertThat(matcher.find()).as("TCU EMBDD should be excluded here so CLOUD_OKTA_PATTERN can match it instead").isFalse();
     }
 
     @Test
@@ -1268,9 +1165,7 @@ class RegExprConstTest {
         String input = "TCU EMBDDXXX";
         Matcher matcher = RegExprConst.TS_CLD_LOC_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Should match as a bare TCU, since EMBDDXXX is not the literal EMBDD token")
-                .isTrue();
+        assertThat(matcher.find()).as("Should match as a bare TCU, since EMBDDXXX is not the literal EMBDD token").isTrue();
         assertThat(matcher.group("type")).isEqualTo("TCU");
     }
 
@@ -1288,36 +1183,21 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'TCU ALQDS ', TCU, ALQDS, 'All quadrants - NSTU real-world'",
-            "'CB ALQDS ', CB, ALQDS, 'All quadrants with CB'"
-    })
+    @CsvSource({"'TCU ALQDS ', TCU, ALQDS, 'All quadrants - NSTU real-world'", "'CB ALQDS ', CB, ALQDS, 'All quadrants with CB'"})
     @DisplayName("TS_CLD_LOC_PATTERN should match ALQDS as a location qualifier")
-    void testThunderstormCloudLocationPattern_Alqds(String input, String expectedType,
-                                                    String expectedLoc, String scenario) {
+    void testThunderstormCloudLocationPattern_Alqds(String input, String expectedType, String expectedLoc, String scenario) {
         Matcher matcher = RegExprConst.TS_CLD_LOC_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Should match: %s", scenario)
-                .isTrue();
+        assertThat(matcher.find()).as("Should match: %s", scenario).isTrue();
         assertThat(matcher.group("type")).isEqualTo(expectedType);
         assertThat(matcher.group("loc")).isEqualTo(expectedLoc);
         assertThat(matcher.group("dirchain")).isNull();
     }
 
     @ParameterizedTest(name = "{3}")
-    @CsvSource({
-            "'CB DSNT E SE MOV SW TCU DSNT E SE T03000222', 'CB DSNT E SE MOV SW', 'E SE',       SW, 'KCRP real-world, space-separated points then MOV'",
-            "'TCU DSNT E SE T03000222',                     'TCU DSNT E SE',       'E SE',         , 'KCRP real-world second clause, no MOV'",
-            "'CB DSNT E SE',                                'CB DSNT E SE',        'E SE',         , 'Space-separated points at end of remarks'",
-            "'CB DSNT E-SE MOV SW',                         'CB DSNT E-SE MOV SW', 'E-SE',       SW, 'Hyphenated range with MOV (regression)'",
-            "'CB DSNT N AND E-SE MOV NE',                   'CB DSNT N AND E-SE MOV NE', 'N AND E-SE', NE, 'AND-chain with range and MOV (regression)'",
-            "'CB DSNT SE S SNINCR 1/10',                    'CB DSNT SE S',        'SE S',         , 'Space-separated points do not consume SNINCR'"
-    })
+    @CsvSource({"'CB DSNT E SE MOV SW TCU DSNT E SE T03000222', 'CB DSNT E SE MOV SW', 'E SE',       SW, 'KCRP real-world, space-separated points then MOV'", "'TCU DSNT E SE T03000222',                     'TCU DSNT E SE',       'E SE',         , 'KCRP real-world second clause, no MOV'", "'CB DSNT E SE',                                'CB DSNT E SE',        'E SE',         , 'Space-separated points at end of remarks'", "'CB DSNT E-SE MOV SW',                         'CB DSNT E-SE MOV SW', 'E-SE',       SW, 'Hyphenated range with MOV (regression)'", "'CB DSNT N AND E-SE MOV NE',                   'CB DSNT N AND E-SE MOV NE', 'N AND E-SE', NE, 'AND-chain with range and MOV (regression)'", "'CB DSNT SE S SNINCR 1/10',                    'CB DSNT SE S',        'SE S',         , 'Space-separated points do not consume SNINCR'"})
     @DisplayName("TS_CLD_LOC_PATTERN should accept space-separated direction points")
-    void testTsCldLocPattern_SpaceSeparatedPoints(String input, String expectedMatch,
-                                                  String expectedChain, String expectedMov,
-                                                  String scenario) {
+    void testTsCldLocPattern_SpaceSeparatedPoints(String input, String expectedMatch, String expectedChain, String expectedMov, String scenario) {
         Matcher matcher = RegExprConst.TS_CLD_LOC_PATTERN.matcher(input);
 
         assertThat(matcher.find()).as(scenario).isTrue();
@@ -1328,12 +1208,7 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest(name = "{2}")
-    @CsvSource({
-            "'CB DSNT E SE SLP142', 'CB DSNT E SE', 'Space step stops before SLP142, S is not consumed'",
-            "'CB DSNT E SEMOV',     'CB DSNT E',    'SEMOV is not split into SE plus MOV'",
-            "'CB W SLP142',         'CB W',         'Single point stops before SLP142'",
-            "'TCU NW DSNT N NE S SW', 'TCU NW',     'KATL, DSNT clause still left for the continuation pattern'"
-    })
+    @CsvSource({"'CB DSNT E SE SLP142', 'CB DSNT E SE', 'Space step stops before SLP142, S is not consumed'", "'CB DSNT E SEMOV',     'CB DSNT E',    'SEMOV is not split into SE plus MOV'", "'CB W SLP142',         'CB W',         'Single point stops before SLP142'", "'TCU NW DSNT N NE S SW', 'TCU NW',     'KATL, DSNT clause still left for the continuation pattern'"})
     @DisplayName("TS_CLD_LOC_PATTERN space-separated step should not consume part of the following token")
     void testTsCldLocPattern_SpaceSeparatedPointsTokenBoundary(String input, String expectedMatch, String scenario) {
         Matcher matcher = RegExprConst.TS_CLD_LOC_PATTERN.matcher(input);
@@ -1345,19 +1220,12 @@ class RegExprConstTest {
     // ========== CB / TCU PATTERN AMBIGUITY REGRESSION TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'CB OHD ', OHD, 'Overhead - existing qualifier'",
-            "'CB VC ', VC, 'In vicinity - existing qualifier'",
-            "'CB DSNT ', DSNT, 'Distant - existing qualifier'",
-            "'CB TR ', TR, 'Trace - existing qualifier'"
-    })
+    @CsvSource({"'CB OHD ', OHD, 'Overhead - existing qualifier'", "'CB VC ', VC, 'In vicinity - existing qualifier'", "'CB DSNT ', DSNT, 'Distant - existing qualifier'", "'CB TR ', TR, 'Trace - existing qualifier'"})
     @DisplayName("TS_CLD_LOC_PATTERN should still match CB with real location qualifiers (CLOUD_OKTA_PATTERN now also includes CB)")
     void testThunderstormCloudLocationPattern_CbStillMatchesRealQualifiers(String input, String expectedLoc, String scenario) {
         Matcher matcher = RegExprConst.TS_CLD_LOC_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Should still match: %s", scenario)
-                .isTrue();
+        assertThat(matcher.find()).as("Should still match: %s", scenario).isTrue();
         assertThat(matcher.group("type")).isEqualTo("CB");
         assertThat(matcher.group("loc")).isEqualTo(expectedLoc);
     }
@@ -1381,9 +1249,7 @@ class RegExprConstTest {
         String input = "CB EMBDD";
         Matcher matcher = RegExprConst.TS_CLD_LOC_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("CB EMBDD should be excluded here so CLOUD_OKTA_PATTERN can match it instead")
-                .isFalse();
+        assertThat(matcher.find()).as("CB EMBDD should be excluded here so CLOUD_OKTA_PATTERN can match it instead").isFalse();
     }
 
     @Test
@@ -1422,21 +1288,13 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'LTG DSNT N ', freq",
-            "'LTG DSNT N ', types",
-            "'LTG DSNT N ', alqds",
-            "'LTG DSNT ', dirchain",
-            "'LTG DSNT ', alqds"
-    })
+    @CsvSource({"'LTG DSNT N ', freq", "'LTG DSNT N ', types", "'LTG DSNT N ', alqds", "'LTG DSNT ', dirchain", "'LTG DSNT ', alqds"})
     @DisplayName("LIGHTNING_PATTERN should match with optional groups absent")
     void testLightningPattern_OptionalGroupsAbsent(String input, String groupName) {
         Matcher matcher = RegExprConst.LIGHTNING_PATTERN.matcher(input);
 
         assertThat(matcher.find()).isTrue();
-        assertThat(matcher.group(groupName))
-                .as("Group '%s' should be null", groupName)
-                .isNull();
+        assertThat(matcher.group(groupName)).as("Group '%s' should be null", groupName).isNull();
     }
 
     @ParameterizedTest
@@ -1451,22 +1309,13 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'FRQ LTGCGICCC NW ', types, CGICCC, 'MANOBS chained types example'",
-            "'CONS LTGCG AT AP ', loc, 'AT AP', 'Two-word AT AP location qualifier'",
-            "'OCNL LTGIC DSNT N', dirchain, N, 'At end of string, no trailing space'"
-    })
+    @CsvSource({"'FRQ LTGCGICCC NW ', types, CGICCC, 'MANOBS chained types example'", "'CONS LTGCG AT AP ', loc, 'AT AP', 'Two-word AT AP location qualifier'", "'OCNL LTGIC DSNT N', dirchain, N, 'At end of string, no trailing space'"})
     @DisplayName("LIGHTNING_PATTERN should match various single-group scenarios")
-    void testLightningPattern_VariousGroupScenarios(String input, String groupName,
-                                                    String expectedValue, String scenario) {
+    void testLightningPattern_VariousGroupScenarios(String input, String groupName, String expectedValue, String scenario) {
         Matcher matcher = RegExprConst.LIGHTNING_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group(groupName))
-                .as("Group '%s' should match: %s", groupName, scenario)
-                .isEqualTo(expectedValue);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group(groupName)).as("Group '%s' should match: %s", groupName, scenario).isEqualTo(expectedValue);
     }
 
     @Test
@@ -1573,17 +1422,12 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'LGT DSNT N ', 'Misspelled LTG prefix'",
-            "'LTGXX DSNT N ', 'Invalid type code'"
-    })
+    @CsvSource({"'LGT DSNT N ', 'Misspelled LTG prefix'", "'LTGXX DSNT N ', 'Invalid type code'"})
     @DisplayName("LIGHTNING_PATTERN should not match invalid formats")
     void testLightningPattern_DoesNotMatchInvalidFormats(String input, String scenario) {
         Matcher matcher = RegExprConst.LIGHTNING_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Should not match: %s", scenario)
-                .isFalse();
+        assertThat(matcher.find()).as("Should not match: %s", scenario).isFalse();
     }
 
     @Test
@@ -1607,16 +1451,9 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest(name = "{4}")
-    @CsvSource({
-            "'LTG DSNT S AND SW',                                     'LTG DSNT S AND SW',           DSNT, 'S AND SW',    'K46D real-world, simple AND'",
-            "'LTG DSNT N AND NE SLP110 T03110244',                    'LTG DSNT N AND NE',           DSNT, 'N AND NE',    'KFMY real-world, AND then other remarks'",
-            "'LTG DSNT SW AND W T02560244',                           'LTG DSNT SW AND W',           DSNT, 'SW AND W',    'KSPG real-world'",
-            "'OCNL LTGIC DSNT SE AND S-SW CB DSNT SE AND S-SW P0001', 'OCNL LTGIC DSNT SE AND S-SW', DSNT, 'SE AND S-SW', 'KTPA real-world, range on right side, CB left for TS handler'",
-            "'FRQ LTGCCCG VC NW-N AND W',                             'FRQ LTGCCCG VC NW-N AND W',   VC,   'NW-N AND W',  'Range on left side'"
-    })
+    @CsvSource({"'LTG DSNT S AND SW',                                     'LTG DSNT S AND SW',           DSNT, 'S AND SW',    'K46D real-world, simple AND'", "'LTG DSNT N AND NE SLP110 T03110244',                    'LTG DSNT N AND NE',           DSNT, 'N AND NE',    'KFMY real-world, AND then other remarks'", "'LTG DSNT SW AND W T02560244',                           'LTG DSNT SW AND W',           DSNT, 'SW AND W',    'KSPG real-world'", "'OCNL LTGIC DSNT SE AND S-SW CB DSNT SE AND S-SW P0001', 'OCNL LTGIC DSNT SE AND S-SW', DSNT, 'SE AND S-SW', 'KTPA real-world, range on right side, CB left for TS handler'", "'FRQ LTGCCCG VC NW-N AND W',                             'FRQ LTGCCCG VC NW-N AND W',   VC,   'NW-N AND W',  'Range on left side'"})
     @DisplayName("LIGHTNING_PATTERN should capture an AND-chained direction")
-    void testLightningPattern_AndChain(String input, String expectedMatch, String expectedLoc,
-                                       String expectedChain, String scenario) {
+    void testLightningPattern_AndChain(String input, String expectedMatch, String expectedLoc, String expectedChain, String scenario) {
         Matcher matcher = RegExprConst.LIGHTNING_PATTERN.matcher(input);
 
         assertThat(matcher.find()).as(scenario).isTrue();
@@ -1628,12 +1465,7 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest(name = "{2}")
-    @CsvSource({
-            "'LTG DSNT S AND',                 'LTG DSNT S',     'Dangling AND is not consumed'",
-            "'LTG DSNT N AND OHD',             'LTG DSNT N',     'AND plus qualifier is out of scope and left unconsumed'",
-            "'LTG DSNT S SLP110',              'LTG DSNT S',     'Single point stops before SLP110, S is not consumed'",
-            "'LTG DSNT NE-SE OCNL LTGICCC DSNT E', 'LTG DSNT NE-SE', 'KCLT regression, next lightning group left for the next match'"
-    })
+    @CsvSource({"'LTG DSNT S AND',                 'LTG DSNT S',     'Dangling AND is not consumed'", "'LTG DSNT N AND OHD',             'LTG DSNT N',     'AND plus qualifier is out of scope and left unconsumed'", "'LTG DSNT S SLP110',              'LTG DSNT S',     'Single point stops before SLP110, S is not consumed'", "'LTG DSNT NE-SE OCNL LTGICCC DSNT E', 'LTG DSNT NE-SE', 'KCLT regression, next lightning group left for the next match'"})
     @DisplayName("LIGHTNING_PATTERN AND chain should stop at the token boundary")
     void testLightningPattern_AndChainTokenBoundary(String input, String expectedMatch, String scenario) {
         Matcher matcher = RegExprConst.LIGHTNING_PATTERN.matcher(input);
@@ -1721,9 +1553,7 @@ class RegExprConstTest {
         String input = "QNH1013";
         Matcher matcher = RegExprConst.PRESS_Q_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern requires trailing \\s+, unlike most other RegExprConst patterns which accept end-of-string too")
-                .isFalse();
+        assertThat(matcher.find()).as("Pattern requires trailing \\s+, unlike most other RegExprConst patterns which accept end-of-string too").isFalse();
     }
 
     @Test
@@ -1750,6 +1580,21 @@ class RegExprConstTest {
         assertThat(matcher.find()).isFalse();
     }
 
+    @ParameterizedTest
+    @CsvSource({"'QBB080 QNH776', 080", "'QBB150', 150", "'QBB000 ', 000"})
+    void testQbbPattern_Matches(String input, String metres) {
+        Matcher matcher = RegExprConst.QBB_PATTERN.matcher(input);
+
+        assertThat(matcher.find()).isTrue();
+        assertThat(matcher.group("metres")).isEqualTo(metres);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"QBB15 ", "QBB1500 ", "QBBX50 ", "QFE766 "})
+    void testQbbPattern_DoesNotMatch(String input) {
+        assertThat(RegExprConst.QBB_PATTERN.matcher(input).find()).isFalse();
+    }
+
     // ========== DENSITY ALTITUDE PATTERN TESTS ==========
 
     @Test
@@ -1765,21 +1610,13 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'DENSITY ALT 0FT ', 0, 'Single digit / zero'",
-            "'DENSITY ALT 800FT ', 800, 'Three digits'",
-            "'DENSITY ALT 12000FT ', 12000, 'Five digits (upper bound)'"
-    })
+    @CsvSource({"'DENSITY ALT 0FT ', 0, 'Single digit / zero'", "'DENSITY ALT 800FT ', 800, 'Three digits'", "'DENSITY ALT 12000FT ', 12000, 'Five digits (upper bound)'"})
     @DisplayName("DENSITY_ALTITUDE_PATTERN should match value lengths from 1 to 5 digits")
     void testDensityAltitudePattern_ValueLengths(String input, String expectedValue, String scenario) {
         Matcher matcher = RegExprConst.DENSITY_ALTITUDE_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("denalt"))
-                .as("Value should match: %s", scenario)
-                .isEqualTo(expectedValue);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("denalt")).as("Value should match: %s", scenario).isEqualTo(expectedValue);
     }
 
     @Test
@@ -1800,25 +1637,16 @@ class RegExprConstTest {
         String input = "DENSITY ALT 123456FT ";
         Matcher matcher = RegExprConst.DENSITY_ALTITUDE_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Six digits should not match as a whole - FT must immediately follow the captured 1-5 digits")
-                .isFalse();
+        assertThat(matcher.find()).as("Six digits should not match as a whole - FT must immediately follow the captured 1-5 digits").isFalse();
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'DENSITY ALT 1500 ', 'Missing FT unit'",
-            "'DENSITY ALT FT ', 'Missing value'",
-            "'DENSITY ALT 1500ft ', 'Lowercase unit'",
-            "'DENSITY ALT 123456FT ', 'Six-digit value (only 1-5 digits allowed before FT)'"
-    })
+    @CsvSource({"'DENSITY ALT 1500 ', 'Missing FT unit'", "'DENSITY ALT FT ', 'Missing value'", "'DENSITY ALT 1500ft ', 'Lowercase unit'", "'DENSITY ALT 123456FT ', 'Six-digit value (only 1-5 digits allowed before FT)'"})
     @DisplayName("DENSITY_ALTITUDE_PATTERN should not match invalid formats")
     void testDensityAltitudePattern_DoesNotMatchInvalidFormats(String input, String scenario) {
         Matcher matcher = RegExprConst.DENSITY_ALTITUDE_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Should not match: %s", scenario)
-                .isFalse();
+        assertThat(matcher.find()).as("Should not match: %s", scenario).isFalse();
     }
 
     // ========== VARIABLE CEILING PATTERN TESTS ==========
@@ -1835,24 +1663,14 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'CIG 000V002 ', 000, 002, 'Ground level fog range'",
-            "'CIG 020V035 ', 020, 035, 'Normal ceiling range'",
-            "'CIG 050V100 ', 050, 100, 'High ceiling range'"
-    })
+    @CsvSource({"'CIG 000V002 ', 000, 002, 'Ground level fog range'", "'CIG 020V035 ', 020, 035, 'Normal ceiling range'", "'CIG 050V100 ', 050, 100, 'High ceiling range'"})
     @DisplayName("VARIABLE_CEILING_PATTERN should match various min/max ceiling ranges")
     void testVariableCeilingPattern_VariousRanges(String input, String expectedMin, String expectedMax, String scenario) {
         Matcher matcher = RegExprConst.VARIABLE_CEILING_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("min"))
-                .as("Min should match: %s", scenario)
-                .isEqualTo(expectedMin);
-        assertThat(matcher.group("max"))
-                .as("Max should match: %s", scenario)
-                .isEqualTo(expectedMax);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("min")).as("Min should match: %s", scenario).isEqualTo(expectedMin);
+        assertThat(matcher.group("max")).as("Max should match: %s", scenario).isEqualTo(expectedMax);
     }
 
     @Test
@@ -1866,19 +1684,12 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'CIG 05V10 ', 'Only 2 digits per side'",
-            "'CIG 005-010 ', 'Hyphen instead of V separator'",
-            "'005V010 ', 'Missing CIG prefix'",
-            "'CIGV005V010 ', 'No space after CIG'"
-    })
+    @CsvSource({"'CIG 05V10 ', 'Only 2 digits per side'", "'CIG 005-010 ', 'Hyphen instead of V separator'", "'005V010 ', 'Missing CIG prefix'", "'CIGV005V010 ', 'No space after CIG'"})
     @DisplayName("VARIABLE_CEILING_PATTERN should not match invalid formats")
     void testVariableCeilingPattern_DoesNotMatchInvalidFormats(String input, String scenario) {
         Matcher matcher = RegExprConst.VARIABLE_CEILING_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Should not match: %s", scenario)
-                .isFalse();
+        assertThat(matcher.find()).as("Should not match: %s", scenario).isFalse();
     }
 
 // ========== CEILING SECOND SITE PATTERN TESTS ==========
@@ -1906,33 +1717,17 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'CIG 002 RY11 ', RY11, 'RY with two-digit number'",
-            "'CIG 003 RY04L ', RY04L, 'RY with L suffix'",
-            "'CIG 003 RY22R ', RY22R, 'RY with R suffix'",
-            "'CIG 003 RY22C ', RY22C, 'RY with C suffix'",
-            "'CIG 005 RWY06 ', RWY06, 'RWY with two-digit number'",
-            "'CIG 005 RWY6 ', RWY6, 'RWY with one-digit number'",
-            "'CIG 020 TWR ', TWR, 'Tower location'",
-            "'CIG 003 APCH ', APCH, 'Approach location'"
-    })
+    @CsvSource({"'CIG 002 RY11 ', RY11, 'RY with two-digit number'", "'CIG 003 RY04L ', RY04L, 'RY with L suffix'", "'CIG 003 RY22R ', RY22R, 'RY with R suffix'", "'CIG 003 RY22C ', RY22C, 'RY with C suffix'", "'CIG 005 RWY06 ', RWY06, 'RWY with two-digit number'", "'CIG 005 RWY6 ', RWY6, 'RWY with one-digit number'", "'CIG 020 TWR ', TWR, 'Tower location'", "'CIG 003 APCH ', APCH, 'Approach location'"})
     @DisplayName("CEILING_SECOND_SITE_PATTERN should match all recognized location formats")
     void testCeilingSecondSitePattern_AllLocationFormats(String input, String expectedLoc, String scenario) {
         Matcher matcher = RegExprConst.CEILING_SECOND_SITE_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("loc"))
-                .as("Location should match: %s", scenario)
-                .isEqualTo(expectedLoc);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("loc")).as("Location should match: %s", scenario).isEqualTo(expectedLoc);
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'CIG 010 ', 010, 'No location, trailing space'",
-            "'CIG 015', 015, 'No location, end of string'"
-    })
+    @CsvSource({"'CIG 010 ', 010, 'No location, trailing space'", "'CIG 015', 015, 'No location, end of string'"})
     @DisplayName("CEILING_SECOND_SITE_PATTERN should match height alone when no location follows")
     void testCeilingSecondSitePattern_HeightWithoutLocation(String input, String expectedHeight, String scenario) {
         // The third case documents the overlap with VARIABLE_CEILING_PATTERN:
@@ -1944,15 +1739,9 @@ class RegExprConstTest {
         // load-bearing, not incidental.
         Matcher matcher = RegExprConst.CEILING_SECOND_SITE_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("height"))
-                .as("Height should match: %s", scenario)
-                .isEqualTo(expectedHeight);
-        assertThat(matcher.group("loc"))
-                .as("Location should be null: %s", scenario)
-                .isNull();
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("height")).as("Height should match: %s", scenario).isEqualTo(expectedHeight);
+        assertThat(matcher.group("loc")).as("Location should be null: %s", scenario).isNull();
     }
 
     @Test
@@ -1977,18 +1766,12 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'CIG 05 RY11 ', 'Only 2 digits'",
-            "'005 RY11 ', 'Missing CIG prefix'",
-            "'CIG ABC RY11 ', 'Non-numeric height'"
-    })
+    @CsvSource({"'CIG 05 RY11 ', 'Only 2 digits'", "'005 RY11 ', 'Missing CIG prefix'", "'CIG ABC RY11 ', 'Non-numeric height'"})
     @DisplayName("CEILING_SECOND_SITE_PATTERN should not match invalid formats")
     void testCeilingSecondSitePattern_DoesNotMatchInvalidFormats(String input, String scenario) {
         Matcher matcher = RegExprConst.CEILING_SECOND_SITE_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Should not match: %s", scenario)
-                .isFalse();
+        assertThat(matcher.find()).as("Should not match: %s", scenario).isFalse();
     }
 
     // ========== OBSCURATION PATTERN TESTS ==========
@@ -2028,21 +1811,13 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'FEW FG 000 ', 000, 'Ground level'",
-            "'SCT FU 010 ', 010, 'Low altitude'",
-            "'BKN HZ 025 ', 025, 'Higher altitude'"
-    })
+    @CsvSource({"'FEW FG 000 ', 000, 'Ground level'", "'SCT FU 010 ', 010, 'Low altitude'", "'BKN HZ 025 ', 025, 'Higher altitude'"})
     @DisplayName("OBSCURATION_PATTERN should match various heights")
     void testObscurationPattern_VariousHeights(String input, String expectedHeight, String scenario) {
         Matcher matcher = RegExprConst.OBSCURATION_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("height"))
-                .as("Height should match: %s", scenario)
-                .isEqualTo(expectedHeight);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("height")).as("Height should match: %s", scenario).isEqualTo(expectedHeight);
     }
 
     @Test
@@ -2056,30 +1831,18 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'XXX FG 000 ', 'Invalid coverage code'",
-            "'FEW XX 000 ', 'Invalid phenomenon code'",
-            "'FEW FG 00 ', 'Only two-digit height'",
-            "'FEW FG ', 'Missing height'",
-            "'FEWFG000 ', 'No spaces at all'",
-            "'FG 000 ', 'Missing coverage code'"
-    })
+    @CsvSource({"'XXX FG 000 ', 'Invalid coverage code'", "'FEW XX 000 ', 'Invalid phenomenon code'", "'FEW FG 00 ', 'Only two-digit height'", "'FEW FG ', 'Missing height'", "'FEWFG000 ', 'No spaces at all'", "'FG 000 ', 'Missing coverage code'"})
     @DisplayName("OBSCURATION_PATTERN should not match invalid formats")
     void testObscurationPattern_DoesNotMatchInvalidFormats(String input, String scenario) {
         Matcher matcher = RegExprConst.OBSCURATION_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Should not match: %s", scenario)
-                .isFalse();
+        assertThat(matcher.find()).as("Should not match: %s", scenario).isFalse();
     }
 
     // ========== AUTOMATED PATTERN TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'AO1 ', 1",
-            "'AO2 ', 2"
-    })
+    @CsvSource({"'AO1 ', 1", "'AO2 ', 2"})
     @DisplayName("AUTO_PATTERN should match unaugmented types with augmented group null")
     void testAutoPattern_Unaugmented(String input, String expectedType) {
         Matcher matcher = RegExprConst.AUTO_PATTERN.matcher(input);
@@ -2090,10 +1853,7 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'AO1A ', 1",
-            "'AO2A ', 2"
-    })
+    @CsvSource({"'AO1A ', 1", "'AO2A ', 2"})
     @DisplayName("AUTO_PATTERN should match augmented types - KBLV real-world (AO2A)")
     void testAutoPattern_Augmented(String input, String expectedType) {
         Matcher matcher = RegExprConst.AUTO_PATTERN.matcher(input);
@@ -2164,26 +1924,14 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'VISNO RWY06 ', VISNO, RWY06, 'Visibility not available at runway'",
-            "'VISNO RY11 ', VISNO, RY11, 'Visibility not available, RY-style runway'",
-            "'CHINO N ', CHINO, N, 'Cloud height indicator not available, North'",
-            "'CHINO SE ', CHINO, SE, 'Cloud height indicator not available, Southeast'",
-            "'CHINO RWY22L ', CHINO, RWY22L, 'Cloud height indicator not available, runway with L suffix'"
-    })
+    @CsvSource({"'VISNO RWY06 ', VISNO, RWY06, 'Visibility not available at runway'", "'VISNO RY11 ', VISNO, RY11, 'Visibility not available, RY-style runway'", "'CHINO N ', CHINO, N, 'Cloud height indicator not available, North'", "'CHINO SE ', CHINO, SE, 'Cloud height indicator not available, Southeast'", "'CHINO RWY22L ', CHINO, RWY22L, 'Cloud height indicator not available, runway with L suffix'"})
     @DisplayName("AUTOMATED_MAINTENANCE_PATTERN should match indicators with a location")
     void testAutomatedMaintenancePattern_WithLocation(String input, String expectedType, String expectedLoc, String scenario) {
         Matcher matcher = RegExprConst.AUTOMATED_MAINTENANCE_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("typeam"))
-                .as("Type should match: %s", scenario)
-                .isEqualTo(expectedType);
-        assertThat(matcher.group("loc"))
-                .as("Location should match: %s", scenario)
-                .isEqualTo(expectedLoc);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("typeam")).as("Type should match: %s", scenario).isEqualTo(expectedType);
+        assertThat(matcher.group("loc")).as("Location should match: %s", scenario).isEqualTo(expectedLoc);
     }
 
     @Test
@@ -2283,35 +2031,20 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'PP00 ', 'Only two digits'",
-            "'PP0000 ', 'Four digits (breaks word boundary)'",
-            "'P000 ', 'Missing second P'",
-            "'PPABC ', 'Non-numeric value'"
-    })
+    @CsvSource({"'PP00 ', 'Only two digits'", "'PP0000 ', 'Four digits (breaks word boundary)'", "'P000 ', 'Missing second P'", "'PPABC ', 'Non-numeric value'"})
     @DisplayName("PP_GROUP_PATTERN should not match invalid formats")
     void testPpGroupPattern_DoesNotMatchInvalidFormats(String input, String scenario) {
         Matcher matcher = RegExprConst.PP_GROUP_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Should not match: %s", scenario)
-                .isFalse();
+        assertThat(matcher.find()).as("Should not match: %s", scenario).isFalse();
     }
 
     // ========== PREDOMINANT CLOUD TYPE PATTERN TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "8/378, 3, 7, 8",
-            "8/87/, 8, 7, /",
-            "8/6//, 6, /, /",
-            "8/903, 9, 0, 3",
-            "8/000, 0, 0, 0",
-            "8////, /, /, /"
-    })
+    @CsvSource({"8/378, 3, 7, 8", "8/87/, 8, 7, /", "8/6//, 6, /, /", "8/903, 9, 0, 3", "8/000, 0, 0, 0", "8////, /, /, /"})
     @DisplayName("Should match valid 8/LMH groups and capture low/middle/high")
-    void shouldMatchValidPredominantCloudTypeGroups(String input, String expectedLow,
-                                                    String expectedMiddle, String expectedHigh) {
+    void shouldMatchValidPredominantCloudTypeGroups(String input, String expectedLow, String expectedMiddle, String expectedHigh) {
         Matcher matcher = RegExprConst.PREDOMINANT_CLOUD_TYPE_PATTERN.matcher(input);
 
         assertThat(matcher.find()).isTrue();
@@ -2344,21 +2077,12 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "8/37",
-            "8//378",
-            "8/3 78",
-            "9/378",
-            "8 378",
-            "8/37X"
-    })
+    @ValueSource(strings = {"8/37", "8//378", "8/3 78", "9/378", "8 378", "8/37X"})
     @DisplayName("Should not fully match malformed or unrelated 8/LMH groups")
     void shouldNotMatchMalformedPredominantCloudTypeGroups(String input) {
         Matcher matcher = RegExprConst.PREDOMINANT_CLOUD_TYPE_PATTERN.matcher(input);
 
-        boolean matchedFullTokenAtStart = matcher.find()
-                && matcher.start() == 0
-                && matcher.group().equals(input);
+        boolean matchedFullTokenAtStart = matcher.find() && matcher.start() == 0 && matcher.group().equals(input);
 
         assertThat(matchedFullTokenAtStart).isFalse();
     }
@@ -2383,23 +2107,14 @@ class RegExprConstTest {
     // ========== PRECIP 3HR/24HR PATTERN TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'60025 ', 6, 0025, 'Six-hour precipitation'",
-            "'70125 ', 7, 0125, 'Twenty-four-hour precipitation'"
-    })
+    @CsvSource({"'60025 ', 6, 0025, 'Six-hour precipitation'", "'70125 ', 7, 0125, 'Twenty-four-hour precipitation'"})
     @DisplayName("PRECIP_3HR_24HR_PATTERN should match both type codes with a numeric value")
     void testPrecip3Hr24HrPattern_TypeCodes(String input, String expectedType, String expectedPrecip, String scenario) {
         Matcher matcher = RegExprConst.PRECIP_3HR_24HR_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("type"))
-                .as("Type should match: %s", scenario)
-                .isEqualTo(expectedType);
-        assertThat(matcher.group("precip"))
-                .as("Precip value should match: %s", scenario)
-                .isEqualTo(expectedPrecip);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("type")).as("Type should match: %s", scenario).isEqualTo(expectedType);
+        assertThat(matcher.group("precip")).as("Precip value should match: %s", scenario).isEqualTo(expectedPrecip);
     }
 
     @Test
@@ -2412,17 +2127,10 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'60 ',     'One digit'",
-            "'600 ',    'Two digits'",
-            "'6000 ',   'Three digits'",
-            "'600091 ', 'Five digits'"
-    })
+    @CsvSource({"'60 ',     'One digit'", "'600 ',    'Two digits'", "'6000 ',   'Three digits'", "'600091 ', 'Five digits'"})
     @DisplayName("PRECIP_3HR_24HR_PATTERN should not match precip values other than four digits")
     void testPrecip3Hr24HrPattern_RejectsOtherDigitLengths(String input, String scenario) {
-        assertThat(RegExprConst.PRECIP_3HR_24HR_PATTERN.matcher(input).find())
-                .as("Should not match: %s", scenario)
-                .isFalse();
+        assertThat(RegExprConst.PRECIP_3HR_24HR_PATTERN.matcher(input).find()).as("Should not match: %s", scenario).isFalse();
     }
 
     @Test
@@ -2440,9 +2148,7 @@ class RegExprConstTest {
     @ValueSource(strings = {"/", "//", "///", "/////"})
     @DisplayName("PRECIP_3HR_24HR_PATTERN should not match a trace indicator other than four slashes")
     void testPrecip3Hr24HrPattern_RejectsOtherSlashLengths(String slashes) {
-        assertThat(RegExprConst.PRECIP_3HR_24HR_PATTERN.matcher("7" + slashes + " ").find())
-                .as("Should not match '7%s'", slashes)
-                .isFalse();
+        assertThat(RegExprConst.PRECIP_3HR_24HR_PATTERN.matcher("7" + slashes + " ").find()).as("Should not match '7%s'", slashes).isFalse();
     }
 
     @Test
@@ -2465,18 +2171,12 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'80025 ', 'Invalid type code (8)'",
-            "'6ABCD ', 'Non-numeric, non-slash value'",
-            "'6 ', 'Missing value entirely'"
-    })
+    @CsvSource({"'80025 ', 'Invalid type code (8)'", "'6ABCD ', 'Non-numeric, non-slash value'", "'6 ', 'Missing value entirely'"})
     @DisplayName("PRECIP_3HR_24HR_PATTERN should not match invalid formats")
     void testPrecip3Hr24HrPattern_DoesNotMatchInvalidFormats(String input, String scenario) {
         Matcher matcher = RegExprConst.PRECIP_3HR_24HR_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Should not match: %s", scenario)
-                .isFalse();
+        assertThat(matcher.find()).as("Should not match: %s", scenario).isFalse();
     }
 
     // ========== TEMP 24HR PATTERN TESTS ==========
@@ -2496,33 +2196,16 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'400120010 ', 0, 012, 0, 010, 'Both positive'",
-            "'411231089 ', 1, 123, 1, 089, 'Both negative'",
-            "'410050005 ', 1, 005, 0, 005, 'Negative max, positive min'",
-            "'400000000 ', 0, 000, 0, 000, 'Both zero, both positive sign'",
-            "'403501250 ', 0, 350, 1, 250, 'Large positive max, large negative min'"
-    })
+    @CsvSource({"'400120010 ', 0, 012, 0, 010, 'Both positive'", "'411231089 ', 1, 123, 1, 089, 'Both negative'", "'410050005 ', 1, 005, 0, 005, 'Negative max, positive min'", "'400000000 ', 0, 000, 0, 000, 'Both zero, both positive sign'", "'403501250 ', 0, 350, 1, 250, 'Large positive max, large negative min'"})
     @DisplayName("TEMP_24HR_PATTERN should match various sign/value combinations")
-    void testTemp24HrPattern_SignCombinations(String input, String expectedMaxSign, String expectedMaxTemp,
-                                              String expectedMinSign, String expectedMinTemp, String scenario) {
+    void testTemp24HrPattern_SignCombinations(String input, String expectedMaxSign, String expectedMaxTemp, String expectedMinSign, String expectedMinTemp, String scenario) {
         Matcher matcher = RegExprConst.TEMP_24HR_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("maxsign"))
-                .as("Max sign should match: %s", scenario)
-                .isEqualTo(expectedMaxSign);
-        assertThat(matcher.group("maxtemp"))
-                .as("Max temp should match: %s", scenario)
-                .isEqualTo(expectedMaxTemp);
-        assertThat(matcher.group("minsign"))
-                .as("Min sign should match: %s", scenario)
-                .isEqualTo(expectedMinSign);
-        assertThat(matcher.group("mintemp"))
-                .as("Min temp should match: %s", scenario)
-                .isEqualTo(expectedMinTemp);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("maxsign")).as("Max sign should match: %s", scenario).isEqualTo(expectedMaxSign);
+        assertThat(matcher.group("maxtemp")).as("Max temp should match: %s", scenario).isEqualTo(expectedMaxTemp);
+        assertThat(matcher.group("minsign")).as("Min sign should match: %s", scenario).isEqualTo(expectedMinSign);
+        assertThat(matcher.group("mintemp")).as("Min temp should match: %s", scenario).isEqualTo(expectedMinTemp);
     }
 
     @Test
@@ -2536,20 +2219,12 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'500461006 ', 'Invalid type code (5)'",
-            "'420461006 ', 'Invalid max sign (2)'",
-            "'400462006 ', 'Invalid min sign (2)'",
-            "'40046100 ', 'Incomplete - missing final digit'",
-            "'4ABCDEFGH ', 'Non-numeric characters throughout'"
-    })
+    @CsvSource({"'500461006 ', 'Invalid type code (5)'", "'420461006 ', 'Invalid max sign (2)'", "'400462006 ', 'Invalid min sign (2)'", "'40046100 ', 'Incomplete - missing final digit'", "'4ABCDEFGH ', 'Non-numeric characters throughout'"})
     @DisplayName("TEMP_24HR_PATTERN should not match invalid formats")
     void testTemp24HrPattern_DoesNotMatchInvalidFormats(String input, String scenario) {
         Matcher matcher = RegExprConst.TEMP_24HR_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Should not match: %s", scenario)
-                .isFalse();
+        assertThat(matcher.find()).as("Should not match: %s", scenario).isFalse();
     }
 
     // ========== DIRECTIONAL ARC AND AND-CHAIN PATTERN TESTS ==========
@@ -2612,35 +2287,17 @@ class RegExprConstTest {
     // ========== EXCEPT DIRECTION PATTERN TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'XCPT N ', N, 'TTPP real-world, single point'",
-            "'XCP N ', N, 'XCP abbreviation, single point'",
-            "'EXCP N ', N, 'EXCP abbreviation, single point'",
-            "'EXC N ', N, 'EXC abbreviation, single point'",
-            "'XCPT S ', S, 'South'",
-            "'XCPT E ', E, 'East'",
-            "'XCPT W ', W, 'West'",
-            "'XCPT NE ', NE, 'Northeast (two-letter point)'",
-            "'XCPT SW ', SW, 'Southwest (two-letter point)'",
-            "'XCPT N-NE ', 'N-NE', 'Range'",
-            "'XCPT N AND SW ', 'N AND SW', 'AND-chain of single points'",
-            "'XCPT N-E AND SE-S ', 'N-E AND SE-S', 'AND-chain of ranges'"
-    })
+    @CsvSource({"'XCPT N ', N, 'TTPP real-world, single point'", "'XCP N ', N, 'XCP abbreviation, single point'", "'EXCP N ', N, 'EXCP abbreviation, single point'", "'EXC N ', N, 'EXC abbreviation, single point'", "'XCPT S ', S, 'South'", "'XCPT E ', E, 'East'", "'XCPT W ', W, 'West'", "'XCPT NE ', NE, 'Northeast (two-letter point)'", "'XCPT SW ', SW, 'Southwest (two-letter point)'", "'XCPT N-NE ', 'N-NE', 'Range'", "'XCPT N AND SW ', 'N AND SW', 'AND-chain of single points'", "'XCPT N-E AND SE-S ', 'N-E AND SE-S', 'AND-chain of ranges'"})
     @DisplayName("EXCEPT_DIRECTION_PATTERN should match single-point, range, and AND-chain except-direction forms")
     void testExceptDirectionPattern_ValidForms(String input, String expectedDirchain, String scenario) {
         Matcher matcher = RegExprConst.EXCEPT_DIRECTION_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("dirchain"))
-                .as("Dirchain should match: %s", scenario)
-                .isEqualTo(expectedDirchain);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("dirchain")).as("Dirchain should match: %s", scenario).isEqualTo(expectedDirchain);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "XCPT",          // Missing direction entirely
+    @ValueSource(strings = {"XCPT",          // Missing direction entirely
             "XCPT ",         // Missing direction, trailing space only
             "EXPCD N",       // "expected" family — different meaning, out of scope
             "EXPCTD N",      // "expected" family — out of scope
@@ -2665,18 +2322,7 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({
-            "'S SLP186',       S",
-            "'S STNRY',        S",
-            "'S WSHFT 1726',   S",
-            "'NE SLP186',      NE",
-            "'S NOSPECI',      S",
-            "'N NE S SW',      'N NE S SW'",
-            "'SE NE',          'SE NE'",
-            "'E SE S SLP186',  'E SE S'",
-            "'S T01720026',    S",
-            "'E SE',           'E SE'"
-    })
+    @CsvSource({"'S SLP186',       S", "'S STNRY',        S", "'S WSHFT 1726',   S", "'NE SLP186',      NE", "'S NOSPECI',      S", "'N NE S SW',      'N NE S SW'", "'SE NE',          'SE NE'", "'E SE S SLP186',  'E SE S'", "'S T01720026',    S", "'E SE',           'E SE'"})
     @DisplayName("DIRECTION_LIST_PATTERN should stop at a token boundary and match two-letter points in full")
     void testDirectionListPattern(String input, String expectedList) {
         Matcher matcher = RegExprConst.DIRECTION_LIST_PATTERN.matcher(input);
@@ -2694,18 +2340,7 @@ class RegExprConstTest {
 
     @ParameterizedTest(name = "[{index}] \"{0}\" -> \"{1}\"")
     @DisplayName("DIRECTION_LIST_PATTERN captures points and ranges up to a token boundary")
-    @CsvSource(delimiter = '|', value = {
-            "E SE              | E SE",
-            "N NE S SW         | N NE S SW",
-            "S-SW              | S-SW",
-            "S-SW W            | S-SW W",
-            "W S-SW            | W S-SW",
-            "N-NE-E            | N-NE-E",
-            "S-SW STNRY        | S-SW",
-            "S STNRY           | S",
-            "SE SLP186         | SE",
-            "NW-N WSHFT 1530   | NW-N"
-    })
+    @CsvSource(delimiter = '|', value = {"E SE              | E SE", "N NE S SW         | N NE S SW", "S-SW              | S-SW", "S-SW W            | S-SW W", "W S-SW            | W S-SW", "N-NE-E            | N-NE-E", "S-SW STNRY        | S-SW", "S STNRY           | S", "SE SLP186         | SE", "NW-N WSHFT 1530   | NW-N"})
     void testDirectionListPattern_Matches(String input, String expected) {
         Matcher matcher = RegExprConst.DIRECTION_LIST_PATTERN.matcher(input);
 
@@ -2715,14 +2350,11 @@ class RegExprConstTest {
 
     @ParameterizedTest(name = "[{index}] \"{0}\"")
     @DisplayName("DIRECTION_LIST_PATTERN rejects malformed or non-direction text")
-    @ValueSource(strings = {
-            "S-",          // dangling hyphen
+    @ValueSource(strings = {"S-",          // dangling hyphen
             "S-SLP186",    // range into a non-point token
             "-SW",         // leading hyphen
             "STNRY",       // starts with a compass letter, not a point
-            "SLP186",
-            "X SW"
-    })
+            "SLP186", "X SW"})
     void testDirectionListPattern_NoMatch(String input) {
         assertThat(RegExprConst.DIRECTION_LIST_PATTERN.matcher(input).find()).isFalse();
     }
@@ -2732,14 +2364,7 @@ class RegExprConstTest {
     class RemarkWeatherLocationPatternTests {
 
         @ParameterizedTest(name = "{0} -> {1}")
-        @CsvSource({
-                "'DSNT N',   DSNT",
-                "OHD,        OHD",
-                "'VC E SE',  VC",
-                "DSIPTD,     DSIPTD",
-                "'TOP SLP210', TOP",
-                "TR,         TR"
-        })
+        @CsvSource({"'DSNT N',   DSNT", "OHD,        OHD", "'VC E SE',  VC", "DSIPTD,     DSIPTD", "'TOP SLP210', TOP", "TR,         TR"})
         void testMatchesQualifierAtTokenBoundary(String text, String expected) {
             Matcher matcher = RegExprConst.REMARK_WEATHER_LOCATION_PATTERN.matcher(text);
 
@@ -2759,13 +2384,7 @@ class RegExprConstTest {
     class WeatherHyphenDirectionPatternTests {
 
         @ParameterizedTest(name = "{0} -> {1} / {2}")
-        @CsvSource({
-                "VCSH-NE,           VCSH,  NE",
-                "'VCSH-NE SLP210',  VCSH,  NE",
-                "-RA-SW,            -RA,   SW",
-                "+TSRA-N,           +TSRA, N",
-                "VCFG-W,            VCFG,  W"
-        })
+        @CsvSource({"VCSH-NE,           VCSH,  NE", "'VCSH-NE SLP210',  VCSH,  NE", "-RA-SW,            -RA,   SW", "+TSRA-N,           +TSRA, N", "VCFG-W,            VCFG,  W"})
         void testMatchesCodeJoinedToOnePoint(String text, String weather, String direction) {
             Matcher matcher = RegExprConst.WEATHER_HYPHEN_DIRECTION_PATTERN.matcher(text);
 
@@ -2785,16 +2404,9 @@ class RegExprConstTest {
     // ========== VARIABLE VISIBILITY PATTERN TESTS ==========
 
     @ParameterizedTest(name = "{4}")
-    @CsvSource({
-            "'VIS 1/2V2',              'VIS 1/2V2',       ,   1/2,   2,     'Fraction to whole'",
-            "'VIS NE 2V4',             'VIS NE 2V4',      NE, 2,     4,     'Direction then range'",
-            "'VIS 1 1/4V3',            'VIS 1 1/4V3',     ,   1 1/4, 3,     'Mixed number minimum'",
-            "'VIS 1 1/2V2 1/2 AO2',    'VIS 1 1/2V2 1/2', ,   1 1/2, 2 1/2, 'Mixed both sides, stops before AO2'",
-            "'VIS NE 2V4 CIG 005V010', 'VIS NE 2V4',      NE, 2,     4,     'Stops before variable ceiling'"
-    })
+    @CsvSource({"'VIS 1/2V2',              'VIS 1/2V2',       ,   1/2,   2,     'Fraction to whole'", "'VIS NE 2V4',             'VIS NE 2V4',      NE, 2,     4,     'Direction then range'", "'VIS 1 1/4V3',            'VIS 1 1/4V3',     ,   1 1/4, 3,     'Mixed number minimum'", "'VIS 1 1/2V2 1/2 AO2',    'VIS 1 1/2V2 1/2', ,   1 1/2, 2 1/2, 'Mixed both sides, stops before AO2'", "'VIS NE 2V4 CIG 005V010', 'VIS NE 2V4',      NE, 2,     4,     'Stops before variable ceiling'"})
     @DisplayName("VPV_SV_VSL_PATTERN should match variable visibility ranges")
-    void testVariableVisibilityPattern_Matches(String input, String expectedMatch, String expectedDir,
-                                               String expectedMin, String expectedMax, String scenario) {
+    void testVariableVisibilityPattern_Matches(String input, String expectedMatch, String expectedDir, String expectedMin, String expectedMax, String scenario) {
         Matcher matcher = RegExprConst.VPV_SV_VSL_PATTERN.matcher(input);
 
         assertThat(matcher.find()).as(scenario).isTrue();
@@ -2805,84 +2417,40 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest(name = "{1}")
-    @CsvSource({
-            "'VIS N-NE 2',               'KMCO sector visibility, direction range then distance'",
-            "'VIS 1/2 E-SE-SW-W SLP190', 'CYLK sector visibility, distance then directions'",
-            "'VIS NE 2',                 'Sector visibility, single direction'",
-            "'VIS 2 RWY11',              'Visibility at second location'",
-            "'VIS 1/2',                  'Missing V and maximum'",
-            "'VIS 1/2V',                 'V with no maximum'",
-            "'VIS 2V4SLP',               'Maximum runs into the next token'",
-            "'VIS',                      'Bare VIS'"
-    })
+    @CsvSource({"'VIS N-NE 2',               'KMCO sector visibility, direction range then distance'", "'VIS 1/2 E-SE-SW-W SLP190', 'CYLK sector visibility, distance then directions'", "'VIS NE 2',                 'Sector visibility, single direction'", "'VIS 2 RWY11',              'Visibility at second location'", "'VIS 1/2',                  'Missing V and maximum'", "'VIS 1/2V',                 'V with no maximum'", "'VIS 2V4SLP',               'Maximum runs into the next token'", "'VIS',                      'Bare VIS'"})
     @DisplayName("VPV_SV_VSL_PATTERN should not match forms the parser does not store")
     void testVariableVisibilityPattern_DoesNotMatch(String input, String scenario) {
-        assertThat(RegExprConst.VPV_SV_VSL_PATTERN.matcher(input).find())
-                .as("Should not match: %s", scenario)
-                .isFalse();
+        assertThat(RegExprConst.VPV_SV_VSL_PATTERN.matcher(input).find()).as("Should not match: %s", scenario).isFalse();
     }
 
     // ========== THUNDERSTORM LOCATION CONTINUATION PATTERN TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'DSNT N NE S SW MDT CU ALQDS', DSNT, 'N NE S SW', 'KATL real-world, four space-separated points'",
-            "'DSNT N', DSNT, 'N', 'Single point (no minimum)'",
-            "'OHD N S', OHD, 'N S', 'Two points, OHD qualifier'",
-            "'ALQDS N NE', ALQDS, 'N NE', 'Two points, ALQDS qualifier'",
-            "'DSNT N-NE', DSNT, 'N-NE', 'Single range'",
-            "'DSNT E-S-SW', DSNT, 'E-S-SW', 'Three-point arc'",
-            "'DSNT N AND SW', DSNT, 'N AND SW', 'AND-chain of single points'",
-            "'DSNT N-E AND SE-S', DSNT, 'N-E AND SE-S', 'AND-chain of ranges'",
-            "'DSNT N-NE S-SW', DSNT, 'N-NE S-SW', 'Space-separated ranges'"
-    })
+    @CsvSource({"'DSNT N NE S SW MDT CU ALQDS', DSNT, 'N NE S SW', 'KATL real-world, four space-separated points'", "'DSNT N', DSNT, 'N', 'Single point (no minimum)'", "'OHD N S', OHD, 'N S', 'Two points, OHD qualifier'", "'ALQDS N NE', ALQDS, 'N NE', 'Two points, ALQDS qualifier'", "'DSNT N-NE', DSNT, 'N-NE', 'Single range'", "'DSNT E-S-SW', DSNT, 'E-S-SW', 'Three-point arc'", "'DSNT N AND SW', DSNT, 'N AND SW', 'AND-chain of single points'", "'DSNT N-E AND SE-S', DSNT, 'N-E AND SE-S', 'AND-chain of ranges'", "'DSNT N-NE S-SW', DSNT, 'N-NE S-SW', 'Space-separated ranges'"})
     @DisplayName("TS_CLD_LOC_CONTINUATION_PATTERN should match qualifier + direction chain forms")
-    void testTsCldLocContinuationPattern_ValidForms(String input, String expectedLoc,
-                                                    String expectedDirchain, String scenario) {
+    void testTsCldLocContinuationPattern_ValidForms(String input, String expectedLoc, String expectedDirchain, String scenario) {
         Matcher matcher = RegExprConst.TS_CLD_LOC_CONTINUATION_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
         assertThat(matcher.start()).isZero();
-        assertThat(matcher.group("loc"))
-                .as("Qualifier: %s", scenario)
-                .isEqualTo(expectedLoc);
-        assertThat(matcher.group("dirchain"))
-                .as("Dirchain: %s", scenario)
-                .isEqualTo(expectedDirchain);
+        assertThat(matcher.group("loc")).as("Qualifier: %s", scenario).isEqualTo(expectedLoc);
+        assertThat(matcher.group("dirchain")).as("Dirchain: %s", scenario).isEqualTo(expectedDirchain);
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'DSNT S SLPNO', S, 'Stops before SLPNO (K1HM false positive)'",
-            "'DSNT SE SHRAB0738E0951', SE, 'Stops before SHRAB (KQZ7 false positive)'",
-            "'DSNT NE SLP055', NE, 'Stops before SLP055 (KQS9 false positive)'",
-            "'DSNT N NE SLP180', 'N NE', 'Keeps real points, stops before SLP180'"
-    })
+    @CsvSource({"'DSNT S SLPNO', S, 'Stops before SLPNO (K1HM false positive)'", "'DSNT SE SHRAB0738E0951', SE, 'Stops before SHRAB (KQZ7 false positive)'", "'DSNT NE SLP055', NE, 'Stops before SLP055 (KQS9 false positive)'", "'DSNT N NE SLP180', 'N NE', 'Keeps real points, stops before SLP180'"})
     @DisplayName("TS_CLD_LOC_CONTINUATION_PATTERN should not consume the first letter of the following token")
-    void testTsCldLocContinuationPattern_StopsAtNonDirectionToken(String input,
-                                                                  String expectedDirchain,
-                                                                  String scenario) {
+    void testTsCldLocContinuationPattern_StopsAtNonDirectionToken(String input, String expectedDirchain, String scenario) {
         Matcher matcher = RegExprConst.TS_CLD_LOC_CONTINUATION_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("dirchain"))
-                .as("Dirchain must not absorb the next token: %s", scenario)
-                .isEqualTo(expectedDirchain);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("dirchain")).as("Dirchain must not absorb the next token: %s", scenario).isEqualTo(expectedDirchain);
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'DSNT N NE MOV E', 'N NE', E, 'Movement after space-separated points'",
-            "'DSNT N MOV SE', N, SE, 'Two-letter movement direction'",
-            "'OHD N-NE MOV SW', 'N-NE', SW, 'Movement after a range'"
-    })
+    @CsvSource({"'DSNT N NE MOV E', 'N NE', E, 'Movement after space-separated points'", "'DSNT N MOV SE', N, SE, 'Two-letter movement direction'", "'OHD N-NE MOV SW', 'N-NE', SW, 'Movement after a range'"})
     @DisplayName("TS_CLD_LOC_CONTINUATION_PATTERN should capture optional MOV direction")
-    void testTsCldLocContinuationPattern_WithMovement(String input, String expectedDirchain,
-                                                      String expectedMovement, String scenario) {
+    void testTsCldLocContinuationPattern_WithMovement(String input, String expectedDirchain, String expectedMovement, String scenario) {
         Matcher matcher = RegExprConst.TS_CLD_LOC_CONTINUATION_PATTERN.matcher(input);
 
         assertThat(matcher.find()).as(scenario).isTrue();
@@ -2900,8 +2468,7 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "DSNT",                // Qualifier with nothing after it
+    @ValueSource(strings = {"DSNT",                // Qualifier with nothing after it
             "DSNT SLPNO",          // No compass point at all
             "DSNT NS",             // NS (nimbostratus) is not a compass point
             "DSNT MOV E",          // MOV is not a direction
@@ -2939,12 +2506,7 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'AND ALQDS', ALQDS",
-            "'AND OHD', OHD",
-            "'AND DSNT', DSNT",
-            "'AND ALQDS SLP210', ALQDS"
-    })
+    @CsvSource({"'AND ALQDS', ALQDS", "'AND OHD', OHD", "'AND DSNT', DSNT", "'AND ALQDS SLP210', ALQDS"})
     @DisplayName("TS_CLD_LOC_AND_QUALIFIER_PATTERN should match AND plus a location qualifier")
     void testTsCldLocAndQualifierPattern_Matches(String input, String expectedLoc) {
         Matcher matcher = RegExprConst.TS_CLD_LOC_AND_QUALIFIER_PATTERN.matcher(input);
@@ -2954,8 +2516,7 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "AND",              // no qualifier
+    @ValueSource(strings = {"AND",              // no qualifier
             "AND N",            // direction, not a qualifier
             "ALQDS",            // qualifier without AND
             "AND ALQDSX",       // qualifier not a whole token
@@ -2972,31 +2533,16 @@ class RegExprConstTest {
     // ========== LAST OBSERVATION / NEXT OBSERVATION PATTERN TESTS ==========
 
     @ParameterizedTest
-    @CsvSource({
-            "'LAST STFD OBS/NEXT 261200Z ', 26, 12, 00, 'CYZG real-world'",
-            "'LAST STFD OBS / NEXT 271200 UTC ', 27, 12, 00, 'CYKG real-world, spaced slash and UTC'",
-            "'LAST STFD OBS/NEXT 101300Z ', 10, 13, 00, 'MANOBS example'"
-    })
+    @CsvSource({"'LAST STFD OBS/NEXT 261200Z ', 26, 12, 00, 'CYZG real-world'", "'LAST STFD OBS / NEXT 271200 UTC ', 27, 12, 00, 'CYKG real-world, spaced slash and UTC'", "'LAST STFD OBS/NEXT 101300Z ', 10, 13, 00, 'MANOBS example'"})
     @DisplayName("LAST_OBS_PATTERN should match staffed status across format variants")
-    void testLastObsPattern_StaffedVariants(String input, String expectedDay, String expectedHour,
-                                            String expectedMinute, String scenario) {
+    void testLastObsPattern_StaffedVariants(String input, String expectedDay, String expectedHour, String expectedMinute, String scenario) {
         Matcher matcher = RegExprConst.LAST_OBS_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("stfd"))
-                .as("Should be staffed: %s", scenario)
-                .isNotNull();
-        assertThat(matcher.group("day"))
-                .as("Day should match: %s", scenario)
-                .isEqualTo(expectedDay);
-        assertThat(matcher.group("hour"))
-                .as("Hour should match: %s", scenario)
-                .isEqualTo(expectedHour);
-        assertThat(matcher.group("minute"))
-                .as("Minute should match: %s", scenario)
-                .isEqualTo(expectedMinute);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("stfd")).as("Should be staffed: %s", scenario).isNotNull();
+        assertThat(matcher.group("day")).as("Day should match: %s", scenario).isEqualTo(expectedDay);
+        assertThat(matcher.group("hour")).as("Hour should match: %s", scenario).isEqualTo(expectedHour);
+        assertThat(matcher.group("minute")).as("Minute should match: %s", scenario).isEqualTo(expectedMinute);
     }
 
     @Test
@@ -3034,36 +2580,22 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'LAST 261200Z ', 'Missing OBS/NEXT'",
-            "'LAST STFD OBS/NEXT 261200 ', 'Missing time-zone suffix'",
-            "'LAST STFD OBS/NEXT 26120Z ', 'Only five digits'"
-    })
+    @CsvSource({"'LAST 261200Z ', 'Missing OBS/NEXT'", "'LAST STFD OBS/NEXT 261200 ', 'Missing time-zone suffix'", "'LAST STFD OBS/NEXT 26120Z ', 'Only five digits'"})
     @DisplayName("LAST_OBS_PATTERN should not match invalid formats")
     void testLastObsPattern_DoesNotMatchInvalidFormats(String input, String scenario) {
         Matcher matcher = RegExprConst.LAST_OBS_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Should not match: %s", scenario)
-                .isFalse();
+        assertThat(matcher.find()).as("Should not match: %s", scenario).isFalse();
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'LAST STFD OBS/NEXT 021200 UTC VIA CYQB ', CYQB, 'CYZG real-world, spaced UTC'",
-            "'LAST STFD OBS/NEXT 261200Z VIA CYYZ ', CYYZ, 'Fused Z suffix'",
-            "'LAST OBS/NEXT 101300UTC VIA CYUL ', CYUL, 'Not staffed, fused UTC suffix'"
-    })
+    @CsvSource({"'LAST STFD OBS/NEXT 021200 UTC VIA CYQB ', CYQB, 'CYZG real-world, spaced UTC'", "'LAST STFD OBS/NEXT 261200Z VIA CYYZ ', CYYZ, 'Fused Z suffix'", "'LAST OBS/NEXT 101300UTC VIA CYUL ', CYUL, 'Not staffed, fused UTC suffix'"})
     @DisplayName("LAST_OBS_PATTERN should match the optional trailing VIA station suffix")
     void testLastObsPattern_ViaStation(String input, String expectedVia, String scenario) {
         Matcher matcher = RegExprConst.LAST_OBS_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("via"))
-                .as("Via station should match: %s", scenario)
-                .isEqualTo(expectedVia);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("via")).as("Via station should match: %s", scenario).isEqualTo(expectedVia);
     }
 
     @Test
@@ -3127,35 +2659,7 @@ class RegExprConstTest {
     // ========== MISC TESTS ==========
 
     @ParameterizedTest(name = "{0}: ''{1}'' matches={2}")
-    @CsvSource({
-            "AUTO,  AO2,                 true",
-            "AUTO,  AO1A,                true",
-            "AUTO,  A02,                 true",
-            "AUTO,  AO3,                 false",
-            "AUTO,  AO9,                 false",
-            "SLP,   SLP210,              true",
-            "SLP,   SLPNO,               true",
-            "SLP,   SLP,                 false",
-            "SLP,   SLP12,               false",
-            "SLP,   SLP2101,             false",
-            "T1HR,  T02330139,           true",
-            "T1HR,  T0233,               true",
-            "T1HR,  T02331,              false",
-            "T1HR,  T023301399,          false",
-            "PKWND, 'PK WND 28032/1530', true",
-            "PKWND, 'PK WND 32035/15',   true",
-            "PKWND, 'PK WND P100/2145',  true",
-            "PKWND, 'PK WND 28032/',     false",
-            "PKWND, 'PK WND 28032/2530', false",
-            "PKWND, 'PK WND 28032/1575', false",
-            "PKWND, 'PK WND 28032/15301', false",
-            "WSHFT, 'WSHFT 1530',        true",
-            "WSHFT, 'WSHFT 30',          true",
-            "WSHFT, 'WSHFT 1530 FROPA',  true",
-            "WSHFT, 'WSHFT 2530',        false",
-            "WSHFT, 'WSHFT 1575',        false",
-            "WSHFT, 'WSHFT 15301',       false"
-    })
+    @CsvSource({"AUTO,  AO2,                 true", "AUTO,  AO1A,                true", "AUTO,  A02,                 true", "AUTO,  AO3,                 false", "AUTO,  AO9,                 false", "SLP,   SLP210,              true", "SLP,   SLPNO,               true", "SLP,   SLP,                 false", "SLP,   SLP12,               false", "SLP,   SLP2101,             false", "T1HR,  T02330139,           true", "T1HR,  T0233,               true", "T1HR,  T02331,              false", "T1HR,  T023301399,          false", "PKWND, 'PK WND 28032/1530', true", "PKWND, 'PK WND 32035/15',   true", "PKWND, 'PK WND P100/2145',  true", "PKWND, 'PK WND 28032/',     false", "PKWND, 'PK WND 28032/2530', false", "PKWND, 'PK WND 28032/1575', false", "PKWND, 'PK WND 28032/15301', false", "WSHFT, 'WSHFT 1530',        true", "WSHFT, 'WSHFT 30',          true", "WSHFT, 'WSHFT 1530 FROPA',  true", "WSHFT, 'WSHFT 2530',        false", "WSHFT, 'WSHFT 1575',        false", "WSHFT, 'WSHFT 15301',       false"})
     @DisplayName("Batch-1 remark patterns should require their value and end at a token boundary")
     void testBatch1Patterns_ValueRequiredAndTokenBounded(String patternName, String input, boolean expectedMatch) {
         Pattern pattern = switch (patternName) {
@@ -3167,9 +2671,7 @@ class RegExprConstTest {
             default -> throw new IllegalArgumentException(patternName);
         };
 
-        assertThat(pattern.matcher(input).find())
-                .as("%s on '%s'", patternName, input)
-                .isEqualTo(expectedMatch);
+        assertThat(pattern.matcher(input).find()).as("%s on '%s'", patternName, input).isEqualTo(expectedMatch);
     }
 
     @Test
@@ -3183,27 +2685,10 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest(name = "''{0}'' matches={1}")
-    @CsvSource({
-            "A2977,      true",
-            "Q1009,      true",
-            "QNH1009,    true",
-            "AA2977,     true",
-            "2977INS,    true",
-            "A2977INS,   true",
-            "A2O15,      true",
-            "A////,      true",
-            "2530,       false",
-            "1575,       false",
-            "1015,       false",
-            "////,       false",
-            "A29775,     false",
-            "'QNH 1009', false"
-    })
+    @CsvSource({"A2977,      true", "Q1009,      true", "QNH1009,    true", "AA2977,     true", "2977INS,    true", "A2977INS,   true", "A2O15,      true", "A////,      true", "2530,       false", "1575,       false", "1015,       false", "////,       false", "A29775,     false", "'QNH 1009', false"})
     @DisplayName("SECONDARY_ALTIMETER_PATTERN should require a unit prefix or INS suffix")
     void testSecondaryAltimeterPattern_UnitRequired(String input, boolean expectedMatch) {
-        assertThat(RegExprConst.SECONDARY_ALTIMETER_PATTERN.matcher(input).find())
-                .as("'%s'", input)
-                .isEqualTo(expectedMatch);
+        assertThat(RegExprConst.SECONDARY_ALTIMETER_PATTERN.matcher(input).find()).as("'%s'", input).isEqualTo(expectedMatch);
     }
 
     @Test
@@ -3214,35 +2699,7 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest(name = "{0}: ''{1}'' matches={2}")
-    @CsvSource({
-            "TWRSFC, 'TWR VIS 1 1/2',  true",
-            "TWRSFC, 'SFC VIS 1/4',    true",
-            "TWRSFC, 'TWR VIS 3',      true",
-            "TWRSFC, 'TWR VIS 123',    false",
-            "TWRSFC, 'SFC VIS 1/2SM',  false",
-            "P1HR,   P0015,            true",
-            "P1HR,   P////,            true",
-            "P1HR,   P00151,           false",
-            "P67,    60015,            true",
-            "P67,    70123,            true",
-            "P67,    6////,            true",
-            "P67,    7012345,          false",
-            "P67,    65,               false",
-            "P67,    600,              false",
-            "HAIL,   'GR 1 3/4',       true",
-            "HAIL,   'GR 3/4',         true",
-            "HAIL,   'GR 2',           true",
-            "HAIL,   'GR 1/2X',        false",
-            "VCIG,   'CIG 005V010',    true",
-            "VCIG,   'CIG 005V0105',   false",
-            "CIG2,   'CIG 002 RY11',   true",
-            "CIG2,   'CIG 010',        true",
-            "CIG2,   'CIG 005V010',    false",
-            "CIG2,   'CIG 0050',       false",
-            "OBSC,   'BKN FU 005',     true",
-            "OBSC,   'FEW FG 000',     true",
-            "OBSC,   'BKN FU 0055',    false"
-    })
+    @CsvSource({"TWRSFC, 'TWR VIS 1 1/2',  true", "TWRSFC, 'SFC VIS 1/4',    true", "TWRSFC, 'TWR VIS 3',      true", "TWRSFC, 'TWR VIS 123',    false", "TWRSFC, 'SFC VIS 1/2SM',  false", "P1HR,   P0015,            true", "P1HR,   P////,            true", "P1HR,   P00151,           false", "P67,    60015,            true", "P67,    70123,            true", "P67,    6////,            true", "P67,    7012345,          false", "P67,    65,               false", "P67,    600,              false", "HAIL,   'GR 1 3/4',       true", "HAIL,   'GR 3/4',         true", "HAIL,   'GR 2',           true", "HAIL,   'GR 1/2X',        false", "VCIG,   'CIG 005V010',    true", "VCIG,   'CIG 005V0105',   false", "CIG2,   'CIG 002 RY11',   true", "CIG2,   'CIG 010',        true", "CIG2,   'CIG 005V010',    false", "CIG2,   'CIG 0050',       false", "OBSC,   'BKN FU 005',     true", "OBSC,   'FEW FG 000',     true", "OBSC,   'BKN FU 0055',    false"})
     @DisplayName("Batch-3 remark patterns should require their value and end at a token boundary")
     void testBatch3Patterns_ValueRequiredAndTokenBounded(String patternName, String input, boolean expectedMatch) {
         Pattern pattern = switch (patternName) {
@@ -3256,22 +2713,11 @@ class RegExprConstTest {
             default -> throw new IllegalArgumentException(patternName);
         };
 
-        assertThat(pattern.matcher(input).find())
-                .as("%s on '%s'", patternName, input)
-                .isEqualTo(expectedMatch);
+        assertThat(pattern.matcher(input).find()).as("%s on '%s'", patternName, input).isEqualTo(expectedMatch);
     }
 
     @ParameterizedTest(name = "{0}: ''{1}'' matches={2}")
-    @CsvSource({
-            "T6, 10142,      true",
-            "T6, 21001,      true",
-            "T6, 1014,       false",
-            "T6, 101420,     false",
-            "T6, 10142X,     false",
-            "T24, 400461006,  true",
-            "T24, 4004610061, false",
-            "T24, 40046100X,  false"
-    })
+    @CsvSource({"T6, 10142,      true", "T6, 21001,      true", "T6, 1014,       false", "T6, 101420,     false", "T6, 10142X,     false", "T24, 400461006,  true", "T24, 4004610061, false", "T24, 40046100X,  false"})
     @DisplayName("Batch-4 temperature patterns should require exact digits and end at a token boundary")
     void testBatch4Patterns_ExactDigitsAndTokenBounded(String patternName, String input, boolean expectedMatch) {
         Pattern pattern = switch (patternName) {
@@ -3280,9 +2726,7 @@ class RegExprConstTest {
             default -> throw new IllegalArgumentException(patternName);
         };
 
-        assertThat(pattern.matcher(input).find())
-                .as("%s on '%s'", patternName, input)
-                .isEqualTo(expectedMatch);
+        assertThat(pattern.matcher(input).find()).as("%s on '%s'", patternName, input).isEqualTo(expectedMatch);
     }
 
     // ========== TAF PATTERN TESTS ==========
@@ -3355,22 +2799,13 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'PROB30 3003/3011 ', 30, 'PROB30'",
-            "'PROB40 3003/3011 ', 40, 'PROB40'",
-            "'PROB30 TEMPO 3003/3011 ', 30, 'PROB30 TEMPO'",
-            "'PROB40 TEMPO 3003/3011 ', 40, 'PROB40 TEMPO'"
-    })
+    @CsvSource({"'PROB30 3003/3011 ', 30, 'PROB30'", "'PROB40 3003/3011 ', 40, 'PROB40'", "'PROB30 TEMPO 3003/3011 ', 30, 'PROB30 TEMPO'", "'PROB40 TEMPO 3003/3011 ', 40, 'PROB40 TEMPO'"})
     @DisplayName("PROB_PATTERN should match various probability formats")
     void testProbPatternVariations(String input, String expectedProb, String scenario) {
         Matcher matcher = RegExprConst.PROB_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("prob"))
-                .as("Probability should match: %s", scenario)
-                .isEqualTo(expectedProb);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("prob")).as("Probability should match: %s", scenario).isEqualTo(expectedProb);
     }
 
     @Test
@@ -3416,53 +2851,25 @@ class RegExprConstTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'TX15/1518Z ', X, '', 15, 'Max temp positive'",
-            "'TN05/1510Z ', N, '', 05, 'Min temp positive'",
-            "'TNM05/1510Z ', N, M, 05, 'Min temp negative'",
-            "'TXM12/1612Z ', X, M, 12, 'Max temp negative'",
-            "'TX00/1500Z ', X, '', 00, 'Zero temp'",
-            "'TN99/3023Z ', N, '', 99, 'High temp value'"
-    })
+    @CsvSource({"'TX15/1518Z ', X, '', 15, 'Max temp positive'", "'TN05/1510Z ', N, '', 05, 'Min temp positive'", "'TNM05/1510Z ', N, M, 05, 'Min temp negative'", "'TXM12/1612Z ', X, M, 12, 'Max temp negative'", "'TX00/1500Z ', X, '', 00, 'Zero temp'", "'TN99/3023Z ', N, '', 99, 'High temp value'"})
     @DisplayName("TEMP_FORECAST_PATTERN should match various temperature formats")
-    void testTempForecastPatternVariations(String input, String expectedType,
-                                           String expectedSign, String expectedTemp, String scenario) {
+    void testTempForecastPatternVariations(String input, String expectedType, String expectedSign, String expectedTemp, String scenario) {
         Matcher matcher = RegExprConst.TEMP_FORECAST_PATTERN.matcher(input);
 
-        assertThat(matcher.find())
-                .as("Pattern should match: %s", scenario)
-                .isTrue();
-        assertThat(matcher.group("type"))
-                .as("Type should match: %s", scenario)
-                .isEqualTo(expectedType);
+        assertThat(matcher.find()).as("Pattern should match: %s", scenario).isTrue();
+        assertThat(matcher.group("type")).as("Type should match: %s", scenario).isEqualTo(expectedType);
 
         if (expectedSign.isEmpty()) {
-            assertThat(matcher.group("sign"))
-                    .as("Sign should be null: %s", scenario)
-                    .isNull();
+            assertThat(matcher.group("sign")).as("Sign should be null: %s", scenario).isNull();
         } else {
-            assertThat(matcher.group("sign"))
-                    .as("Sign should match: %s", scenario)
-                    .isEqualTo(expectedSign);
+            assertThat(matcher.group("sign")).as("Sign should match: %s", scenario).isEqualTo(expectedSign);
         }
 
-        assertThat(matcher.group("temp"))
-                .as("Temperature should match: %s", scenario)
-                .isEqualTo(expectedTemp);
+        assertThat(matcher.group("temp")).as("Temperature should match: %s", scenario).isEqualTo(expectedTemp);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "FM152100 ",
-            "FM010000 ",
-            "FM302359 ",
-            "TEMPO 0102/0106 ",
-            "BECMG 1520/1524 ",
-            "PROB30 3003/3011 ",
-            "TX15/1518Z ",
-            "TNM05/1510Z ",
-            "1520/1624 "
-    })
+    @ValueSource(strings = {"FM152100 ", "FM010000 ", "FM302359 ", "TEMPO 0102/0106 ", "BECMG 1520/1524 ", "PROB30 3003/3011 ", "TX15/1518Z ", "TNM05/1510Z ", "1520/1624 "})
     @DisplayName("TAF patterns should match valid inputs")
     void testTafPatternsVariousInputs(String input) {
         // This test ensures all TAF patterns compile and can match basic inputs
@@ -3482,14 +2889,11 @@ class RegExprConstTest {
             matched = RegExprConst.VALIDITY_PATTERN.matcher(input).find();
         }
 
-        assertThat(matched)
-                .as("TAF pattern should match: %s", input.trim())
-                .isTrue();
+        assertThat(matched).as("TAF pattern should match: %s", input.trim()).isTrue();
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"TEMPO 5000-TSRA", "TEMPO 4000 +RA BKN008", "BECMG FM1300 9999 NSW",
-            "PROB30 TSRA", "FM1300 24010KT", "TEMPO"})
+    @ValueSource(strings = {"TEMPO 5000-TSRA", "TEMPO 4000 +RA BKN008", "BECMG FM1300 9999 NSW", "PROB30 TSRA", "FM1300 24010KT", "TEMPO"})
     @DisplayName("METAR trend start matches METAR trend indicators")
     void metarTrendStartMatches(String text) {
         assertThat(RegExprConst.METAR_TREND_START_PATTERN.matcher(text).find()).isTrue();

@@ -21,7 +21,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: PrecipitationAmount[inches=0.02, periodHours=1, isTrace=false]
@@ -71,7 +71,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -121,7 +121,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -171,7 +171,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -221,7 +221,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -271,7 +271,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: [CloudType[cloudType=SC, oktas=5, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=AC, oktas=3, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=CB, oktas=null, intensity=null, location=EMBDD, directionSegments=[], movementDirection=null]]
   remarks.hourlyPrecipitation: null
@@ -321,7 +321,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -371,7 +371,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -421,7 +421,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -471,7 +471,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: [CloudType[cloudType=CF, oktas=6, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=SC, oktas=2, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=SC, oktas=1, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=TCU, oktas=null, intensity=null, location=EMBDD, directionSegments=[], movementDirection=null]]
   remarks.hourlyPrecipitation: null
@@ -521,7 +521,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: [CloudType[cloudType=SF, oktas=6, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=SC, oktas=2, intensity=null, location=null, directionSegments=[], movementDirection=null]]
   remarks.hourlyPrecipitation: null
@@ -571,7 +571,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -621,7 +621,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -671,7 +671,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: [CloudType[cloudType=CF, oktas=2, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=SC, oktas=3, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=AC, oktas=3, intensity=null, location=null, directionSegments=[], movementDirection=null]]
   remarks.hourlyPrecipitation: null
@@ -721,7 +721,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -771,7 +771,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: [CloudType[cloudType=CU, oktas=1, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=AS, oktas=2, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=CI, oktas=0, intensity=null, location=null, directionSegments=[], movementDirection=null]]
   remarks.hourlyPrecipitation: null
@@ -821,7 +821,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: [CloudType[cloudType=SC, oktas=5, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=TCU, oktas=1, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=ACC, oktas=2, intensity=null, location=null, directionSegments=[], movementDirection=null]]
   remarks.hourlyPrecipitation: null
@@ -871,7 +871,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: [CloudType[cloudType=SC, oktas=5, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=SC, oktas=2, intensity=null, location=null, directionSegments=[], movementDirection=null]]
   remarks.hourlyPrecipitation: null
@@ -921,7 +921,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: [CloudType[cloudType=ST, oktas=2, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=SC, oktas=3, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=SC, oktas=2, intensity=null, location=null, directionSegments=[], movementDirection=null]]
   remarks.hourlyPrecipitation: null
@@ -971,7 +971,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -1021,7 +1021,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -1071,7 +1071,7 @@
   remarks.wind: WindRemarks[peakWind=PeakWind[directionDegrees=330, speedKnots=35, hour=11, minute=42], windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: PrecipitationAmount[inches=0.17, periodHours=1, isTrace=false]
@@ -1121,7 +1121,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: PrecipitationAmount[inches=0.0, periodHours=1, isTrace=false]
@@ -1171,7 +1171,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: PrecipitationAmount[inches=0.05, periodHours=1, isTrace=false]
@@ -1221,7 +1221,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -1271,7 +1271,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: PrecipitationAmount[inches=0.1, periodHours=1, isTrace=false]
@@ -1321,7 +1321,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -1371,7 +1371,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -1421,7 +1421,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -1471,7 +1471,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -1521,7 +1521,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -1571,7 +1571,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -1621,7 +1621,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -1671,7 +1671,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -1721,7 +1721,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -1771,7 +1771,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: [CloudType[cloudType=CU, oktas=null, intensity=MDT, location=ALQDS, directionSegments=[], movementDirection=null]]
   remarks.hourlyPrecipitation: null
@@ -1821,7 +1821,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -1871,7 +1871,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: DirectionalWeather[presentWeather=PresentWeather[intensity=null, descriptor=null, precipitation=null, obscuration=HZ, other=null, rawCode=HZ], location=null, directionSegments=null, allQuadrants=true]
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -1921,7 +1921,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: DirectionalWeather[presentWeather=PresentWeather[intensity=VC, descriptor=SH, precipitation=null, obscuration=null, other=null, rawCode=VCSH], location=null, directionSegments=null, allQuadrants=true]
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: PrecipitationAmount[inches=0.16, periodHours=1, isTrace=false]
@@ -1971,7 +1971,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: DirectionalWeather[presentWeather=PresentWeather[intensity=VC, descriptor=SH, precipitation=null, obscuration=null, other=null, rawCode=VCSH], location=null, directionSegments=[DirectionSegment[points=[S]]], allQuadrants=false]
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -2021,7 +2021,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -2071,7 +2071,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -2121,7 +2121,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: [CloudType[cloudType=ST, oktas=2, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=SC, oktas=4, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=SC, oktas=2, intensity=null, location=null, directionSegments=[], movementDirection=null]]
   remarks.hourlyPrecipitation: null
@@ -2171,7 +2171,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -2221,7 +2221,7 @@
   remarks.wind: WindRemarks[peakWind=PeakWind[directionDegrees=330, speedKnots=35, hour=11, minute=42], windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: [CloudType[cloudType=CU, oktas=1, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=AS, oktas=2, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=CI, oktas=0, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=TCU, oktas=null, intensity=null, location=EMBDD, directionSegments=[], movementDirection=null]]
   remarks.hourlyPrecipitation: null
@@ -2271,7 +2271,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: DirectionalWeather[presentWeather=PresentWeather[intensity=VC, descriptor=SH, precipitation=null, obscuration=null, other=null, rawCode=VCSH], location=null, directionSegments=[DirectionSegment[points=[NE]]], allQuadrants=false]
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -2321,7 +2321,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -2451,7 +2451,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -2508,7 +2508,7 @@
   remarks.wind: WindRemarks[peakWind=PeakWind[directionDegrees=280, speedKnots=32, hour=15, minute=30], windShift=WindShift[hour=15, minute=15, frontalPassage=true], windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -2558,7 +2558,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=VariableVisibility[minimumVisibility=Visibility[distanceValue=0.5, unit=SM, lessThan=false, greaterThan=false, specialCondition=null], maximumVisibility=Visibility[distanceValue=2.0, unit=SM, lessThan=false, greaterThan=false, specialCondition=null], direction=null, location=null]]
-  remarks.ceiling: CeilingRemarks[variableCeiling=VariableCeiling[minimumHeightFeet=500, maximumHeightFeet=1000], ceilingSecondSite=CeilingSecondSite[heightFeet=200, location=RWY11]]
+  remarks.ceiling: CeilingRemarks[variableCeiling=VariableCeiling[minimumHeightFeet=500, maximumHeightFeet=1000], ceilingSecondSite=CeilingSecondSite[heightFeet=200, location=RWY11], cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: PrecipitationAmount[inches=0.03, periodHours=1, isTrace=false]
@@ -2608,7 +2608,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: [CloudType[cloudType=SC, oktas=1, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=AC, oktas=2, intensity=null, location=null, directionSegments=[], movementDirection=null]]
   remarks.hourlyPrecipitation: null
@@ -2658,7 +2658,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=Visibility[distanceValue=1.5, unit=SM, lessThan=false, greaterThan=false, specialCondition=null], surfaceVisibility=Visibility[distanceValue=2.0, unit=SM, lessThan=false, greaterThan=false, specialCondition=null], variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -2708,7 +2708,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -2758,7 +2758,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -2822,7 +2822,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -2872,7 +2872,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -2922,7 +2922,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -2972,7 +2972,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: [CloudType[cloudType=ACSL, oktas=null, intensity=null, location=null, directionSegments=[DirectionSegment[points=[NE]]], movementDirection=null]]
   remarks.hourlyPrecipitation: null
@@ -3022,7 +3022,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=VariableVisibility[minimumVisibility=Visibility[distanceValue=0.75, unit=SM, lessThan=false, greaterThan=false, specialCondition=null], maximumVisibility=Visibility[distanceValue=5.0, unit=SM, lessThan=false, greaterThan=false, specialCondition=null], direction=null, location=null]]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -3079,7 +3079,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: []
   remarks.hourlyPrecipitation: null
@@ -3156,7 +3156,7 @@
   remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
   remarks.directionalWeather: null
   remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
-  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
   remarks.obscurationLayers: []
   remarks.cloudTypes: [CloudType[cloudType=ST, oktas=2, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=SC, oktas=1, intensity=null, location=null, directionSegments=[], movementDirection=null], CloudType[cloudType=SC, oktas=5, intensity=null, location=null, directionSegments=[], movementDirection=null]]
   remarks.hourlyPrecipitation: null
@@ -3236,4 +3236,154 @@
   parseIssue[0].component: SkyCondition.heightFeet
   parseIssue[0].rejectedValue: ///
   parseIssue[0].reason: Vertical visibility must have height specified
+
+=== METAR UEEE 071800Z 29001MPS 0350 0250SW R23/1100U FG VV002 M41/M45 Q1034 R23/420159 NOSIG RMK QBB080 QNH776 QFE767
+  stationId: UEEE
+  reportType: METAR
+  reportModifier: null
+  unparsedMainBody: null
+  conditions.wind: Wind[directionDegrees=290, speedValue=1, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=MPS]
+  conditions.visibility: Visibility[distanceValue=350.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
+  conditions.presentWeather: [PresentWeather[intensity=null, descriptor=null, precipitation=null, obscuration=FG, other=null, rawCode=FG]]
+  conditions.skyConditions: [SkyCondition[coverage=VERTICAL_VISIBILITY, heightFeet=200, cloudType=null]]
+  conditions.temperature: Temperature[celsius=-41.0, dewpointCelsius=-45.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.pressure: Pressure[value=1034.0, unit=HECTOPASCALS]
+  runwayVisualRange: [RunwayVisualRange[runway=23, visualRange=1100, variableLow=null, variableHigh=null, prefix=null, trend=U, unit=M]]
+  runwayStates: [RunwayState[runway=23, deposit=DRY_SNOW, extent=PERCENT_11_TO_25, depth=MILLIMETRES, depthMm=1, friction=MEASURED, frictionValue=0.59, cleared=false, reportNotUpdated=false]]
+  minimumVisibility: MinimumVisibility[visibility=Visibility[distanceValue=250.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null], direction=SW]
+  recentWeather: []
+  recentWeatherNotObservable: false
+  noSignificantChange: true
+  remarks.automatedStationType: null
+  remarks.seaLevelPressure: null
+  remarks.preciseTemperature: null
+  remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
+  remarks.directionalWeather: null
+  remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=CloudBaseHeight[heightMetres=80]]
+  remarks.obscurationLayers: []
+  remarks.cloudTypes: []
+  remarks.hourlyPrecipitation: null
+  remarks.ppGroupValue: null
+  remarks.sixHourPrecipitation: null
+  remarks.twentyFourHourPrecipitation: null
+  remarks.hailSize: null
+  remarks.weatherEvents: []
+  remarks.thunderstormLocations: []
+  remarks.exceptDirections: []
+  remarks.pressure: PressureRemarks[pressureTendency=null, pressureRapidChange=null]
+  remarks.icing: null
+  remarks.secondaryAltimeter: Pressure[value=776.0, unit=MILLIMETERS_HG]
+  remarks.qfe: AerodromePressure[millimetersHg=767.0, hectopascals=null]
+  remarks.sixHourMaxTemperature: null
+  remarks.sixHourMinTemperature: null
+  remarks.twentyFourHourMaxTemperature: null
+  remarks.twentyFourHourMinTemperature: null
+  remarks.densityAltitudeFeet: null
+  remarks.maintenance: MaintenanceRemarks[automatedMaintenanceIndicators=[], maintenanceRequired=false]
+  remarks.observationProgramStatus: null
+  remarks.lightningRemarks: []
+  remarks.predominantCloudTypes: null
+  remarks.freeText: null
+  parseIssues: 0
+
+=== METAR UEEE 080000Z 29001MPS 0250 0200SW R23/1000U FG VV004 M41/M44 Q1034 R23/490158 NOSIG RMK QBB120 QNH775 QFE767
+  stationId: UEEE
+  reportType: METAR
+  reportModifier: null
+  unparsedMainBody: null
+  conditions.wind: Wind[directionDegrees=290, speedValue=1, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=MPS]
+  conditions.visibility: Visibility[distanceValue=250.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
+  conditions.presentWeather: [PresentWeather[intensity=null, descriptor=null, precipitation=null, obscuration=FG, other=null, rawCode=FG]]
+  conditions.skyConditions: [SkyCondition[coverage=VERTICAL_VISIBILITY, heightFeet=400, cloudType=null]]
+  conditions.temperature: Temperature[celsius=-41.0, dewpointCelsius=-44.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.pressure: Pressure[value=1034.0, unit=HECTOPASCALS]
+  runwayVisualRange: [RunwayVisualRange[runway=23, visualRange=1000, variableLow=null, variableHigh=null, prefix=null, trend=U, unit=M]]
+  runwayStates: [RunwayState[runway=23, deposit=DRY_SNOW, extent=PERCENT_51_TO_100, depth=MILLIMETRES, depthMm=1, friction=MEASURED, frictionValue=0.58, cleared=false, reportNotUpdated=false]]
+  minimumVisibility: MinimumVisibility[visibility=Visibility[distanceValue=200.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null], direction=SW]
+  recentWeather: []
+  recentWeatherNotObservable: false
+  noSignificantChange: true
+  remarks.automatedStationType: null
+  remarks.seaLevelPressure: null
+  remarks.preciseTemperature: null
+  remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
+  remarks.directionalWeather: null
+  remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=CloudBaseHeight[heightMetres=120]]
+  remarks.obscurationLayers: []
+  remarks.cloudTypes: []
+  remarks.hourlyPrecipitation: null
+  remarks.ppGroupValue: null
+  remarks.sixHourPrecipitation: null
+  remarks.twentyFourHourPrecipitation: null
+  remarks.hailSize: null
+  remarks.weatherEvents: []
+  remarks.thunderstormLocations: []
+  remarks.exceptDirections: []
+  remarks.pressure: PressureRemarks[pressureTendency=null, pressureRapidChange=null]
+  remarks.icing: null
+  remarks.secondaryAltimeter: Pressure[value=775.0, unit=MILLIMETERS_HG]
+  remarks.qfe: AerodromePressure[millimetersHg=767.0, hectopascals=null]
+  remarks.sixHourMaxTemperature: null
+  remarks.sixHourMinTemperature: null
+  remarks.twentyFourHourMaxTemperature: null
+  remarks.twentyFourHourMinTemperature: null
+  remarks.densityAltitudeFeet: null
+  remarks.maintenance: MaintenanceRemarks[automatedMaintenanceIndicators=[], maintenanceRequired=false]
+  remarks.observationProgramStatus: null
+  remarks.lightningRemarks: []
+  remarks.predominantCloudTypes: null
+  remarks.freeText: null
+  parseIssues: 0
+
+=== METAR UEEE 091200Z 36002MPS 0700 0550NE R23/1300D FG VV005 M39/M43 Q1034 R23/490157 NOSIG RMK QBB150 QNH775 QFE766
+  stationId: UEEE
+  reportType: METAR
+  reportModifier: null
+  unparsedMainBody: null
+  conditions.wind: Wind[directionDegrees=360, speedValue=2, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=MPS]
+  conditions.visibility: Visibility[distanceValue=700.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
+  conditions.presentWeather: [PresentWeather[intensity=null, descriptor=null, precipitation=null, obscuration=FG, other=null, rawCode=FG]]
+  conditions.skyConditions: [SkyCondition[coverage=VERTICAL_VISIBILITY, heightFeet=500, cloudType=null]]
+  conditions.temperature: Temperature[celsius=-39.0, dewpointCelsius=-43.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.pressure: Pressure[value=1034.0, unit=HECTOPASCALS]
+  runwayVisualRange: [RunwayVisualRange[runway=23, visualRange=1300, variableLow=null, variableHigh=null, prefix=null, trend=D, unit=M]]
+  runwayStates: [RunwayState[runway=23, deposit=DRY_SNOW, extent=PERCENT_51_TO_100, depth=MILLIMETRES, depthMm=1, friction=MEASURED, frictionValue=0.57, cleared=false, reportNotUpdated=false]]
+  minimumVisibility: MinimumVisibility[visibility=Visibility[distanceValue=550.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null], direction=NE]
+  recentWeather: []
+  recentWeatherNotObservable: false
+  noSignificantChange: true
+  remarks.automatedStationType: null
+  remarks.seaLevelPressure: null
+  remarks.preciseTemperature: null
+  remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
+  remarks.directionalWeather: null
+  remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=CloudBaseHeight[heightMetres=150]]
+  remarks.obscurationLayers: []
+  remarks.cloudTypes: []
+  remarks.hourlyPrecipitation: null
+  remarks.ppGroupValue: null
+  remarks.sixHourPrecipitation: null
+  remarks.twentyFourHourPrecipitation: null
+  remarks.hailSize: null
+  remarks.weatherEvents: []
+  remarks.thunderstormLocations: []
+  remarks.exceptDirections: []
+  remarks.pressure: PressureRemarks[pressureTendency=null, pressureRapidChange=null]
+  remarks.icing: null
+  remarks.secondaryAltimeter: Pressure[value=775.0, unit=MILLIMETERS_HG]
+  remarks.qfe: AerodromePressure[millimetersHg=766.0, hectopascals=null]
+  remarks.sixHourMaxTemperature: null
+  remarks.sixHourMinTemperature: null
+  remarks.twentyFourHourMaxTemperature: null
+  remarks.twentyFourHourMinTemperature: null
+  remarks.densityAltitudeFeet: null
+  remarks.maintenance: MaintenanceRemarks[automatedMaintenanceIndicators=[], maintenanceRequired=false]
+  remarks.observationProgramStatus: null
+  remarks.lightningRemarks: []
+  remarks.predominantCloudTypes: null
+  remarks.freeText: null
+  parseIssues: 0
 

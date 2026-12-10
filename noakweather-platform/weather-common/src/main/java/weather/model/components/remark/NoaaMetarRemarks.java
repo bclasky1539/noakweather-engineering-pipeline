@@ -20,6 +20,7 @@ import weather.model.components.Pressure;
 import weather.model.components.Temperature;
 import weather.model.components.remark.ceilingremarks.CeilingRemarks;
 import weather.model.components.remark.ceilingremarks.CeilingSecondSite;
+import weather.model.components.remark.ceilingremarks.CloudBaseHeight;
 import weather.model.components.remark.ceilingremarks.VariableCeiling;
 import weather.model.components.remark.maintenanceremarks.AutomatedMaintenanceIndicator;
 import weather.model.components.remark.maintenanceremarks.MaintenanceRemarks;
@@ -67,7 +68,7 @@ import java.util.stream.Collectors;
  * * @param wind Wind-related remarks (peak wind, wind shift, winds at location)
  * * @param directionalWeather Directional Weather
  * * @param visibility Visibility-related remarks (tower, surface, variable)
- * * @param ceiling Ceiling-related remarks (variable ceiling, second site)
+ * * @param ceiling Ceiling-related remarks (variable ceiling, second site, lowest cloud base height)
  * * @param obscurationLayers Obscuration Layer information
  * * @param cloudTypes Cloud Type information
  * * @param hourlyPrecipitation Hourly precipitation amount (P)
@@ -98,39 +99,21 @@ import java.util.stream.Collectors;
  * @author bclasky1539
  *
  */
-public record NoaaMetarRemarks(
-        AutomatedStationType automatedStationType,
-        Pressure seaLevelPressure,
-        Temperature preciseTemperature,
-        WindRemarks wind,
-        DirectionalWeather directionalWeather,
-        VisibilityRemarks visibility,
-        CeilingRemarks ceiling,
-        List<ObscurationLayer> obscurationLayers,
-        List<CloudType> cloudTypes,
-        PrecipitationAmount hourlyPrecipitation,
-        Integer ppGroupValue,
-        PrecipitationAmount sixHourPrecipitation,
-        PrecipitationAmount twentyFourHourPrecipitation,
-        HailSize hailSize,
-        List<WeatherEvent> weatherEvents,
-        List<ThunderstormLocation> thunderstormLocations,
-        List<ExceptDirection> exceptDirections,
-        PressureRemarks pressure,
-        Icing icing,
-        Pressure secondaryAltimeter,
-        AerodromePressure qfe,
-        Temperature sixHourMaxTemperature,
-        Temperature sixHourMinTemperature,
-        Temperature twentyFourHourMaxTemperature,
-        Temperature twentyFourHourMinTemperature,
-        Integer densityAltitudeFeet,
-        MaintenanceRemarks maintenance,
-        ObservationProgramStatus observationProgramStatus,
-        List<LightningRemark> lightningRemarks,
-        PredominantCloudTypes predominantCloudTypes,
-        String freeText
-) {
+public record NoaaMetarRemarks(AutomatedStationType automatedStationType, Pressure seaLevelPressure,
+                               Temperature preciseTemperature, WindRemarks wind, DirectionalWeather directionalWeather,
+                               VisibilityRemarks visibility, CeilingRemarks ceiling,
+                               List<ObscurationLayer> obscurationLayers, List<CloudType> cloudTypes,
+                               PrecipitationAmount hourlyPrecipitation, Integer ppGroupValue,
+                               PrecipitationAmount sixHourPrecipitation,
+                               PrecipitationAmount twentyFourHourPrecipitation, HailSize hailSize,
+                               List<WeatherEvent> weatherEvents, List<ThunderstormLocation> thunderstormLocations,
+                               List<ExceptDirection> exceptDirections, PressureRemarks pressure, Icing icing,
+                               Pressure secondaryAltimeter, AerodromePressure qfe, Temperature sixHourMaxTemperature,
+                               Temperature sixHourMinTemperature, Temperature twentyFourHourMaxTemperature,
+                               Temperature twentyFourHourMinTemperature, Integer densityAltitudeFeet,
+                               MaintenanceRemarks maintenance, ObservationProgramStatus observationProgramStatus,
+                               List<LightningRemark> lightningRemarks, PredominantCloudTypes predominantCloudTypes,
+                               String freeText) {
 
     /**
      * Format string for temperature display in toString().
@@ -167,12 +150,7 @@ public record NoaaMetarRemarks(
      * @return an empty remarks instance
      */
     public static NoaaMetarRemarks empty() {
-        return new NoaaMetarRemarks(null, null, null,
-                WindRemarks.empty(), null, VisibilityRemarks.empty(), CeilingRemarks.empty(),
-                List.of(), List.of(), null, null, null, null, null,
-                List.of(), List.of(), List.of(), PressureRemarks.empty(), null, null, null, null,
-                null, null, null, null,
-                MaintenanceRemarks.empty(), null, List.of(), null, null);
+        return new NoaaMetarRemarks(null, null, null, WindRemarks.empty(), null, VisibilityRemarks.empty(), CeilingRemarks.empty(), List.of(), List.of(), null, null, null, null, null, List.of(), List.of(), List.of(), PressureRemarks.empty(), null, null, null, null, null, null, null, null, MaintenanceRemarks.empty(), null, List.of(), null, null);
     }
 
     // ==================== Delegating accessors for grouped fields ====================
@@ -236,6 +214,13 @@ public record NoaaMetarRemarks(
     }
 
     /**
+     * @return the lowest cloud base height (QBB), or null if not reported (#251)
+     */
+    public CloudBaseHeight cloudBase() {
+        return ceiling.cloudBase();
+    }
+
+    /**
      * @return 3-hour pressure tendency, or null if not reported
      */
     public PressureTendency pressureTendency() {
@@ -274,57 +259,27 @@ public record NoaaMetarRemarks(
      * @return true if all fields are null/empty, false otherwise
      */
     public boolean isEmpty() {
-        return isCoreFieldsEmpty()
-                && isVisibilityAndCeilingFieldsEmpty()
-                && isPrecipitationAndWeatherFieldsEmpty()
-                && isPressureAndTemperatureFieldsEmpty()
-                && isMaintenanceAndStatusFieldsEmpty();
+        return isCoreFieldsEmpty() && isVisibilityAndCeilingFieldsEmpty() && isPrecipitationAndWeatherFieldsEmpty() && isPressureAndTemperatureFieldsEmpty() && isMaintenanceAndStatusFieldsEmpty();
     }
 
     private boolean isCoreFieldsEmpty() {
-        return automatedStationType == null
-                && seaLevelPressure == null
-                && preciseTemperature == null
-                && wind.isEmpty()
-                && directionalWeather == null;
+        return automatedStationType == null && seaLevelPressure == null && preciseTemperature == null && wind.isEmpty() && directionalWeather == null;
     }
 
     private boolean isVisibilityAndCeilingFieldsEmpty() {
-        return visibility.isEmpty()
-                && ceiling.isEmpty()
-                && obscurationLayers.isEmpty()
-                && cloudTypes.isEmpty();
+        return visibility.isEmpty() && ceiling.isEmpty() && obscurationLayers.isEmpty() && cloudTypes.isEmpty();
     }
 
     private boolean isPrecipitationAndWeatherFieldsEmpty() {
-        return hourlyPrecipitation == null
-                && ppGroupValue == null
-                && sixHourPrecipitation == null
-                && twentyFourHourPrecipitation == null
-                && hailSize == null
-                && weatherEvents.isEmpty()
-                && thunderstormLocations.isEmpty()
-                && exceptDirections.isEmpty()
-                && lightningRemarks.isEmpty();
+        return hourlyPrecipitation == null && ppGroupValue == null && sixHourPrecipitation == null && twentyFourHourPrecipitation == null && hailSize == null && weatherEvents.isEmpty() && thunderstormLocations.isEmpty() && exceptDirections.isEmpty() && lightningRemarks.isEmpty();
     }
 
     private boolean isPressureAndTemperatureFieldsEmpty() {
-        return pressure.isEmpty()
-                && icing == null
-                && secondaryAltimeter == null
-                && qfe == null
-                && sixHourMaxTemperature == null
-                && sixHourMinTemperature == null
-                && twentyFourHourMaxTemperature == null
-                && twentyFourHourMinTemperature == null;
+        return pressure.isEmpty() && icing == null && secondaryAltimeter == null && qfe == null && sixHourMaxTemperature == null && sixHourMinTemperature == null && twentyFourHourMaxTemperature == null && twentyFourHourMinTemperature == null;
     }
 
     private boolean isMaintenanceAndStatusFieldsEmpty() {
-        return densityAltitudeFeet == null
-                && maintenance.isEmpty()
-                && observationProgramStatus == null
-                && predominantCloudTypes == null
-                && (freeText == null || freeText.isBlank());
+        return densityAltitudeFeet == null && maintenance.isEmpty() && observationProgramStatus == null && predominantCloudTypes == null && (freeText == null || freeText.isBlank());
     }
 
     /**
@@ -333,8 +288,7 @@ public record NoaaMetarRemarks(
      * @return true if station type is AO2, false otherwise
      */
     public boolean hasPrecipitationDiscriminator() {
-        return automatedStationType != null
-                && automatedStationType.hasPrecipitationDiscriminator();
+        return automatedStationType != null && automatedStationType.hasPrecipitationDiscriminator();
     }
 
     /**
@@ -955,17 +909,7 @@ public record NoaaMetarRemarks(
          * @return a new NoaaMetarRemarks instance
          */
         public NoaaMetarRemarks build() {
-            return new NoaaMetarRemarks(
-                    automatedStationType, seaLevelPressure, preciseTemperature,
-                    wind, directionalWeather, visibility, ceiling,
-                    List.copyOf(obscurationLayers), List.copyOf(cloudTypes),
-                    hourlyPrecipitation, ppGroupValue, sixHourPrecipitation, twentyFourHourPrecipitation,
-                    hailSize, List.copyOf(weatherEvents), List.copyOf(thunderstormLocations),
-                    List.copyOf(exceptDirections), pressure, icing, secondaryAltimeter, qfe,
-                    sixHourMaxTemperature, sixHourMinTemperature,
-                    twentyFourHourMaxTemperature, twentyFourHourMinTemperature,
-                    densityAltitudeFeet, maintenance, observationProgramStatus,
-                    List.copyOf(lightningRemarks), predominantCloudTypes, freeText);
+            return new NoaaMetarRemarks(automatedStationType, seaLevelPressure, preciseTemperature, wind, directionalWeather, visibility, ceiling, List.copyOf(obscurationLayers), List.copyOf(cloudTypes), hourlyPrecipitation, ppGroupValue, sixHourPrecipitation, twentyFourHourPrecipitation, hailSize, List.copyOf(weatherEvents), List.copyOf(thunderstormLocations), List.copyOf(exceptDirections), pressure, icing, secondaryAltimeter, qfe, sixHourMaxTemperature, sixHourMinTemperature, twentyFourHourMaxTemperature, twentyFourHourMinTemperature, densityAltitudeFeet, maintenance, observationProgramStatus, List.copyOf(lightningRemarks), predominantCloudTypes, freeText);
         }
     }
 
@@ -979,28 +923,22 @@ public record NoaaMetarRemarks(
 
         addIfPresent(parts, automatedStationType, "stationType", Object::toString);
         addIfPresent(parts, seaLevelPressure, "seaLevelPressure", Pressure::getFormattedValue);
-        addIfPresent(parts, preciseTemperature, "preciseTemp",
-                t -> String.format(TEMPERATURE_FORMAT, t.celsius()));
+        addIfPresent(parts, preciseTemperature, "preciseTemp", t -> String.format(TEMPERATURE_FORMAT, t.celsius()));
         addIfPresent(parts, wind.peakWind(), "peakWind", Object::toString);
         addIfPresent(parts, wind.windShift(), "windShift", Object::toString);
         if (!wind.windsAtLocation().isEmpty()) {
-            parts.add("windsAtLocation=" + wind.windsAtLocation().stream()
-                    .map(WindAtLocation::getSummary)
-                    .collect(Collectors.joining("; ")));
+            parts.add("windsAtLocation=" + wind.windsAtLocation().stream().map(WindAtLocation::getSummary).collect(Collectors.joining("; ")));
         }
         addIfPresent(parts, directionalWeather, "directionalWeather", DirectionalWeather::getSummary);
         addIfPresent(parts, visibility.variableVisibility(), "variableVisibility", Object::toString);
         addIfPresent(parts, ceiling.variableCeiling(), "variableCeiling", VariableCeiling::getSummary);
         addIfPresent(parts, ceiling.ceilingSecondSite(), "ceilingSecondSite", CeilingSecondSite::getSummary);
+        addIfPresent(parts, ceiling.cloudBase(), "cloudBase", CloudBaseHeight::getSummary);
         if (!obscurationLayers.isEmpty()) {
-            parts.add("obscurationLayers=" + obscurationLayers.stream()
-                    .map(ObscurationLayer::getSummary)
-                    .collect(Collectors.joining("; ")));
+            parts.add("obscurationLayers=" + obscurationLayers.stream().map(ObscurationLayer::getSummary).collect(Collectors.joining("; ")));
         }
         if (!cloudTypes.isEmpty()) {
-            parts.add("cloudTypes=" + cloudTypes.stream()
-                    .map(CloudType::getSummary)
-                    .collect(Collectors.joining("; ")));
+            parts.add("cloudTypes=" + cloudTypes.stream().map(CloudType::getSummary).collect(Collectors.joining("; ")));
         }
         addIfPresent(parts, visibility.towerVisibility(), "towerVisibility", Visibility::getSummary);
         addIfPresent(parts, visibility.surfaceVisibility(), "surfaceVisibility", Visibility::getSummary);
@@ -1010,45 +948,31 @@ public record NoaaMetarRemarks(
         addIfPresent(parts, twentyFourHourPrecipitation, "twentyFourHourPrecip", PrecipitationAmount::getDescription);
         addIfPresent(parts, hailSize, "hailSize", HailSize::getSummary);
         if (!weatherEvents.isEmpty()) {
-            parts.add("weatherEvents=" + weatherEvents.stream()
-                    .map(WeatherEvent::getSummary)
-                    .collect(Collectors.joining("; ")));
+            parts.add("weatherEvents=" + weatherEvents.stream().map(WeatherEvent::getSummary).collect(Collectors.joining("; ")));
         }
         if (!thunderstormLocations.isEmpty()) {
-            parts.add("thunderstormLocations=" + thunderstormLocations.stream()
-                    .map(ThunderstormLocation::getSummary)
-                    .collect(Collectors.joining("; ")));
+            parts.add("thunderstormLocations=" + thunderstormLocations.stream().map(ThunderstormLocation::getSummary).collect(Collectors.joining("; ")));
         }
         if (!exceptDirections.isEmpty()) {
-            parts.add("exceptDirections=" + exceptDirections.stream()
-                    .map(ExceptDirection::getSummary)
-                    .collect(Collectors.joining("; ")));
+            parts.add("exceptDirections=" + exceptDirections.stream().map(ExceptDirection::getSummary).collect(Collectors.joining("; ")));
         }
         addIfPresent(parts, pressure.pressureTendency(), "pressureTendency", PressureTendency::getSummary);
         addIfPresent(parts, pressure.pressureRapidChange(), "pressureRapidChange", PressureRapidChange::getSummary);
         addIfPresent(parts, icing, "icing", Icing::getSummary);
         addIfPresent(parts, secondaryAltimeter, "secondaryAltimeter", Pressure::getFormattedValue);
         addIfPresent(parts, qfe, "qfe", AerodromePressure::getSummary);
-        addIfPresent(parts, sixHourMaxTemperature, "sixHourMaxTemp",
-                t -> String.format(TEMPERATURE_FORMAT, t.celsius()));
-        addIfPresent(parts, sixHourMinTemperature, "sixHourMinTemp",
-                t -> String.format(TEMPERATURE_FORMAT, t.celsius()));
-        addIfPresent(parts, twentyFourHourMaxTemperature, "twentyFourHourMaxTemp",
-                t -> String.format(TEMPERATURE_FORMAT, t.celsius()));
-        addIfPresent(parts, twentyFourHourMinTemperature, "twentyFourHourMinTemp",
-                t -> String.format(TEMPERATURE_FORMAT, t.celsius()));
+        addIfPresent(parts, sixHourMaxTemperature, "sixHourMaxTemp", t -> String.format(TEMPERATURE_FORMAT, t.celsius()));
+        addIfPresent(parts, sixHourMinTemperature, "sixHourMinTemp", t -> String.format(TEMPERATURE_FORMAT, t.celsius()));
+        addIfPresent(parts, twentyFourHourMaxTemperature, "twentyFourHourMaxTemp", t -> String.format(TEMPERATURE_FORMAT, t.celsius()));
+        addIfPresent(parts, twentyFourHourMinTemperature, "twentyFourHourMinTemp", t -> String.format(TEMPERATURE_FORMAT, t.celsius()));
         addIfPresent(parts, densityAltitudeFeet, "densityAltitudeFeet", Object::toString);
         if (!maintenance.automatedMaintenanceIndicators().isEmpty()) {
-            parts.add("automatedMaintenance=" + maintenance.automatedMaintenanceIndicators().stream()
-                    .map(AutomatedMaintenanceIndicator::toString)
-                    .collect(Collectors.joining("; ")));
+            parts.add("automatedMaintenance=" + maintenance.automatedMaintenanceIndicators().stream().map(AutomatedMaintenanceIndicator::toString).collect(Collectors.joining("; ")));
         }
         addMaintenanceRequiredIfSet(parts);
         addIfPresent(parts, observationProgramStatus, "observationProgramStatus", ObservationProgramStatus::getSummary);
         if (!lightningRemarks.isEmpty()) {
-            parts.add("lightningRemarks=" + lightningRemarks.stream()
-                    .map(LightningRemark::getSummary)
-                    .collect(Collectors.joining("; ")));
+            parts.add("lightningRemarks=" + lightningRemarks.stream().map(LightningRemark::getSummary).collect(Collectors.joining("; ")));
         }
         addIfPresent(parts, predominantCloudTypes, "predominantCloudTypes", PredominantCloudTypes::getSummary);
         addFreeTextIfPresent(parts, freeText);
