@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## Version 1.35.9-SNAPSHOT - December 10, 2026
+
+### Documentation
+- Replaced user-specific paths and environment names in the setup guides with generic ones, so the guides work for anyone who clones the repository
+- Corrected the IAM user and DynamoDB table steps in AWS_IAM_DYNAMODB_SETUP.md
+- Corrected the example epoch in PHASE_4_GSI_DEPLOYMENT_GUIDE.md
+- Corrected the bucket naming rule and cost assumption in S3_BUCKET_SETUP.md
+- Corrected the CLR and report-modifier definitions in WEATHER_FORMAT_REFERENCES.md
+- Added the required `--source_date` argument to the local Docker command in glue-jobs/README.md
+- Updated README.md: removed Snowflake, clarified that ingestion writes to S3 only, and marked placeholder modules
+- Removed contractions and first-person wording. Also, updated maintenance dates
+
 ## Version 1.35.8-SNAPSHOT - December 9, 2026
 
 ### Fixed
