@@ -87,8 +87,8 @@ python3 glue-jobs/tools/analyze_bronze_station.py KCLT "$(date -u +%Y-%m-%d)" --
 ```
 
 Exit codes: `0` = PASS, `2` = WARN (noteworthy but not a bug, e.g. unrecognized remarks
-content), `1` = FAIL (structural problem). Run it in the `glue_env` conda environment (it needs
-`boto3`).
+content), `1` = FAIL (structural problem). Run it in a Python environment that has `boto3`
+installed.
 
 ---
 
@@ -207,3 +207,8 @@ The bucket's lifecycle rules were written for an older layout (`speed-layer/` an
 at the bucket root). Data under `bronze/` is currently neither expired nor archived. Files under
 the legacy root `raw-data/` move to Glacier after 90 days and must be restored before they can
 be read. A review of these rules is tracked in the Platform Operations project.
+
+---
+
+**Last Updated:** 2026-12-10  
+**Maintainer:** NoakWeather Data Engineering Team

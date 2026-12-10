@@ -122,7 +122,7 @@ FM282000 06008KT P6SM SCT040 BKN250     ◄─ Change group: new conditions from
 - **gg**: Gust speed (when present)
 - **Special cases**: `VRB` (variable), `00000KT` (calm)
 - **Variable range**: `dddVddd` after the wind group (e.g. `180V240`)
-- **Units**: `KT` (knots) in most reports; `MPS` (metres per second) in some countries
+- **Units**: `KT` (knots) in most reports; `MPS` (meters per second) in some countries
 
 ### Visibility
 - **US Format**: Statute miles (`10SM`, `1/2SM`, `1 1/4SM`)
@@ -130,7 +130,8 @@ FM282000 06008KT P6SM SCT040 BKN250     ◄─ Change group: new conditions from
 - **Special**: `CAVOK` (Ceiling and Visibility OK)
 
 ### Cloud Coverage
-- **SKC/CLR**: Sky clear
+- **SKC**: Sky clear (manual observation)
+- **CLR**: No clouds detected below 12,000 ft (automated stations, US)
 - **FEW**: Few (1-2 oktas)
 - **SCT**: Scattered (3-4 oktas)
 - **BKN**: Broken (5-7 oktas)
@@ -226,7 +227,7 @@ latest report from `https://tgftp.nws.noaa.gov/data/observations/metar/stations/
 - **Wind Calm**: `00000KT` vs missing wind group
 - **Variable Visibility**: Multiple visibility groups in remarks
 - **Cloud Layers**: Handling `CLR` vs `SKC` vs missing clouds
-- **Amendments**: `COR` (corrected) and `AUTO` indicators
+- **Report modifiers**: `COR` (corrected) and `AUTO` (fully automated) in METAR; `AMD` (amended) in TAF
 - **Remarks Section**: Highly variable format, optional parsing
 
 ## Updates and Maintenance
@@ -237,10 +238,10 @@ latest report from `https://tgftp.nws.noaa.gov/data/observations/metar/stations/
 - **Version Control**: Track changes to referenced documents
 
 ### Link Verification
-**Last Verified:** November 13, 2026,  
+**Last Verified:** November 13, 2026  
 **Author:** NoakWeather Engineering Team
 
-**Next review due**: February 13, 2027,
+**Next review due**: February 13, 2027
 
 ## Related Documentation
 - [Code Standards](CODE_STANDARDS.md) - Code organization and standards

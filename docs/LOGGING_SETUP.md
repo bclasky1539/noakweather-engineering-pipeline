@@ -48,16 +48,18 @@ noakweather-engineering-pipeline/
 
 Add the log directory environment variable to your shell configuration:
 
+Replace `path/to` with the location where you cloned the repository.
+
 ```bash
 # For macOS/Linux with zsh (default on modern macOS)
-echo 'export NOAKWEATHER_LOG_DIR="$HOME/Development/Projects/Java/noakweather-engineering-pipeline/noakweather-platform/logs"' >> ~/.zshrc
+echo 'export NOAKWEATHER_LOG_DIR="$HOME/path/to/noakweather-engineering-pipeline/noakweather-platform/logs"' >> ~/.zshrc
 source ~/.zshrc
 
 # For macOS/Linux with bash
-echo 'export NOAKWEATHER_LOG_DIR="$HOME/Development/Projects/Java/noakweather-engineering-pipeline/noakweather-platform/logs"' >> ~/.bashrc
+echo 'export NOAKWEATHER_LOG_DIR="$HOME/path/to/noakweather-engineering-pipeline/noakweather-platform/logs"' >> ~/.bashrc
 source ~/.bashrc
 
-# Verify it's set
+# Verify it is set
 echo $NOAKWEATHER_LOG_DIR
 ```
 
@@ -219,7 +221,7 @@ cd weather-storage
 mvn exec:java -Dexec.mainClass="..."
 ```
 
-Maven doesn't set `maven.multiModuleProjectDirectory`, so logs would incorrectly go to `weather-storage/logs/` instead of `noakweather-platform/logs/`.
+Maven does not set `maven.multiModuleProjectDirectory`, so logs would incorrectly go to `weather-storage/logs/` instead of `noakweather-platform/logs/`.
 
 **Solution:** The environment variable `NOAKWEATHER_LOG_DIR` takes priority and ensures logs always go to the correct location regardless of where Maven is invoked.
 
@@ -324,7 +326,7 @@ mvn exec:java -Dexec.mainClass="your.main.Class"
 # Check if environment variable is set
 echo $NOAKWEATHER_LOG_DIR
 
-# Check which shell you're using
+# Check which shell you are using
 echo $SHELL
 ```
 
@@ -332,11 +334,11 @@ echo $SHELL
 ```bash
 # If env var is not set, add it to the correct config file
 # For zsh (macOS default)
-echo 'export NOAKWEATHER_LOG_DIR="$HOME/Development/Projects/Java/noakweather-engineering-pipeline/noakweather-platform/logs"' >> ~/.zshrc
+echo 'export NOAKWEATHER_LOG_DIR="$HOME/path/to/noakweather-engineering-pipeline/noakweather-platform/logs"' >> ~/.zshrc
 source ~/.zshrc
 
 # For bash
-echo 'export NOAKWEATHER_LOG_DIR="$HOME/Development/Projects/Java/noakweather-engineering-pipeline/noakweather-platform/logs"' >> ~/.bashrc
+echo 'export NOAKWEATHER_LOG_DIR="$HOME/path/to/noakweather-engineering-pipeline/noakweather-platform/logs"' >> ~/.bashrc
 source ~/.bashrc
 
 # Verify
@@ -383,7 +385,7 @@ ls -la weather-storage/target/classes/log4j2.xml
 
 ### Issue 3: Changes to log4j2.xml Not Taking Effect
 
-**Symptom:** Updated master log4j2.xml but changes don't appear in logs
+**Symptom:** Updated master log4j2.xml but changes do not appear in logs
 
 **Solution:**
 ```bash
@@ -562,7 +564,7 @@ find $NOAKWEATHER_LOG_DIR/archive/ -name "*.gz" -mtime +30 -delete
 
 ```bash
 # Set environment variable (one-time setup)
-export NOAKWEATHER_LOG_DIR="$HOME/Development/Projects/Java/noakweather-engineering-pipeline/noakweather-platform/logs"
+export NOAKWEATHER_LOG_DIR="$HOME/path/to/noakweather-engineering-pipeline/noakweather-platform/logs"
 
 # Create log directory
 mkdir -p $NOAKWEATHER_LOG_DIR
@@ -602,7 +604,7 @@ ls -la $NOAKWEATHER_LOG_DIR/
 
 ## Maintenance
 
-**Document Version:** 2.1  
-**Last Updated:** November 13, 2026,  
+**Document Version:** 2.2  
+**Last Updated:** December 10, 2026  
 **Author:** NoakWeather Engineering Team  
 **Project:** NoakWeather Engineering Pipeline

@@ -118,7 +118,7 @@ aws s3api put-bucket-tagging \
 
 ## Create Folder Structure (Optional)
 
-S3 does not have real folders, but we can create the prefix structure for clarity:
+S3 does not have real folders, but the prefix structure can be created for clarity:
 
 ```bash
 # Create marker files to establish folder structure
@@ -189,7 +189,7 @@ Dates are UTC, and `<HHMM>` is the time of the ingestion run (UTC).
 
 ## Cost Considerations
 
-**Estimated Monthly Costs** (assuming 100 stations, fetched every 5 minutes):
+**Estimated Monthly Costs** (assuming 100 stations, fetched every 6 hours):
 
 - Storage: ~$0.50/month (for speed layer + raw data)
 - Requests: ~$0.10/month (PUT requests for uploads)
@@ -245,7 +245,7 @@ aws s3api get-bucket-encryption --bucket noakweather-data
 
 ### Set environment variables
 ```bash
-# Check which shell you're using
+# Check which shell you are using
 echo $SHELL
 
 # If it says /bin/bash
@@ -282,6 +282,6 @@ Bucket names must:
 - Be 3-63 characters
 - Use only lowercase letters, numbers, hyphens
 - Start and end with letter or number
-- Not use underscores or periods
+- Not use underscores (periods are allowed but not recommended)
 
 ---

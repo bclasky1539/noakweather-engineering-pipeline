@@ -43,7 +43,7 @@ Index Name: time-bucket-index
 ├── Partition Key: time_bucket (String)
 │   └── Format: "YYYY-MM-DD-HH" (e.g., "2026-01-28-14")
 ├── Sort Key: observation_time (Number)
-│   └── Epoch seconds (e.g., 1706453617)
+│   └── Epoch seconds (e.g., 1769612017)
 ├── Projection: ALL
 └── Billing Mode: On-demand (matches base table)
 ```
@@ -412,7 +412,7 @@ aws lambda update-function-code \
   --region us-east-1
 
 # Previous version continues to work
-# GSI can be left in place (won't be used)
+# GSI can be left in place (it will not be used)
 ```
 
 **Impact:** Return to previous version, application stable
@@ -485,7 +485,7 @@ aws cloudwatch get-metric-statistics \
 
 **If costs increased:**
 - Check for query loops or excessive polling
-- Verify time ranges aren't too broad
+- Verify time ranges are not too broad
 - Consider query optimization
 
 ---
@@ -580,10 +580,10 @@ Deployment is successful when:
 
 ## Support Resources
 
-- [AWS IAM User Setup Guide](https://github.com/bclasky1539/noakweather-engineering-pipeline/blob/main/docs/AWS_IAM_DYNAMODB_SETUP.md)
-- [Logging Configuration Guide](https://github.com/bclasky1539/noakweather-engineering-pipeline/blob/main/docs/LOGGING_SETUP.md)
-- [Code Standards](https://github.com/bclasky1539/noakweather-engineering-pipeline/blob/main/docs/CODE_STANDARDS.md)
-- [Weather Format References](https://github.com/bclasky1539/noakweather-engineering-pipeline/blob/main/docs/WEATHER_FORMAT_REFERENCES.md)
+- [AWS IAM User Setup Guide](AWS_IAM_DYNAMODB_SETUP.md)
+- [Logging Configuration Guide](LOGGING_SETUP.md)
+- [Code Standards](CODE_STANDARDS.md)
+- [Weather Format References](WEATHER_FORMAT_REFERENCES.md)
 - [AWS DynamoDB Best Practices](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/best-practices.html)
 
 ---
@@ -593,10 +593,11 @@ Deployment is successful when:
 | Version   | Date       | Changes                             |
 |-----------|------------|-------------------------------------|
 | 1.0       | 2026-01-28 | Initial production deployment guide |
-| 1.1       | 2026-11-13 | Status note; fixed GSI wait commands, log paths and links; marked Lambda/API steps as examples |
+| 1.1       | 2026-11-13 | Status note, fixed GSI wait commands, log paths and links and marked Lambda/API steps as examples |
+| 1.2       | 2026-12-10 | Relative doc links, corrected example epoch and wording fixes |
 
 ---
 
 **Prepared by:** NoakWeather Engineering Team  
-**Last Updated:** November 13, 2026,  
+**Last Updated:** December 10, 2026  
 **Written for:** 1.13.0-SNAPSHOT (January 2026)
