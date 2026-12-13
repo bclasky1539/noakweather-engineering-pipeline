@@ -115,7 +115,7 @@ declare -a PATTERNS=(
      "180-temp-dewpoint-truncated-dewpoint|(^|\"| )M?[0-9]{2}/M?([0-9]|[0-9]{3})( |\"|\$) (closed)"
      "180-temp-dewpoint-bad-temperature|(^|\"| )M?([0-9]|[0-9]{3})/M?[0-9]{2}( (A|Q)[0-9]{4}|\"|\$) (closed)"
      "211 malformed wind (4-digit)|\b[0-9]{4}(KT|MPS)\b (closed)"
-     "211/207 bare M sky condition|SM M [M0-9]{2}/"
+     "211/207 bare M sky condition|SM M [M0-9]{2}/ (closed)"
      "211 cloud cover glued to text|\b(FEW|SCT|BKN|OVC)[A-Z]+[0-9]{3}\b (closed)"
      "211 visibility and weather run together|\b[0-9]{4}[-+]?(RA|SN|DZ|TS|SH|FG|BR) (closed)"
      # #198 — pressure tendency group with one or both elements missing (5////, 5a///, 5/ccc).
@@ -141,8 +141,8 @@ declare -a PATTERNS=(
      "193-qnh-mmhg|QNH[0-9]{3}( |$) (closed)"
      "193-qfe-qnh-variant|Q(FE|NH) [0-9]|QFE[0-9]{3}/[0-9]{1,2}( |$) (closed)"
      # #225 significant cloud type with a direction (ACSL NE) not recognized
-     "225-significant-cloud|(^| )(ACSL|SCSL|CCSL|CBMAM|ACC)( |$)"
-     "225-cloud-direction|(^| )(AC|AS|CC|CF|CI|CS|CU|NS|SC|SF|ST)[0-8]? (N|NE|E|SE|S|SW|W|NW)([- ]|$)"
+     "225-significant-cloud|(^| )(ACSL|SCSL|CCSL|CBMAM|ACC)( |$) (closed)"
+     "225-cloud-direction|(^| )(AC|AS|CC|CF|CI|CS|CU|NS|SC|SF|ST)[0-8]? (N|NE|E|SE|S|SW|W|NW)([- ]|$) (closed)"
      # Monitoring items not a fix awaiting UAT
      # #226 Weather begin/end group with a missing time (MM)
      "226-monitor-missing-event-time|[A-Z]{2}[BE]MM (Reviewed/No Action)"
@@ -157,17 +157,22 @@ declare -a PATTERNS=(
      # Prevailing visibility must be the first group; minimum and direction in minimumVisibility.
      "241-minimum-visibility (pending UAT)|(^| )[MP]?[0-9]{4}(NDV)? [0-9]{4}(N|NE|E|SE|S|SW|W|NW)?( |\"|\$)"
      # #241 — malformed three-digit minimum visibility (ENGM 300SW); stays in unparsedMainBody.
-     "241-minimum-visibility-three-digit (Reviewed / No Action)|(^| )[0-9]{4} [0-9]{3}(N|NE|E|SE|S|SW|W|NW)( |\"|\$)"
+     "241-minimum-visibility-three-digit (Reviewed / No Action)|(^| )[0-9]{4} [0-9]{3}(N|NE|E|SE|S|SW|W|NW)( |\"|\$) (closed)"
      # #242 RVR values without the FT suffix are treated as feet
-     "242-rvr-metres|(^| )R[0-9]{2}[LRC]?/[MP]?[0-9]{4}(V[MP]?[0-9]{4})?[NDU]?( |$)"
+     "242-rvr-metres|(^| )R[0-9]{2}[LRC]?/[MP]?[0-9]{4}(V[MP]?[0-9]{4})?[NDU]?( |$) (closed)"
      # #191 Long METAR Bronze UAT round, November–December 2026 (uat-long-2026-11)
      "229-lone-intensity|RMK .*( |^)[-+]( |$)"
      # #236 Accept wind group with duplicated unit suffix (KTKT), recording a correction parse issue
      "236-wind-dup-unit|(^| )(VRB|[0-9]{3})[0-9]{2,3}(G[0-9]{2,3})?(KTKT|MPSMPS|KMHKMH)( |$)"
      # #249 The variable wind direction group (dndndnVdxdxdx) is consumed but not stored
-     "249-wind-variability|(^| )(VRB|[0-9]{3})[0-9]{2,3}(G[0-9]{2,3})?(KT|MPS|KMH) [0-9]{3}V[0-9]{3}( |$)"
+     "249-wind-variability|(^| )(VRB|[0-9]{3})[0-9]{2,3}(G[0-9]{2,3})?(KT|MPS|KMH) [0-9]{3}V[0-9]{3}( |$) (closed)"
      # #251 Russian cloud base remark QBBhhh (cloud base in metres) not recognized
-     "251-qbb-cloud-base|RMK.* QBB[0-9]{3}( |$)"
+     "251-qbb-cloud-base|RMK.* QBB[0-9]{3}( |$) (closed)"
+     # #257 — minus-zero temperature/dewpoint (M00, or sign 1 with 000 in remark groups).
+     # Must be stored as 0.0, never -0.0. Main body: M00 as temperature or dewpoint.
+     "257-minus-zero-main-body (pending UAT)|(^| )(M00/M?[0-9]{2}|M?[0-9]{2}/M00)( |\"|\$)"
+     # Remarks: hourly T-group with 1000, 6-hour max/min 11000/21000, 24-hour group with 1000.
+     "257-minus-zero-remarks (pending UAT)|(^| )(T(1000[01][0-9]{3}|[01][0-9]{3}1000|1000)|[12]1000|4(1000[01][0-9]{3}|[01][0-9]{3}1000))( |\"|\$)"
 )
 
 for entry in "${PATTERNS[@]}"; do

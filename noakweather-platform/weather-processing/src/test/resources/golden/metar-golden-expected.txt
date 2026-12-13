@@ -657,7 +657,7 @@
   conditions.visibility: Visibility[distanceValue=15.0, unit=SM, lessThan=false, greaterThan=false, specialCondition=null]
   conditions.presentWeather: []
   conditions.skyConditions: [SkyCondition[coverage=FEW, heightFeet=1800, cloudType=null], SkyCondition[coverage=BROKEN, heightFeet=4000, cloudType=null], SkyCondition[coverage=OVERCAST, heightFeet=9500, cloudType=null]]
-  conditions.temperature: Temperature[celsius=-0.0, dewpointCelsius=-2.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.temperature: Temperature[celsius=0.0, dewpointCelsius=-2.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
   conditions.pressure: Pressure[value=29.96, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
@@ -757,7 +757,7 @@
   conditions.visibility: Visibility[distanceValue=15.0, unit=SM, lessThan=false, greaterThan=false, specialCondition=null]
   conditions.presentWeather: [PresentWeather[intensity=null, descriptor=BC, precipitation=null, obscuration=FG, other=null, rawCode=BCFG]]
   conditions.skyConditions: [SkyCondition[coverage=FEW, heightFeet=2000, cloudType=null], SkyCondition[coverage=SCATTERED, heightFeet=10000, cloudType=null], SkyCondition[coverage=SCATTERED, heightFeet=25000, cloudType=null]]
-  conditions.temperature: Temperature[celsius=-0.0, dewpointCelsius=-2.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.temperature: Temperature[celsius=0.0, dewpointCelsius=-2.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
   conditions.pressure: Pressure[value=30.38, unit=INCHES_HG]
   runwayVisualRange: []
   runwayStates: []
@@ -3381,6 +3381,56 @@
   remarks.twentyFourHourMinTemperature: null
   remarks.densityAltitudeFeet: null
   remarks.maintenance: MaintenanceRemarks[automatedMaintenanceIndicators=[], maintenanceRequired=false]
+  remarks.observationProgramStatus: null
+  remarks.lightningRemarks: []
+  remarks.predominantCloudTypes: null
+  remarks.freeText: null
+  parseIssues: 0
+
+=== 2026/12/12 23:55 KFSI 122355Z AUTO 01008KT 10SM M 10/M00 A2987 RMK AO2 SLP114 T00971002 10154 20097 52021 $
+  stationId: KFSI
+  reportType: METAR
+  reportModifier: AUTO
+  unparsedMainBody: M
+  conditions.wind: Wind[directionDegrees=10, speedValue=8, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=KT]
+  conditions.visibility: Visibility[distanceValue=10.0, unit=SM, lessThan=false, greaterThan=false, specialCondition=null]
+  conditions.presentWeather: []
+  conditions.skyConditions: []
+  conditions.temperature: Temperature[celsius=10.0, dewpointCelsius=0.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.pressure: Pressure[value=29.87, unit=INCHES_HG]
+  runwayVisualRange: []
+  runwayStates: []
+  minimumVisibility: null
+  recentWeather: []
+  recentWeatherNotObservable: false
+  noSignificantChange: false
+  remarks.automatedStationType: AO2
+  remarks.seaLevelPressure: Pressure[value=1011.4, unit=HECTOPASCALS]
+  remarks.preciseTemperature: Temperature[celsius=9.7, dewpointCelsius=-0.2, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
+  remarks.directionalWeather: null
+  remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null]
+  remarks.obscurationLayers: []
+  remarks.cloudTypes: []
+  remarks.hourlyPrecipitation: null
+  remarks.ppGroupValue: null
+  remarks.sixHourPrecipitation: null
+  remarks.twentyFourHourPrecipitation: null
+  remarks.hailSize: null
+  remarks.weatherEvents: []
+  remarks.thunderstormLocations: []
+  remarks.exceptDirections: []
+  remarks.pressure: PressureRemarks[pressureTendency=PressureTendency[tendencyCode=2, changeHectopascals=2.1], pressureRapidChange=null]
+  remarks.icing: null
+  remarks.secondaryAltimeter: null
+  remarks.qfe: null
+  remarks.sixHourMaxTemperature: Temperature[celsius=15.4, dewpointCelsius=null, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  remarks.sixHourMinTemperature: Temperature[celsius=9.7, dewpointCelsius=null, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  remarks.twentyFourHourMaxTemperature: null
+  remarks.twentyFourHourMinTemperature: null
+  remarks.densityAltitudeFeet: null
+  remarks.maintenance: MaintenanceRemarks[automatedMaintenanceIndicators=[AutomatedMaintenanceIndicator[type=$, location=null]], maintenanceRequired=true]
   remarks.observationProgramStatus: null
   remarks.lightningRemarks: []
   remarks.predominantCloudTypes: null
