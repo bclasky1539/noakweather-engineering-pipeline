@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## Version 1.35.10-SNAPSHOT - December 13, 2026
+
+### Fixed
+- Temperature and dewpoint reported as minus zero (`M00`, or a sign of 1 with a value of 000 in the remark groups) are stored as 0.0 instead of -0.0 (#257). The `Temperature` value object normalizes all components (current, dewpoint, maximum, minimum), so every parser path is covered.
+
+### Added
+- Golden corpus: KFSI report covering the bare `M` sky condition (#207) and the `M00` dewpoint (#257).
+- `TemperatureTest`: coverage for a forecast time without a temperature (pre-existing gap).
+- UAT discovery watch patterns for #257.
+
+### Changed
+- Golden output: two temperatures corrected from -0.0 to 0.0.
+- UAT discovery script: #207, #225, #241, #242, #249 and #251 marked as closed.
+
 ## Version 1.35.9-SNAPSHOT - December 10, 2026
 
 ### Documentation
