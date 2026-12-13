@@ -24,6 +24,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import weather.exception.InvalidObservationException;
 
+import java.time.Instant;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
@@ -89,26 +91,18 @@ class TemperatureTest {
 
         @Test
         void testInvalidTemperature_TooHigh() {
-            assertThatThrownBy(() -> Temperature.ofCurrent(61.0, 10.0))
-                    .isInstanceOf(InvalidObservationException.class)
-                    .hasMessageContaining("Temperature out of reasonable range")
-                    .hasFieldOrPropertyWithValue("component", "Temperature.celsius")
-                    .hasFieldOrPropertyWithValue("rejectedValue", "61.0");
+            assertThatThrownBy(() -> Temperature.ofCurrent(61.0, 10.0)).isInstanceOf(InvalidObservationException.class).hasMessageContaining("Temperature out of reasonable range").hasFieldOrPropertyWithValue("component", "Temperature.celsius").hasFieldOrPropertyWithValue("rejectedValue", "61.0");
         }
 
         @Test
         void testInvalidTemperature_TooLow() {
-            assertThatThrownBy(() -> Temperature.ofCurrent(-101.0, 10.0))
-                    .isInstanceOf(InvalidObservationException.class)
-                    .hasMessageContaining("Temperature out of reasonable range");
+            assertThatThrownBy(() -> Temperature.ofCurrent(-101.0, 10.0)).isInstanceOf(InvalidObservationException.class).hasMessageContaining("Temperature out of reasonable range");
         }
 
         @ParameterizedTest
         @ValueSource(doubles = {-150.0, -101.0, 60.1, 70.0, 100.0})
         void testInvalidTemperatureValues(double invalidTemp) {
-            assertThatThrownBy(() -> Temperature.ofCurrent(invalidTemp, null))
-                    .isInstanceOf(InvalidObservationException.class)
-                    .hasMessageContaining("Temperature out of reasonable range");
+            assertThatThrownBy(() -> Temperature.ofCurrent(invalidTemp, null)).isInstanceOf(InvalidObservationException.class).hasMessageContaining("Temperature out of reasonable range");
         }
     }
 
@@ -119,16 +113,12 @@ class TemperatureTest {
 
         @Test
         void testInvalidDewpoint_TooHigh() {
-            assertThatThrownBy(() -> Temperature.ofCurrent(20.0, 61.0))
-                    .isInstanceOf(InvalidObservationException.class)
-                    .hasMessageContaining("Dewpoint out of reasonable range");
+            assertThatThrownBy(() -> Temperature.ofCurrent(20.0, 61.0)).isInstanceOf(InvalidObservationException.class).hasMessageContaining("Dewpoint out of reasonable range");
         }
 
         @Test
         void testInvalidDewpoint_TooLow() {
-            assertThatThrownBy(() -> Temperature.ofCurrent(20.0, -101.0))
-                    .isInstanceOf(InvalidObservationException.class)
-                    .hasMessageContaining("Dewpoint out of reasonable range");
+            assertThatThrownBy(() -> Temperature.ofCurrent(20.0, -101.0)).isInstanceOf(InvalidObservationException.class).hasMessageContaining("Dewpoint out of reasonable range");
         }
 
         @Test
@@ -143,14 +133,12 @@ class TemperatureTest {
         }
 
         @ParameterizedTest(name = "{0}/{1}: above={2}, withinTolerance={3}")
-        @CsvSource({
-                "5.0,  5.0,  false, false",   // saturated, equal
+        @CsvSource({"5.0,  5.0,  false, false",   // saturated, equal
                 "5.0,  4.0,  false, false",   // normal
                 "5.0,  6.0,  true,  true",    // K36K 05/06
                 "5.0,  7.0,  true,  true",    // exactly at the tolerance
                 "5.0,  7.1,  true,  false",   // just beyond (tenths, remarks T-group)
-                "5.0,  8.0,  true,  false",
-                "-2.0, -1.0, true,  true",    // K46D M02/M01
+                "5.0,  8.0,  true,  false", "-2.0, -1.0, true,  true",    // K46D M02/M01
                 "-4.0, -3.0, true,  true",    // K36K M04/M03
                 "-1.0, 0.0,  true,  true",    // across zero, M01/00
                 "-0.3, 1.7,  true,  true",    // 2.0 in tenths; must not be pushed over by floating point
@@ -182,12 +170,7 @@ class TemperatureTest {
         }
 
         @ParameterizedTest(name = "{0}/{1}: withinTolerance={2}")
-        @CsvSource({
-                "20.0,  25.0, false",
-                "0.0,   1.0,  true",
-                "-10.0, -5.0, false",
-                "15.0,  20.0, false"
-        })
+        @CsvSource({"20.0,  25.0, false", "0.0,   1.0,  true", "-10.0, -5.0, false", "15.0,  20.0, false"})
         @DisplayName("Dewpoint above temperature is accepted; the parser applies the tolerance (#221)")
         void testDewpointHigherThanTemp_Various_Accepted(double temp, double dewpoint, boolean withinTolerance) {
             Temperature temperature = Temperature.ofCurrent(temp, dewpoint);
@@ -230,12 +213,7 @@ class TemperatureTest {
         }
 
         @ParameterizedTest
-        @CsvSource({
-                "0.0, 32.0",
-                "-40.0, -40.0",
-                "37.0, 98.6",
-                "22.0, 71.6"
-        })
+        @CsvSource({"0.0, 32.0", "-40.0, -40.0", "37.0, 98.6", "22.0, 71.6"})
         void testToFahrenheit_VariousTemperatures(double celsius, double expectedF) {
             Temperature temp = Temperature.ofCurrent(celsius, null);
             assertThat(temp.toFahrenheit()).isCloseTo(expectedF, within(0.1));
@@ -434,9 +412,7 @@ class TemperatureTest {
             Temperature temp = Temperature.ofCurrent(20.0, 10.0);
 
             Double rh = temp.getRelativeHumidity();
-            assertThat(rh)
-                    .isNotNull()
-                    .isBetween(0.0, 100.0);
+            assertThat(rh).isNotNull().isBetween(0.0, 100.0);
         }
 
         @Test
@@ -485,17 +461,11 @@ class TemperatureTest {
         }
 
         @ParameterizedTest
-        @CsvSource({
-                "-10.0, -15.0",
-                "0.0, -5.0",
-                "40.0, 30.0"
-        })
+        @CsvSource({"-10.0, -15.0", "0.0, -5.0", "40.0, 30.0"})
         void testGetRelativeHumidity_AlwaysBounded(double temp, double dewpoint) {
             Temperature temperature = Temperature.ofCurrent(temp, dewpoint);
             Double rh = temperature.getRelativeHumidity();
-            assertThat(rh)
-                    .isNotNull()
-                    .isBetween(0.0, 100.0);
+            assertThat(rh).isNotNull().isBetween(0.0, 100.0);
         }
     }
 
@@ -627,13 +597,7 @@ class TemperatureTest {
         }
 
         @ParameterizedTest
-        @CsvSource({
-                "0.0, -2.0",
-                "-5.0, -7.0",
-                "-10.0, -12.0",
-                "-15.0, -17.0",
-                "-20.0, -22.0"
-        })
+        @CsvSource({"0.0, -2.0", "-5.0, -7.0", "-10.0, -12.0", "-15.0, -17.0", "-20.0, -22.0"})
         void testIsIcingLikely_TrueInRange(double temp, double dewpoint) {
             Temperature temperature = Temperature.ofCurrent(temp, dewpoint);
             assertThat(temperature.isIcingLikely()).isTrue();
@@ -653,8 +617,7 @@ class TemperatureTest {
             Temperature temp = Temperature.ofCurrent(30.0, 25.0);
 
             Double heatIndex = temp.getHeatIndex();
-            assertThat(heatIndex).isNotNull()
-                    .isGreaterThan(30.0);  // Should be higher than actual temp
+            assertThat(heatIndex).isNotNull().isGreaterThan(30.0);  // Should be higher than actual temp
         }
 
         @Test
@@ -711,8 +674,7 @@ class TemperatureTest {
                 "100, 85, 130, 150",    // Very high heat and humidity
                 "85, 70, 86, 95"        // Moderate conditions
         })
-        void testGetHeatIndex_RothfuszRegression(double tempF, double dewpointF,
-                                                 double expectedLow, double expectedHigh) {
+        void testGetHeatIndex_RothfuszRegression(double tempF, double dewpointF, double expectedLow, double expectedHigh) {
             Temperature temp = Temperature.fromFahrenheit(tempF, dewpointF);
 
             Double heatIndex = temp.getHeatIndex();
@@ -724,17 +686,7 @@ class TemperatureTest {
         }
 
         @ParameterizedTest
-        @CsvSource({
-                "100.0, 90.0, 120.0, High temperature high humidity - dangerous conditions",
-                "81.0, 40.0, 27.0, Low humidity adjustment below 13% RH",
-                "112.0, 40.0, 100.0, Low humidity adjustment at 112F boundary",
-                "95.0, 35.0, 27.0, Low humidity at 95F midpoint",
-                "85.0, 82.0, 27.0, High humidity adjustment above 85% RH",
-                "87.0, 84.0, 87.0, High humidity adjustment at 87F boundary",
-                "90.0, 87.0, 27.0, Above 87F high humidity adjustment should not apply",
-                "111.0, 85.0, 27.0, Extreme heat conditions",
-                "90.0, 90.0, 27.0, 100% humidity saturated air"
-        })
+        @CsvSource({"100.0, 90.0, 120.0, High temperature high humidity - dangerous conditions", "81.0, 40.0, 27.0, Low humidity adjustment below 13% RH", "112.0, 40.0, 100.0, Low humidity adjustment at 112F boundary", "95.0, 35.0, 27.0, Low humidity at 95F midpoint", "85.0, 82.0, 27.0, High humidity adjustment above 85% RH", "87.0, 84.0, 87.0, High humidity adjustment at 87F boundary", "90.0, 87.0, 27.0, Above 87F high humidity adjustment should not apply", "111.0, 85.0, 27.0, Extreme heat conditions", "90.0, 90.0, 27.0, 100% humidity saturated air"})
         @DisplayName("getHeatIndex calculates correctly for various conditions")
         void testGetHeatIndex_VariousConditions(double tempF, double dewpointF, double minExpectedHeatIndexC, String description) {
             Temperature temp = Temperature.fromFahrenheit(tempF, dewpointF);
@@ -748,17 +700,7 @@ class TemperatureTest {
         }
 
         @ParameterizedTest
-        @CsvSource({
-                "81.0, 20.0, At 80F boundary with low humidity",
-                "112.0, 40.0, At 112F boundary with low humidity",
-                "95.0, 35.0, At 95F midpoint with very low humidity",
-                "81.0, 77.0, At 80F boundary with high humidity",
-                "81.0, 40.0, Below 80F - low humidity adjustment should not apply",
-                "113.0, 40.0, Above 112F - low humidity adjustment should not apply",
-                "81.0, 78.0, Below 80F - high humidity adjustment should not apply",
-                "95.0, 60.0, RH >= 13% - low humidity adjustment should not apply",
-                "85.0, 65.0, RH <= 85% - high humidity adjustment should not apply"
-        })
+        @CsvSource({"81.0, 20.0, At 80F boundary with low humidity", "112.0, 40.0, At 112F boundary with low humidity", "95.0, 35.0, At 95F midpoint with very low humidity", "81.0, 77.0, At 80F boundary with high humidity", "81.0, 40.0, Below 80F - low humidity adjustment should not apply", "113.0, 40.0, Above 112F - low humidity adjustment should not apply", "81.0, 78.0, Below 80F - high humidity adjustment should not apply", "95.0, 60.0, RH >= 13% - low humidity adjustment should not apply", "85.0, 65.0, RH <= 85% - high humidity adjustment should not apply"})
         @DisplayName("getHeatIndex handles boundary conditions for humidity adjustments")
         void testGetHeatIndex_HumidityAdjustmentBoundaries(double tempF, double dewpointF, String description) {
             Temperature temp = Temperature.fromFahrenheit(tempF, dewpointF);
@@ -868,8 +810,7 @@ class TemperatureTest {
             Temperature temp = Temperature.of(35.0, 26.0);  // ≈60% RH
 
             Double heatIndex = temp.getHeatIndex();
-            assertThat(heatIndex).isNotNull()
-                    .isBetween(35.0, 50.0);  // Reasonable range
+            assertThat(heatIndex).isNotNull().isBetween(35.0, 50.0);  // Reasonable range
 
             // Verify it's in "Danger" category (> 40°C / 103°F)
             Double hiF = heatIndex * 9.0 / 5.0 + 32.0;
@@ -909,11 +850,7 @@ class TemperatureTest {
             Temperature temp = Temperature.ofCurrent(22.0, 12.0);
 
             String summary = temp.getSummary();
-            assertThat(summary).contains("22.0°C")
-                    .contains("°F")
-                    .contains("dewpoint")
-                    .contains("12.0°C")
-                    .contains("RH");
+            assertThat(summary).contains("22.0°C").contains("°F").contains("dewpoint").contains("12.0°C").contains("RH");
         }
 
         @Test
@@ -921,10 +858,7 @@ class TemperatureTest {
             Temperature temp = Temperature.ofCurrent(22.0, null);
 
             String summary = temp.getSummary();
-            assertThat(summary).contains("22.0°C")
-                    .contains("°F")
-                    .doesNotContain("dewpoint")
-                    .doesNotContain("RH");
+            assertThat(summary).contains("22.0°C").contains("°F").doesNotContain("dewpoint").doesNotContain("RH");
         }
 
         @Test
@@ -936,54 +870,35 @@ class TemperatureTest {
         @Test
         @DisplayName("Should include forecast summary with max temperature only")
         void testGetSummary_ForecastMaxOnly() {
-            java.time.Instant maxTime = java.time.Instant.parse("2024-03-15T18:00:00Z");
+            Instant maxTime = Instant.parse("2024-03-15T18:00:00Z");
             Temperature temp = Temperature.ofMax(30.0, maxTime);
 
             String summary = temp.getSummary();
 
-            assertThat(summary)
-                    .contains("Max")
-                    .contains("30.0°C")
-                    .contains("86.0°F")
-                    .contains(maxTime.toString())
-                    .doesNotContain("Min");
+            assertThat(summary).contains("Max").contains("30.0°C").contains("86.0°F").contains(maxTime.toString()).doesNotContain("Min");
         }
 
         @Test
         @DisplayName("Should include forecast summary with min temperature only")
         void testGetSummary_ForecastMinOnly() {
-            java.time.Instant minTime = java.time.Instant.parse("2024-03-15T06:00:00Z");
+            Instant minTime = Instant.parse("2024-03-15T06:00:00Z");
             Temperature temp = Temperature.ofMin(5.0, minTime);
 
             String summary = temp.getSummary();
 
-            assertThat(summary)
-                    .contains("Min")
-                    .contains("5.0°C")
-                    .contains("41.0°F")
-                    .contains(minTime.toString())
-                    .doesNotContain("Max");
+            assertThat(summary).contains("Min").contains("5.0°C").contains("41.0°F").contains(minTime.toString()).doesNotContain("Max");
         }
 
         @Test
         @DisplayName("Should include forecast summary with both max and min temperatures")
         void testGetSummary_ForecastBoth() {
-            java.time.Instant maxTime = java.time.Instant.parse("2024-03-15T18:00:00Z");
-            java.time.Instant minTime = java.time.Instant.parse("2024-03-15T06:00:00Z");
+            Instant maxTime = Instant.parse("2024-03-15T18:00:00Z");
+            Instant minTime = Instant.parse("2024-03-15T06:00:00Z");
             Temperature temp = Temperature.ofForecast(30.0, maxTime, 5.0, minTime);
 
             String summary = temp.getSummary();
 
-            assertThat(summary)
-                    .contains("Max")
-                    .contains("30.0°C")
-                    .contains("86.0°F")
-                    .contains(maxTime.toString())
-                    .contains("Min")
-                    .contains("5.0°C")
-                    .contains("41.0°F")
-                    .contains(minTime.toString())
-                    .contains(","); // Should have comma separator between max and min
+            assertThat(summary).contains("Max").contains("30.0°C").contains("86.0°F").contains(maxTime.toString()).contains("Min").contains("5.0°C").contains("41.0°F").contains(minTime.toString()).contains(","); // Should have comma separator between max and min
         }
     }
 
@@ -1044,7 +959,7 @@ class TemperatureTest {
 
         @Test
         void testOfMax_ValidForecast() {
-            java.time.Instant maxTime = java.time.Instant.parse("2024-03-15T18:00:00Z");
+            Instant maxTime = Instant.parse("2024-03-15T18:00:00Z");
             Temperature temp = Temperature.ofMax(30.0, maxTime);
 
             assertThat(temp.maxCelsius()).isEqualTo(30.0);
@@ -1055,7 +970,7 @@ class TemperatureTest {
 
         @Test
         void testOfMin_ValidForecast() {
-            java.time.Instant minTime = java.time.Instant.parse("2024-03-15T06:00:00Z");
+            Instant minTime = Instant.parse("2024-03-15T06:00:00Z");
             Temperature temp = Temperature.ofMin(5.0, minTime);
 
             assertThat(temp.minCelsius()).isEqualTo(5.0);
@@ -1066,8 +981,8 @@ class TemperatureTest {
 
         @Test
         void testOfForecast_BothMaxAndMin() {
-            java.time.Instant maxTime = java.time.Instant.parse("2024-03-15T18:00:00Z");
-            java.time.Instant minTime = java.time.Instant.parse("2024-03-15T06:00:00Z");
+            Instant maxTime = Instant.parse("2024-03-15T18:00:00Z");
+            Instant minTime = Instant.parse("2024-03-15T06:00:00Z");
             Temperature temp = Temperature.ofForecast(30.0, maxTime, 5.0, minTime);
 
             assertThat(temp.maxCelsius()).isEqualTo(30.0);
@@ -1086,7 +1001,7 @@ class TemperatureTest {
 
         @Test
         void testMaxToFahrenheit() {
-            Temperature temp = Temperature.ofMax(30.0, java.time.Instant.now());
+            Temperature temp = Temperature.ofMax(30.0, Instant.now());
 
             assertThat(temp.maxToFahrenheit()).isCloseTo(86.0, within(0.1));
         }
@@ -1100,7 +1015,7 @@ class TemperatureTest {
 
         @Test
         void testMinToFahrenheit() {
-            Temperature temp = Temperature.ofMin(5.0, java.time.Instant.now());
+            Temperature temp = Temperature.ofMin(5.0, Instant.now());
 
             assertThat(temp.minToFahrenheit()).isCloseTo(41.0, within(0.1));
         }
@@ -1114,21 +1029,21 @@ class TemperatureTest {
 
         @Test
         void testIsMaxFreezing_True() {
-            Temperature temp = Temperature.ofMax(-2.0, java.time.Instant.now());
+            Temperature temp = Temperature.ofMax(-2.0, Instant.now());
 
             assertThat(temp.isMaxFreezing()).isTrue();
         }
 
         @Test
         void testIsMaxFreezing_AtZero() {
-            Temperature temp = Temperature.ofMax(0.0, java.time.Instant.now());
+            Temperature temp = Temperature.ofMax(0.0, Instant.now());
 
             assertThat(temp.isMaxFreezing()).isTrue();
         }
 
         @Test
         void testIsMaxFreezing_False() {
-            Temperature temp = Temperature.ofMax(5.0, java.time.Instant.now());
+            Temperature temp = Temperature.ofMax(5.0, Instant.now());
 
             assertThat(temp.isMaxFreezing()).isFalse();
         }
@@ -1142,21 +1057,21 @@ class TemperatureTest {
 
         @Test
         void testIsMinFreezing_True() {
-            Temperature temp = Temperature.ofMin(-5.0, java.time.Instant.now());
+            Temperature temp = Temperature.ofMin(-5.0, Instant.now());
 
             assertThat(temp.isMinFreezing()).isTrue();
         }
 
         @Test
         void testIsMinFreezing_AtZero() {
-            Temperature temp = Temperature.ofMin(0.0, java.time.Instant.now());
+            Temperature temp = Temperature.ofMin(0.0, Instant.now());
 
             assertThat(temp.isMinFreezing()).isTrue();
         }
 
         @Test
         void testIsMinFreezing_False() {
-            Temperature temp = Temperature.ofMin(2.0, java.time.Instant.now());
+            Temperature temp = Temperature.ofMin(2.0, Instant.now());
 
             assertThat(temp.isMinFreezing()).isFalse();
         }
@@ -1178,32 +1093,20 @@ class TemperatureTest {
 
         @Test
         void testValidateForecastHasTimes_MaxWithoutTime() {
-            assertThatThrownBy(() -> Temperature.ofMax(30.0, null))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .isNotInstanceOf(InvalidObservationException.class)
-                    .hasMessageContaining("Forecast max temperature")
-                    .hasMessageContaining("must have corresponding occurrence time");
+            assertThatThrownBy(() -> Temperature.ofMax(30.0, null)).isInstanceOf(IllegalArgumentException.class).isNotInstanceOf(InvalidObservationException.class).hasMessageContaining("Forecast max temperature").hasMessageContaining("must have corresponding occurrence time");
         }
 
         @Test
         void testValidateForecastHasTimes_MinWithoutTime() {
-            assertThatThrownBy(() -> Temperature.ofMin(5.0, null))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .isNotInstanceOf(InvalidObservationException.class)
-                    .hasMessageContaining("Forecast min temperature")
-                    .hasMessageContaining("must have corresponding occurrence time");
+            assertThatThrownBy(() -> Temperature.ofMin(5.0, null)).isInstanceOf(IllegalArgumentException.class).isNotInstanceOf(InvalidObservationException.class).hasMessageContaining("Forecast min temperature").hasMessageContaining("must have corresponding occurrence time");
         }
 
         @ParameterizedTest
-        @CsvSource({
-                "30.0, 5.0, Max greater than min",
-                "20.0, 20.0, Max equal to min",
-                "25.0, 10.0, Valid forecast range"
-        })
+        @CsvSource({"30.0, 5.0, Max greater than min", "20.0, 20.0, Max equal to min", "25.0, 10.0, Valid forecast range"})
         @DisplayName("Should accept valid forecast temperature combinations")
         void testValidForecastTemperatures(double maxTemp, double minTemp, String description) {
-            java.time.Instant maxTime = java.time.Instant.parse("2024-03-15T18:00:00Z");
-            java.time.Instant minTime = java.time.Instant.parse("2024-03-15T06:00:00Z");
+            Instant maxTime = Instant.parse("2024-03-15T18:00:00Z");
+            Instant minTime = Instant.parse("2024-03-15T06:00:00Z");
 
             // Should not throw
             Temperature temp = Temperature.ofForecast(maxTemp, maxTime, minTemp, minTime);
@@ -1215,18 +1118,15 @@ class TemperatureTest {
 
         @Test
         void testValidateMinNotHigherThanMax_Invalid() {
-            java.time.Instant maxTime = java.time.Instant.parse("2024-03-15T18:00:00Z");
-            java.time.Instant minTime = java.time.Instant.parse("2024-03-15T06:00:00Z");
+            Instant maxTime = Instant.parse("2024-03-15T18:00:00Z");
+            Instant minTime = Instant.parse("2024-03-15T06:00:00Z");
 
-            assertThatThrownBy(() -> Temperature.ofForecast(5.0, maxTime, 30.0, minTime))
-                    .isInstanceOf(InvalidObservationException.class)
-                    .hasMessageContaining("Minimum temperature")
-                    .hasMessageContaining("cannot be higher than maximum");
+            assertThatThrownBy(() -> Temperature.ofForecast(5.0, maxTime, 30.0, minTime)).isInstanceOf(InvalidObservationException.class).hasMessageContaining("Minimum temperature").hasMessageContaining("cannot be higher than maximum");
         }
 
         @Test
         void testValidateMinNotHigherThanMax_OnlyMaxProvided() {
-            java.time.Instant maxTime = java.time.Instant.parse("2024-03-15T18:00:00Z");
+            Instant maxTime = Instant.parse("2024-03-15T18:00:00Z");
 
             // Should not throw - no min to compare
             Temperature temp = Temperature.ofMax(30.0, maxTime);
@@ -1236,13 +1136,23 @@ class TemperatureTest {
 
         @Test
         void testValidateMinNotHigherThanMax_OnlyMinProvided() {
-            java.time.Instant minTime = java.time.Instant.parse("2024-03-15T06:00:00Z");
+            Instant minTime = Instant.parse("2024-03-15T06:00:00Z");
 
             // Should not throw - no max to compare
             Temperature temp = Temperature.ofMin(5.0, minTime);
 
             assertThat(temp).isNotNull();
         }
+
+        @Test
+        void forecastTimeWithoutTemperatureIsRejected() {
+            Instant time = Instant.parse("2026-12-13T12:00:00Z");
+
+            assertThatThrownBy(() -> new Temperature(null, null, null, time, null, null))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("occurrence time specified without temperature value");
+        }
+
     }
 
     // ==================== Real World Examples ====================
@@ -1291,8 +1201,7 @@ class TemperatureTest {
         Temperature temp2 = Temperature.ofCurrent(22.0, 12.0);
         Temperature temp3 = Temperature.ofCurrent(20.0, 12.0);
 
-        assertThat(temp1).isEqualTo(temp2)
-                .isNotEqualTo(temp3);
+        assertThat(temp1).isEqualTo(temp2).isNotEqualTo(temp3);
     }
 
     @Test
@@ -1300,7 +1209,31 @@ class TemperatureTest {
         Temperature temp = Temperature.ofCurrent(22.0, 12.0);
         String str = temp.toString();
 
-        assertThat(str).contains("22.0")
-                .contains("12.0");
+        assertThat(str).contains("22.0").contains("12.0");
+    }
+
+    @Test
+    void negativeZeroIsNormalizedForAllComponents() {
+        Instant time = Instant.parse("2026-12-13T12:00:00Z");
+        Temperature t = new Temperature(-0.0, -0.0, -0.0, time, -0.0, time);
+
+        assertThat(Double.compare(t.celsius(), 0.0)).isZero();
+        assertThat(Double.compare(t.dewpointCelsius(), 0.0)).isZero();
+        assertThat(Double.compare(t.maxCelsius(), 0.0)).isZero();
+        assertThat(Double.compare(t.minCelsius(), 0.0)).isZero();
+    }
+
+    @Test
+    void negativeZeroIsNormalizedThroughFactories() {
+        assertThat(Double.compare(Temperature.ofCurrent(10.0, -0.0).dewpointCelsius(), 0.0)).isZero();
+        assertThat(Double.compare(Temperature.of(-0.0).celsius(), 0.0)).isZero();
+    }
+
+    @Test
+    void positiveZeroAndOtherValuesAreUnchanged() {
+        Temperature t = Temperature.ofCurrent(0.0, -0.2);
+
+        assertThat(Double.compare(t.celsius(), 0.0)).isZero();
+        assertThat(t.dewpointCelsius()).isEqualTo(-0.2);
     }
 }

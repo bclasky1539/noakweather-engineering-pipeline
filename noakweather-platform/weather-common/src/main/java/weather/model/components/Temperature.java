@@ -49,14 +49,8 @@ import java.time.Instant;
  * @author bclasky1539
  *
  */
-public record Temperature(
-        Double celsius,
-        Double dewpointCelsius,
-        Double maxCelsius,
-        Instant maxTime,
-        Double minCelsius,
-        Instant minTime
-) {
+public record Temperature(Double celsius, Double dewpointCelsius, Double maxCelsius, Instant maxTime, Double minCelsius,
+                          Instant minTime) {
 
     // ==================== Constants ====================
 
@@ -133,6 +127,12 @@ public record Temperature(
      * Validates all temperature fields and ensures logical consistency.
      */
     public Temperature {
+        // A reported minus zero (M00, or sign 1 with 000 in the remark groups) is 0.0
+        celsius = normalizeNegativeZero(celsius);
+        dewpointCelsius = normalizeNegativeZero(dewpointCelsius);
+        maxCelsius = normalizeNegativeZero(maxCelsius);
+        minCelsius = normalizeNegativeZero(minCelsius);
+
         // Validate current observation temperatures
         validateTemperature(celsius, "Temperature", "celsius");
         validateDewpoint(dewpointCelsius);
@@ -158,8 +158,7 @@ public record Temperature(
      */
     private static void validateTemperature(Double temp, String fieldName, String fieldId) {
         if (temp != null && (temp < MIN_TEMPERATURE_CELSIUS || temp > MAX_TEMPERATURE_CELSIUS)) {
-            throw new InvalidObservationException("Temperature." + fieldId, String.valueOf(temp),
-                    fieldName + " out of reasonable range (" + MIN_TEMPERATURE_CELSIUS + " to " + MAX_TEMPERATURE_CELSIUS + "°C)");
+            throw new InvalidObservationException("Temperature." + fieldId, String.valueOf(temp), fieldName + " out of reasonable range (" + MIN_TEMPERATURE_CELSIUS + " to " + MAX_TEMPERATURE_CELSIUS + "°C)");
         }
     }
 
@@ -168,9 +167,7 @@ public record Temperature(
      */
     private static void validateDewpoint(Double dewpoint) {
         if (dewpoint != null && (dewpoint < MIN_DEWPOINT_CELSIUS || dewpoint > MAX_DEWPOINT_CELSIUS)) {
-            throw new InvalidObservationException("Temperature.dewpointCelsius", String.valueOf(dewpoint),
-                    "Dewpoint out of reasonable range (" + MIN_DEWPOINT_CELSIUS +
-                            " to " + MAX_DEWPOINT_CELSIUS + "°C)");
+            throw new InvalidObservationException("Temperature.dewpointCelsius", String.valueOf(dewpoint), "Dewpoint out of reasonable range (" + MIN_DEWPOINT_CELSIUS + " to " + MAX_DEWPOINT_CELSIUS + "°C)");
         }
     }
 
@@ -179,8 +176,7 @@ public record Temperature(
      */
     private static void validateMinNotHigherThanMax(Double max, Double min) {
         if (max != null && min != null && min > max) {
-            throw new InvalidObservationException("Temperature.minCelsius", String.valueOf(min),
-                    "Minimum temperature cannot be higher than maximum (" + max + "°C)");
+            throw new InvalidObservationException("Temperature.minCelsius", String.valueOf(min), "Minimum temperature cannot be higher than maximum (" + max + "°C)");
         }
     }
 
@@ -189,15 +185,26 @@ public record Temperature(
      */
     private static void validateForecastTempHasTime(Double temp, Instant time, String type) {
         if (temp != null && time == null) {
-            throw new IllegalArgumentException(
-                    "Forecast " + type + " temperature (" + temp + "°C) must have corresponding occurrence time"
-            );
+            throw new IllegalArgumentException("Forecast " + type + " temperature (" + temp + "°C) must have corresponding occurrence time");
         }
         if (temp == null && time != null) {
-            throw new IllegalArgumentException(
-                    "Forecast " + type + " occurrence time specified without temperature value"
-            );
+            throw new IllegalArgumentException("Forecast " + type + " occurrence time specified without temperature value");
         }
+    }
+
+    /**
+     * Map negative zero to zero. Applying a minus sign to a zero value (M00, or a remark
+     * group with sign 1 and value 000) yields -0.0, which is numerically equal to 0.0 but
+     * serializes as "-0.0".
+     *
+     * @param value the value, or null
+     * @return 0.0 for negative zero; otherwise the value unchanged
+     */
+    private static Double normalizeNegativeZero(Double value) {
+        if (value != null && Double.compare(value, -0.0) == 0) {
+            return 0.0;
+        }
+        return value;
     }
 
     // ==================== Type Check Methods ====================
@@ -238,9 +245,7 @@ public record Temperature(
      * @return true if the dewpoint is above the temperature by no more than the tolerance
      */
     public boolean hasDewpointExcessWithinTolerance() {
-        return hasDewpointAboveTemperature()
-                && Math.round((dewpointCelsius - celsius) * 10.0)
-                <= Math.round(DEWPOINT_EXCESS_TOLERANCE_CELSIUS * 10.0);
+        return hasDewpointAboveTemperature() && Math.round((dewpointCelsius - celsius) * 10.0) <= Math.round(DEWPOINT_EXCESS_TOLERANCE_CELSIUS * 10.0);
     }
 
     // ==================== Conversion Methods ====================
@@ -556,15 +561,7 @@ public record Temperature(
         double tRh = tf * rh;
 
         // Full regression equation
-        return c1
-                + c2 * tf
-                + c3 * rh
-                + c4 * tRh
-                + c5 * t2
-                + c6 * rh2
-                + c7 * t2 * rh
-                + c8 * tf * rh2
-                + c9 * t2 * rh2;
+        return c1 + c2 * tf + c3 * rh + c4 * tRh + c5 * t2 + c6 * rh2 + c7 * t2 * rh + c8 * tf * rh2 + c9 * t2 * rh2;
     }
 
     /**
@@ -584,8 +581,7 @@ public record Temperature(
 
         // Adjustment for low humidity (RH < 13% and temp 80-112°F)
         if (rh < 13.0 && tf >= 80.0 && tf <= 112.0) {
-            double adjustment = ((13.0 - rh) / 4.0)
-                    * Math.sqrt((17.0 - Math.abs(tf - 95.0)) / 17.0);
+            double adjustment = ((13.0 - rh) / 4.0) * Math.sqrt((17.0 - Math.abs(tf - 95.0)) / 17.0);
             adjustedHI -= adjustment;
         }
 
@@ -622,8 +618,7 @@ public record Temperature(
         summary.append(String.format("%.1f°C (%.1f°F)", celsius, toFahrenheit()));
 
         if (dewpointCelsius != null) {
-            summary.append(String.format(", dewpoint %.1f°C (%.1f°F)",
-                    dewpointCelsius, dewpointToFahrenheit()));
+            summary.append(String.format(", dewpoint %.1f°C (%.1f°F)", dewpointCelsius, dewpointToFahrenheit()));
 
             Double rh = getRelativeHumidity();
             if (rh != null) {
@@ -641,16 +636,14 @@ public record Temperature(
         StringBuilder summary = new StringBuilder();
 
         if (maxCelsius != null) {
-            summary.append(String.format("Max %.1f°C (%.1f°F) at %s",
-                    maxCelsius, maxToFahrenheit(), maxTime));
+            summary.append(String.format("Max %.1f°C (%.1f°F) at %s", maxCelsius, maxToFahrenheit(), maxTime));
         }
 
         if (minCelsius != null) {
             if (!summary.isEmpty()) {
                 summary.append(", ");
             }
-            summary.append(String.format("Min %.1f°C (%.1f°F) at %s",
-                    minCelsius, minToFahrenheit(), minTime));
+            summary.append(String.format("Min %.1f°C (%.1f°F) at %s", minCelsius, minToFahrenheit(), minTime));
         }
 
         return summary.toString();
@@ -700,8 +693,7 @@ public record Temperature(
      * @param minTime    Time when minimum occurs
      * @return Temperature instance for forecast max/min
      */
-    public static Temperature ofForecast(double maxCelsius, Instant maxTime,
-                                         double minCelsius, Instant minTime) {
+    public static Temperature ofForecast(double maxCelsius, Instant maxTime, double minCelsius, Instant minTime) {
         return new Temperature(null, null, maxCelsius, maxTime, minCelsius, minTime);
     }
 
@@ -714,9 +706,7 @@ public record Temperature(
      */
     public static Temperature fromFahrenheit(double fahrenheit, Double dewpointFahrenheit) {
         double celsius = (fahrenheit - FREEZING_POINT_FAHRENHEIT) * FAHRENHEIT_TO_CELSIUS_FACTOR;
-        Double dewpointCelsius = dewpointFahrenheit != null
-                ? (dewpointFahrenheit - FREEZING_POINT_FAHRENHEIT) * FAHRENHEIT_TO_CELSIUS_FACTOR
-                : null;
+        Double dewpointCelsius = dewpointFahrenheit != null ? (dewpointFahrenheit - FREEZING_POINT_FAHRENHEIT) * FAHRENHEIT_TO_CELSIUS_FACTOR : null;
         return new Temperature(celsius, dewpointCelsius, null, null, null, null);
     }
 

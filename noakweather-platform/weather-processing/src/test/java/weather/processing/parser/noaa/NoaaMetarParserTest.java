@@ -3365,7 +3365,7 @@ class NoaaMetarParserTest {
             "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 T00171002', 1.7, -0.2, 'Positive temp, negative dewpoint'",
 
             // Near freezing
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 T00011000', 0.1, -0.0, 'Near freezing'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK AO2 T00011000', 0.1, 0.0, 'Near freezing'",
 
             // Very cold
             "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK T12781289', -27.8, -28.9, 'Very cold conditions'",
@@ -3550,7 +3550,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM RMK T0000', 0.0, 'Zero degrees'", "'METAR KJFK 121853Z 28016KT 10SM RMK T1000', -0.0, 'Negative zero'", "'METAR KJFK 121853Z 28016KT 10SM RMK T0001', 0.1, 'Just above freezing'", "'METAR KJFK 121853Z 28016KT 10SM RMK T1001', -0.1, 'Just below freezing'"})
+    @CsvSource({"'METAR KJFK 121853Z 28016KT 10SM RMK T0000', 0.0, 'Zero degrees'", "'METAR KJFK 121853Z 28016KT 10SM RMK T1000', 0.0, 'Negative zero normalized'", "'METAR KJFK 121853Z 28016KT 10SM RMK T0001', 0.1, 'Just above freezing'", "'METAR KJFK 121853Z 28016KT 10SM RMK T1001', -0.1, 'Just below freezing'"})
     @DisplayName("Should handle freezing point edge cases")
     void testFreezingPointEdgeCases(String metar, double expectedTemp, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -8956,7 +8956,7 @@ class NoaaMetarParserTest {
             "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 411231089', -12.3, -8.9, 'Max -12.3°C, Min -8.9°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 410011005', -0.1, -0.5, 'Max -0.1°C, Min -0.5°C'",
 
             // Both zero
-            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 400001000', 0.0, -0.0, 'Max 0.0°C, Min -0.0°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 400000000', 0.0, 0.0, 'Max 0.0°C, Min 0.0°C'",
+            "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 400001000', 0.0, -0.0, 'Max 0.0°C, Min 0.0°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 400000000', 0.0, 0.0, 'Max 0.0°C, Min 0.0°C'",
 
             // Large values
             "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 403501250', 35.0, -25.0, 'Max 35.0°C, Min -25.0°C'", "'METAR KJFK 121853Z 28016KT 10SM A3015 RMK 404501350', 45.0, -35.0, 'Max 45.0°C, Min -35.0°C'"})
@@ -11123,6 +11123,15 @@ class NoaaMetarParserTest {
         ParseResult<NoaaWeatherData> result = parser.parse("METAR KCLT 151953Z 19005KT 10SM CLR 20/10 A3015 RMK AO2");
 
         assertTrue(result.getData().orElseThrow().getParseIssues().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Temperature: M00 dewpoint is stored as 0.0, not -0.0")
+    void testTemperature_MinusZeroDewpoint_Normalized() {
+        NoaaMetarData data = parseData("METAR KFSI 122355Z AUTO 01008KT 10SM M 10/M00 A2987");
+
+        assertThat(data.getTemperature().celsius()).isEqualTo(10.0);
+        assertThat(Double.compare(data.getTemperature().dewpointCelsius(), 0.0)).isZero();
     }
 
     // ========== UNRECOGNIZED MAIN-BODY TOKEN TESTS ==========
