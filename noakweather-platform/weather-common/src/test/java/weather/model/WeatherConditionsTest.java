@@ -47,16 +47,10 @@ class WeatherConditionsTest {
             Visibility visibility = Visibility.statuteMiles(10.0);
             Temperature temp = Temperature.ofCurrent(22.0, 12.0);
             Pressure pressure = Pressure.inchesHg(29.92);
-            List<PresentWeather> weather = List.of(
-                    PresentWeather.parse("RA")
-            );
-            List<SkyCondition> sky = List.of(
-                    SkyCondition.of(SkyCoverage.BROKEN, 2500)
-            );
+            List<PresentWeather> weather = List.of(PresentWeather.parse("RA"));
+            List<SkyCondition> sky = List.of(SkyCondition.of(SkyCoverage.BROKEN, 2500));
 
-            WeatherConditions conditions = new WeatherConditions(
-                    wind, visibility, weather, sky, temp, pressure
-            );
+            WeatherConditions conditions = new WeatherConditions(wind, visibility, weather, sky, temp, pressure);
 
             assertThat(conditions.wind()).isEqualTo(wind);
             assertThat(conditions.visibility()).isEqualTo(visibility);
@@ -68,9 +62,7 @@ class WeatherConditionsTest {
 
         @Test
         void testConstruction_NullFields() {
-            WeatherConditions conditions = new WeatherConditions(
-                    null, null, null, null, null, null
-            );
+            WeatherConditions conditions = new WeatherConditions(null, null, null, null, null, null);
 
             assertThat(conditions.wind()).isNull();
             assertThat(conditions.visibility()).isNull();
@@ -88,9 +80,7 @@ class WeatherConditionsTest {
             List<SkyCondition> skyList = new java.util.ArrayList<>();
             skyList.add(SkyCondition.of(SkyCoverage.SCATTERED, 5000));
 
-            WeatherConditions conditions = new WeatherConditions(
-                    null, null, weatherList, skyList, null, null
-            );
+            WeatherConditions conditions = new WeatherConditions(null, null, weatherList, skyList, null, null);
 
             // Modify original lists
             weatherList.add(PresentWeather.parse("SN"));
@@ -103,12 +93,7 @@ class WeatherConditionsTest {
 
         @Test
         void testConstruction_ListsAreImmutable() {
-            WeatherConditions conditions = new WeatherConditions(
-                    null, null,
-                    List.of(PresentWeather.parse("RA")),
-                    List.of(SkyCondition.of(SkyCoverage.BROKEN, 2500)),
-                    null, null
-            );
+            WeatherConditions conditions = new WeatherConditions(null, null, List.of(PresentWeather.parse("RA")), List.of(SkyCondition.of(SkyCoverage.BROKEN, 2500)), null, null);
 
             // Attempting to modify should throw UnsupportedOperationException
             assertThat(conditions.presentWeather()).isUnmodifiable();
@@ -158,9 +143,7 @@ class WeatherConditionsTest {
             List<PresentWeather> weather = List.of(PresentWeather.parse("RA"));
             List<SkyCondition> sky = List.of(SkyCondition.of(SkyCoverage.BROKEN, 2500));
 
-            WeatherConditions conditions = WeatherConditions.of(
-                    wind, visibility, weather, sky, temp, pressure
-            );
+            WeatherConditions conditions = WeatherConditions.of(wind, visibility, weather, sky, temp, pressure);
 
             assertThat(conditions.wind()).isEqualTo(wind);
             assertThat(conditions.visibility()).isEqualTo(visibility);
@@ -186,14 +169,7 @@ class WeatherConditionsTest {
             List<PresentWeather> weather = List.of(PresentWeather.parse("RA"));
             List<SkyCondition> sky = List.of(SkyCondition.of(SkyCoverage.BROKEN, 2500));
 
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .wind(wind)
-                    .visibility(visibility)
-                    .presentWeather(weather)
-                    .skyConditions(sky)
-                    .temperature(temp)
-                    .pressure(pressure)
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().wind(wind).visibility(visibility).presentWeather(weather).skyConditions(sky).temperature(temp).pressure(pressure).build();
 
             assertThat(conditions.wind()).isEqualTo(wind);
             assertThat(conditions.visibility()).isEqualTo(visibility);
@@ -208,10 +184,7 @@ class WeatherConditionsTest {
             Wind wind = Wind.of(180, 15, "KT");
             Visibility visibility = Visibility.statuteMiles(5.0);
 
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .wind(wind)
-                    .visibility(visibility)
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().wind(wind).visibility(visibility).build();
 
             assertThat(conditions.wind()).isEqualTo(wind);
             assertThat(conditions.visibility()).isEqualTo(visibility);
@@ -235,11 +208,7 @@ class WeatherConditionsTest {
 
         @Test
         void testBuilder_Chaining() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .wind(Wind.of(270, 10, "KT"))
-                    .visibility(Visibility.statuteMiles(10.0))
-                    .temperature(Temperature.ofCurrent(22.0, 12.0))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().wind(Wind.of(270, 10, "KT")).visibility(Visibility.statuteMiles(10.0)).temperature(Temperature.ofCurrent(22.0, 12.0)).build();
 
             assertThat(conditions.wind()).isNotNull();
             assertThat(conditions.visibility()).isNotNull();
@@ -255,54 +224,42 @@ class WeatherConditionsTest {
 
         @Test
         void testHasAnyConditions_True_WithWind() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .wind(Wind.of(270, 10, "KT"))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().wind(Wind.of(270, 10, "KT")).build();
 
             assertThat(conditions.hasAnyConditions()).isTrue();
         }
 
         @Test
         void testHasAnyConditions_True_WithVisibility() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .visibility(Visibility.statuteMiles(10.0))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().visibility(Visibility.statuteMiles(10.0)).build();
 
             assertThat(conditions.hasAnyConditions()).isTrue();
         }
 
         @Test
         void testHasAnyConditions_True_WithWeather() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .presentWeather(List.of(PresentWeather.parse("RA")))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().presentWeather(List.of(PresentWeather.parse("RA"))).build();
 
             assertThat(conditions.hasAnyConditions()).isTrue();
         }
 
         @Test
         void testHasAnyConditions_True_WithSky() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .skyConditions(List.of(SkyCondition.of(SkyCoverage.SCATTERED, 5000)))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().skyConditions(List.of(SkyCondition.of(SkyCoverage.SCATTERED, 5000))).build();
 
             assertThat(conditions.hasAnyConditions()).isTrue();
         }
 
         @Test
         void testHasAnyConditions_True_WithTemperature() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .temperature(Temperature.ofCurrent(22.0, 12.0))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().temperature(Temperature.ofCurrent(22.0, 12.0)).build();
 
             assertThat(conditions.hasAnyConditions()).isTrue();
         }
 
         @Test
         void testHasAnyConditions_True_WithPressure() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .pressure(Pressure.inchesHg(29.92))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().pressure(Pressure.inchesHg(29.92)).build();
 
             assertThat(conditions.hasAnyConditions()).isTrue();
         }
@@ -316,9 +273,7 @@ class WeatherConditionsTest {
 
         @Test
         void testHasAnyConditions_False_OnlyEmptyLists() {
-            WeatherConditions conditions = new WeatherConditions(
-                    null, null, List.of(), List.of(), null, null
-            );
+            WeatherConditions conditions = new WeatherConditions(null, null, List.of(), List.of(), null, null);
 
             assertThat(conditions.hasAnyConditions()).isFalse();
         }
@@ -330,62 +285,42 @@ class WeatherConditionsTest {
 
         @Test
         void testIsClearAndCalm_True() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .wind(Wind.calm())
-                    .visibility(Visibility.statuteMiles(10.0))
-                    .skyConditions(List.of(SkyCondition.of(SkyCoverage.FEW, 25000)))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().wind(Wind.calm()).visibility(Visibility.statuteMiles(10.0)).skyConditions(List.of(SkyCondition.of(SkyCoverage.FEW, 25000))).build();
 
             assertThat(conditions.isClearAndCalm()).isTrue();
         }
 
         @Test
         void testIsClearAndCalm_True_NoWind_NoSky() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .visibility(Visibility.statuteMiles(10.0))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().visibility(Visibility.statuteMiles(10.0)).build();
 
             assertThat(conditions.isClearAndCalm()).isTrue();
         }
 
         @Test
         void testIsClearAndCalm_False_HighWind() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .wind(Wind.of(270, 20, "KT"))
-                    .visibility(Visibility.statuteMiles(10.0))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().wind(Wind.of(270, 20, "KT")).visibility(Visibility.statuteMiles(10.0)).build();
 
             assertThat(conditions.isClearAndCalm()).isFalse();
         }
 
         @Test
         void testIsClearAndCalm_False_LowVisibility() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .wind(Wind.calm())
-                    .visibility(Visibility.statuteMiles(2.0))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().wind(Wind.calm()).visibility(Visibility.statuteMiles(2.0)).build();
 
             assertThat(conditions.isClearAndCalm()).isFalse();
         }
 
         @Test
         void testIsClearAndCalm_False_PresentWeather() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .wind(Wind.calm())
-                    .visibility(Visibility.statuteMiles(10.0))
-                    .presentWeather(List.of(PresentWeather.parse("RA")))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().wind(Wind.calm()).visibility(Visibility.statuteMiles(10.0)).presentWeather(List.of(PresentWeather.parse("RA"))).build();
 
             assertThat(conditions.isClearAndCalm()).isFalse();
         }
 
         @Test
         void testIsClearAndCalm_False_OvercastSky() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .wind(Wind.calm())
-                    .visibility(Visibility.statuteMiles(10.0))
-                    .skyConditions(List.of(SkyCondition.of(SkyCoverage.OVERCAST, 5000)))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().wind(Wind.calm()).visibility(Visibility.statuteMiles(10.0)).skyConditions(List.of(SkyCondition.of(SkyCoverage.OVERCAST, 5000))).build();
 
             assertThat(conditions.isClearAndCalm()).isFalse();
         }
@@ -397,27 +332,21 @@ class WeatherConditionsTest {
 
         @Test
         void testHasCeiling_True_BKN() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .skyConditions(List.of(SkyCondition.of(SkyCoverage.BROKEN, 2500)))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().skyConditions(List.of(SkyCondition.of(SkyCoverage.BROKEN, 2500))).build();
 
             assertThat(conditions.hasCeiling()).isTrue();
         }
 
         @Test
         void testHasCeiling_True_OVC() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .skyConditions(List.of(SkyCondition.of(SkyCoverage.OVERCAST, 1500)))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().skyConditions(List.of(SkyCondition.of(SkyCoverage.OVERCAST, 1500))).build();
 
             assertThat(conditions.hasCeiling()).isTrue();
         }
 
         @Test
         void testHasCeiling_False_SCT() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .skyConditions(List.of(SkyCondition.of(SkyCoverage.SCATTERED, 5000)))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().skyConditions(List.of(SkyCondition.of(SkyCoverage.SCATTERED, 5000))).build();
 
             assertThat(conditions.hasCeiling()).isFalse();
         }
@@ -431,31 +360,21 @@ class WeatherConditionsTest {
 
         @Test
         void testGetCeilingFeet_BKN() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .skyConditions(List.of(SkyCondition.of(SkyCoverage.BROKEN, 2500)))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().skyConditions(List.of(SkyCondition.of(SkyCoverage.BROKEN, 2500))).build();
 
             assertThat(conditions.getCeilingFeet()).isEqualTo(2500);
         }
 
         @Test
         void testGetCeilingFeet_LowestBKN() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .skyConditions(List.of(
-                            SkyCondition.of(SkyCoverage.SCATTERED, 5000),
-                            SkyCondition.of(SkyCoverage.BROKEN, 2500),
-                            SkyCondition.of(SkyCoverage.OVERCAST, 3500)
-                    ))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().skyConditions(List.of(SkyCondition.of(SkyCoverage.SCATTERED, 5000), SkyCondition.of(SkyCoverage.BROKEN, 2500), SkyCondition.of(SkyCoverage.OVERCAST, 3500))).build();
 
             assertThat(conditions.getCeilingFeet()).isEqualTo(2500);
         }
 
         @Test
         void testGetCeilingFeet_NoCeiling() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .skyConditions(List.of(SkyCondition.of(SkyCoverage.FEW, 5000)))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().skyConditions(List.of(SkyCondition.of(SkyCoverage.FEW, 5000))).build();
 
             assertThat(conditions.getCeilingFeet()).isNull();
         }
@@ -468,6 +387,15 @@ class WeatherConditionsTest {
         }
     }
 
+    @Test
+    void testHasCeiling_True_VerticalVisibilityNotMeasurable() {
+        // VV///: an obscured sky is a ceiling with no measurable height
+        WeatherConditions conditions = WeatherConditions.builder().skyConditions(List.of(new SkyCondition(SkyCoverage.VERTICAL_VISIBILITY, null, null))).build();
+
+        assertThat(conditions.hasCeiling()).isTrue();
+        assertThat(conditions.getCeilingFeet()).isNull();
+    }
+
     @Nested
     @DisplayName("Precipitation Tests")
     class PrecipitationTests {
@@ -475,9 +403,7 @@ class WeatherConditionsTest {
         @Test
         void testHasPrecipitation_True_Rain() {
             PresentWeather rain = PresentWeather.parse("RA");
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .presentWeather(List.of(rain))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().presentWeather(List.of(rain)).build();
 
             assertThat(conditions.hasPrecipitation()).isTrue();
         }
@@ -485,9 +411,7 @@ class WeatherConditionsTest {
         @Test
         void testHasPrecipitation_False_Fog() {
             PresentWeather fog = PresentWeather.parse("FG");
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .presentWeather(List.of(fog))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().presentWeather(List.of(fog)).build();
 
             // Depends on PresentWeather.hasPrecipitation() implementation
             // Fog typically doesn't count as precipitation
@@ -509,9 +433,7 @@ class WeatherConditionsTest {
         @Test
         void testHasThunderstorms_True() {
             PresentWeather ts = PresentWeather.parse("TSRA");
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .presentWeather(List.of(ts))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().presentWeather(List.of(ts)).build();
 
             assertThat(conditions.hasThunderstorms()).isTrue();
         }
@@ -519,9 +441,7 @@ class WeatherConditionsTest {
         @Test
         void testHasThunderstorms_False_Rain() {
             PresentWeather rain = PresentWeather.parse("RA");
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .presentWeather(List.of(rain))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().presentWeather(List.of(rain)).build();
 
             assertThat(conditions.hasThunderstorms()).isFalse();
         }
@@ -540,9 +460,7 @@ class WeatherConditionsTest {
 
         @Test
         void testHasFreezingConditions_True_FreezingTemp() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .temperature(Temperature.ofCurrent(-5.0, -10.0))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().temperature(Temperature.ofCurrent(-5.0, -10.0)).build();
 
             assertThat(conditions.hasFreezingConditions()).isTrue();
         }
@@ -552,18 +470,14 @@ class WeatherConditionsTest {
             // Freezing rain (FZRA)
             PresentWeather fzra = PresentWeather.parse("FZRA");
 
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .presentWeather(List.of(fzra))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().presentWeather(List.of(fzra)).build();
 
             assertThat(conditions.hasFreezingConditions()).isTrue();
         }
 
         @Test
         void testHasFreezingConditions_False_AboveFreezing() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .temperature(Temperature.ofCurrent(15.0, 10.0))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().temperature(Temperature.ofCurrent(15.0, 10.0)).build();
 
             assertThat(conditions.hasFreezingConditions()).isFalse();
         }
@@ -582,51 +496,66 @@ class WeatherConditionsTest {
 
         @Test
         void testIsLikelyIMC_True_LowVisibility() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .visibility(Visibility.statuteMiles(2.0))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().visibility(Visibility.statuteMiles(2.0)).build();
 
             assertThat(conditions.isLikelyIMC()).isTrue();
         }
 
         @Test
         void testIsLikelyIMC_True_LowCeiling() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .visibility(Visibility.statuteMiles(10.0))
-                    .skyConditions(List.of(SkyCondition.of(SkyCoverage.BROKEN, 800)))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().visibility(Visibility.statuteMiles(10.0)).skyConditions(List.of(SkyCondition.of(SkyCoverage.BROKEN, 800))).build();
 
             assertThat(conditions.isLikelyIMC()).isTrue();
         }
 
         @Test
         void testIsLikelyIMC_False_GoodConditions() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .visibility(Visibility.statuteMiles(10.0))
-                    .skyConditions(List.of(SkyCondition.of(SkyCoverage.FEW, 5000)))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().visibility(Visibility.statuteMiles(10.0)).skyConditions(List.of(SkyCondition.of(SkyCoverage.FEW, 5000))).build();
 
             assertThat(conditions.isLikelyIMC()).isFalse();
         }
 
         @Test
         void testIsLikelyVMC_True_GoodConditions() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .visibility(Visibility.statuteMiles(10.0))
-                    .skyConditions(List.of(SkyCondition.of(SkyCoverage.FEW, 5000)))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().visibility(Visibility.statuteMiles(10.0)).skyConditions(List.of(SkyCondition.of(SkyCoverage.FEW, 5000))).build();
 
             assertThat(conditions.isLikelyVMC()).isTrue();
         }
 
         @Test
         void testIsLikelyVMC_False_LowVisibility() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .visibility(Visibility.statuteMiles(2.0))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().visibility(Visibility.statuteMiles(2.0)).build();
 
             assertThat(conditions.isLikelyVMC()).isFalse();
         }
+    }
+
+    @Test
+    void testIsLikelyIMC_True_IndefiniteCeiling() {
+        // VV/// (#223): an obscured sky is IMC even without a visibility
+        WeatherConditions conditions = WeatherConditions.builder().skyConditions(List.of(new SkyCondition(SkyCoverage.VERTICAL_VISIBILITY, null, null))).build();
+
+        assertThat(conditions.hasIndefiniteCeiling()).isTrue();
+        assertThat(conditions.isLikelyIMC()).isTrue();
+        assertThat(conditions.isLikelyVMC()).isFalse();
+    }
+
+    @Test
+    void testIsLikelyIMC_False_UnknownLayerHeight() {
+        // BKN/// (#223): a layer with unknown height is not an indefinite ceiling
+        WeatherConditions conditions = WeatherConditions.builder().visibility(Visibility.statuteMiles(10.0)).skyConditions(List.of(new SkyCondition(SkyCoverage.BROKEN, null, null))).build();
+
+        assertThat(conditions.hasIndefiniteCeiling()).isFalse();
+        assertThat(conditions.isLikelyIMC()).isFalse();
+    }
+
+    @Test
+    void testIsLikelyIMC_True_VerticalVisibilityWithHeight() {
+        // VV002 (#223): vertical visibility with a height uses the normal ceiling rule
+        WeatherConditions conditions = WeatherConditions.builder().visibility(Visibility.statuteMiles(10.0)).skyConditions(List.of(SkyCondition.of(SkyCoverage.VERTICAL_VISIBILITY, 200))).build();
+
+        assertThat(conditions.hasIndefiniteCeiling()).isFalse();
+        assertThat(conditions.isLikelyIMC()).isTrue();
     }
 
     // ==================== Summary Tests ====================
@@ -637,40 +566,20 @@ class WeatherConditionsTest {
 
         @Test
         void testGetSummary_FullConditions() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .wind(Wind.of(270, 10, "KT"))
-                    .visibility(Visibility.statuteMiles(10.0))
-                    .presentWeather(List.of(PresentWeather.parse("RA")))
-                    .skyConditions(List.of(SkyCondition.of(SkyCoverage.BROKEN, 2500)))
-                    .temperature(Temperature.ofCurrent(22.0, 12.0))
-                    .pressure(Pressure.inchesHg(29.92))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().wind(Wind.of(270, 10, "KT")).visibility(Visibility.statuteMiles(10.0)).presentWeather(List.of(PresentWeather.parse("RA"))).skyConditions(List.of(SkyCondition.of(SkyCoverage.BROKEN, 2500))).temperature(Temperature.ofCurrent(22.0, 12.0)).pressure(Pressure.inchesHg(29.92)).build();
 
             String summary = conditions.getSummary();
 
-            assertThat(summary)
-                    .contains("Wind:")
-                    .contains("Vis:")
-                    .contains("Weather:")
-                    .contains("Sky:")
-                    .contains("Temp:")
-                    .contains("Press:");
+            assertThat(summary).contains("Wind:").contains("Vis:").contains("Weather:").contains("Sky:").contains("Temp:").contains("Press:");
         }
 
         @Test
         void testGetSummary_PartialConditions() {
-            WeatherConditions conditions = WeatherConditions.builder()
-                    .wind(Wind.of(180, 15, "KT"))
-                    .visibility(Visibility.statuteMiles(5.0))
-                    .build();
+            WeatherConditions conditions = WeatherConditions.builder().wind(Wind.of(180, 15, "KT")).visibility(Visibility.statuteMiles(5.0)).build();
 
             String summary = conditions.getSummary();
 
-            assertThat(summary)
-                    .contains("Wind:")
-                    .contains("Vis:")
-                    .doesNotContain("Weather:")
-                    .doesNotContain("Temp:");
+            assertThat(summary).contains("Wind:").contains("Vis:").doesNotContain("Weather:").doesNotContain("Temp:");
         }
 
         @Test
@@ -694,9 +603,7 @@ class WeatherConditionsTest {
         WeatherConditions conditions2 = WeatherConditions.ofBasic(wind, visibility);
         WeatherConditions conditions3 = WeatherConditions.ofBasic(Wind.of(180, 10, "KT"), visibility);
 
-        assertThat(conditions1)
-                .isEqualTo(conditions2)
-                .isNotEqualTo(conditions3);
+        assertThat(conditions1).isEqualTo(conditions2).isNotEqualTo(conditions3);
     }
 
     @Test
@@ -712,15 +619,10 @@ class WeatherConditionsTest {
 
     @Test
     void testToString() {
-        WeatherConditions conditions = WeatherConditions.builder()
-                .wind(Wind.of(270, 10, "KT"))
-                .visibility(Visibility.statuteMiles(10.0))
-                .build();
+        WeatherConditions conditions = WeatherConditions.builder().wind(Wind.of(270, 10, "KT")).visibility(Visibility.statuteMiles(10.0)).build();
 
         String str = conditions.toString();
 
-        assertThat(str)
-                .isNotNull()
-                .contains("WeatherConditions");
+        assertThat(str).isNotNull().contains("WeatherConditions");
     }
 }

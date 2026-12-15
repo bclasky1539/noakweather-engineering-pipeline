@@ -77,8 +77,7 @@ import static weather.processing.parser.noaa.RegExprConst.WIND_PATTERN;
  * @author bclasky1539
  *
  */
-public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
-        implements WeatherParser<NoaaWeatherData> {
+public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData> implements WeatherParser<NoaaWeatherData> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NoaaAviationWeatherParser.class);
 
@@ -165,20 +164,9 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
      * @return the shared handlers, in order
      */
     static <P extends NoaaAviationWeatherParser<?>> List<GroupHandler<P>> conditionHandlers() {
-        return List.of(
-                PatternGroupHandler.single(WIND_HANDLER, WIND_PATTERN, NoaaAviationWeatherParser::handleWind),
-                PatternGroupHandler.single(VISIBILITY_STRING, VISIBILITY_PATTERN,
-                        NoaaAviationWeatherParser::handleVisibility),
+        return List.of(PatternGroupHandler.single(WIND_HANDLER, WIND_PATTERN, NoaaAviationWeatherParser::handleWind), PatternGroupHandler.single(VISIBILITY_STRING, VISIBILITY_PATTERN, NoaaAviationWeatherParser::handleVisibility),
                 // Before runway: both start with Rdd/, and the first matching handler wins
-                PatternGroupHandler.repeating("runwayState", RUNWAY_STATE_PATTERN,
-                        NoaaAviationWeatherParser::handleRunwayState),
-                PatternGroupHandler.repeating("runway", RUNWAY_PATTERN, NoaaAviationWeatherParser::handleRunway),
-                PatternGroupHandler.repeating("presentWeather", PRESENT_WEATHER_PATTERN,
-                        NoaaAviationWeatherParser::handlePresentWeather),
-                PatternGroupHandler.repeating("recentWeather", RECENT_WEATHER_PATTERN,
-                        NoaaAviationWeatherParser::handleRecentWeather),
-                PatternGroupHandler.repeating("skyCondition", SKY_CONDITION_PATTERN,
-                        NoaaAviationWeatherParser::handleSkyCondition));
+                PatternGroupHandler.repeating("runwayState", RUNWAY_STATE_PATTERN, NoaaAviationWeatherParser::handleRunwayState), PatternGroupHandler.repeating("runway", RUNWAY_PATTERN, NoaaAviationWeatherParser::handleRunway), PatternGroupHandler.repeating("presentWeather", PRESENT_WEATHER_PATTERN, NoaaAviationWeatherParser::handlePresentWeather), PatternGroupHandler.repeating("recentWeather", RECENT_WEATHER_PATTERN, NoaaAviationWeatherParser::handleRecentWeather), PatternGroupHandler.repeating("skyCondition", SKY_CONDITION_PATTERN, NoaaAviationWeatherParser::handleSkyCondition));
     }
 
     // ==================== SHARED HANDLER METHODS ====================
@@ -275,9 +263,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
             return;
         }
         String unit = matcher.group(UNITS_STRING);
-        recordWarning(conditionsSection(), WIND_HANDLER, matcher.group(0).trim(),
-                WIND_UNIT_COMPONENT, unit + duplicate,
-                "Duplicated wind unit " + unit + duplicate + " corrected to " + unit);
+        recordWarning(conditionsSection(), WIND_HANDLER, matcher.group(0).trim(), WIND_UNIT_COMPONENT, unit + duplicate, "Duplicated wind unit " + unit + duplicate + " corrected to " + unit);
     }
 
     /**
@@ -354,8 +340,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
      * @param unit         wind unit
      * @return Wind object, or null if invalid
      */
-    private Wind createWind(String directionStr, Integer direction, Integer speed,
-                            Integer gust, String unit) {
+    private Wind createWind(String directionStr, Integer direction, Integer speed, Integer gust, String unit) {
         if (speed == null) {
             return null;
         }
@@ -395,8 +380,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
      */
     private void logWindData(Integer direction, Integer speed, Integer gust, String unit) {
         if (direction != null && speed != null) {
-            LOGGER.debug("Wind - Dir: {}, Speed: {}, Gust: {}, Unit: {}",
-                    direction, speed, gust, unit);
+            LOGGER.debug("Wind - Dir: {}, Speed: {}, Gust: {}, Unit: {}", direction, speed, gust, unit);
         } else if (speed != null) {
             LOGGER.debug("wind - Variable direction, Speed: {}, Unit: {}", speed, unit);
         }
@@ -482,8 +466,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
         Visibility visibility = new Visibility(distance, "M", lessThan, greaterThan, null);
         conditionsBuilder.visibility(visibility);
 
-        LOGGER.debug("Visibility: {} meters (lessThan={}, greaterThan={})",
-                distance, lessThan, greaterThan);
+        LOGGER.debug("Visibility: {} meters (lessThan={}, greaterThan={})", distance, lessThan, greaterThan);
         return true;
     }
 
@@ -510,8 +493,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
         Visibility visibility = new Visibility(distance, unit, lessThan, greaterThan, null);
         conditionsBuilder.visibility(visibility);
 
-        LOGGER.debug("Visibility: {} {} (lessThan={}, greaterThan={})",
-                distance, unit, lessThan, greaterThan);
+        LOGGER.debug("Visibility: {} {} (lessThan={}, greaterThan={})", distance, unit, lessThan, greaterThan);
     }
 
     /**
@@ -549,8 +531,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
         double numerator = Double.parseDouble(parts[0]);
         double denominator = Double.parseDouble(parts[1]);
         if (denominator == 0) {
-            throw new InvalidObservationException("Visibility.distanceValue", fraction,
-                    "Fraction denominator cannot be zero");
+            throw new InvalidObservationException("Visibility.distanceValue", fraction, "Fraction denominator cannot be zero");
         }
         return numerator / denominator;
     }
@@ -588,11 +569,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
         String phenomenon = getPrimaryPhenomenon(presentWeather);
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("Present Weather: {} (Intensity: {}, Descriptor: {}, Phenomena: {})",
-                    weatherString,
-                    presentWeather.intensity(),
-                    presentWeather.descriptor(),
-                    phenomenon);
+            LOGGER.debug("Present Weather: {} (Intensity: {}, Descriptor: {}, Phenomena: {})", weatherString, presentWeather.intensity(), presentWeather.descriptor(), phenomenon);
         }
     }
 
@@ -640,8 +617,8 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
      * Parses sky condition codes like: FEW250, SCT100, BKN050CB, OVC020, SKC, VV008
      * <p>
      * Format: [COVERAGE][HEIGHT][TYPE]
-     * - Coverage: SKC, CLR, FEW, SCT, BKN, OVC, VV, etc.
-     * - Height: 3-4 digits (in hundreds of feet)
+     * - Coverage: SKC, CLR, NSC, NCD stand alone; FEW, SCT, BKN, OVC, VV require a height
+     * - Height: 2-4 digits (in hundreds of feet), or /// when not measurable
      * - Type: CB (cumulonimbus), TCU (towering cumulus), etc.
      * <p>
      * Creates SkyCondition object and adds to list.
@@ -678,10 +655,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
         skyConditionsList.add(skyCondition);
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("Sky Condition: {} at {} feet{}",
-                    coverage,
-                    heightFeet != null ? heightFeet : "N/A",
-                    cloudType != null ? " (" + cloudType + ")" : "");
+            LOGGER.debug("Sky Condition: {} at {} feet{}", coverage, heightFeet != null ? heightFeet : "N/A", cloudType != null ? " (" + cloudType + ")" : "");
         }
     }
 
@@ -735,13 +709,9 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
             return null;
         }
 
-        // Handle unknown/missing height (///)
-        if (heightStr == null || heightStr.isBlank() || "///".equals(heightStr)) {
-            // Vertical visibility requires height
-            if (coverage == SkyCoverage.VERTICAL_VISIBILITY) {
-                throw new InvalidObservationException("SkyCondition.heightFeet", heightStr,
-                        "Vertical visibility must have height specified");
-            }
+        // "///": the layer (including vertical visibility, VV///) was observed but its height
+        // could not be measured. A layer code always carries a height group (#223).
+        if (heightStr == null || "///".equals(heightStr)) {
             return null;
         }
 
@@ -749,15 +719,11 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
             // Replace common OCR error: O→0
             String normalized = heightStr.replace('O', '0');
 
-            // Parse the number and convert to feet
-            int heightCode = Integer.parseInt(normalized);
-
             // Height code is in hundreds of feet
-            return heightCode * 100;
+            return Integer.parseInt(normalized) * 100;
 
         } catch (NumberFormatException e) {
-            throw new InvalidObservationException("SkyCondition.heightFeet", heightStr,
-                    "Invalid cloud height format", e);
+            throw new InvalidObservationException("SkyCondition.heightFeet", heightStr, "Invalid cloud height format", e);
         }
     }
 
@@ -1000,8 +966,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
      * @param value     the questionable value as text
      * @param reason    why the value is questionable
      */
-    protected void recordWarning(String section, String groupType, String text,
-                                 String component, String value, String reason) {
+    protected void recordWarning(String section, String groupType, String text, String component, String value, String reason) {
         ParseIssue issue = ParseIssue.warning(section, groupType, text, component, value, reason);
         if (parseIssues.contains(issue)) {
             return;
@@ -1037,8 +1002,7 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData>
      * @return the result carrying the report's issues
      */
     protected ParseResult<NoaaWeatherData> withParseIssues(ParseResult<NoaaWeatherData> result) {
-        result.getData().ifPresent(data ->
-                data.setParseIssues(parseIssues.stream().map(ParseIssue::toRecord).toList()));
+        result.getData().ifPresent(data -> data.setParseIssues(parseIssues.stream().map(ParseIssue::toRecord).toList()));
         return result.withIssues(parseIssues);
     }
 

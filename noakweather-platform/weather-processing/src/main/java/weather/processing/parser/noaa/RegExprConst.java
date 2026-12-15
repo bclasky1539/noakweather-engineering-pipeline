@@ -138,12 +138,15 @@ public final class RegExprConst {
 
     /**
      * Sky condition (cloud layers)
+     * Layer codes (FEW, SCT, BKN, OVC, VV) require a height: digits, or /// when it
+     * could not be measured (VV/// for an obscured sky). A bare layer code ("FEW",
+     * "BKNCB") does not match and stays in unparsedMainBody. Whole-sky codes
+     * (SKC, CLR, NSC, NCD) stand alone.
+     * <p>
      * Example: "FEW250", "SCT100", "BKN050CB", "OVC020"
      */
-    // "^(?<cover>VV|CLR|SKC|SCK|NSC|NCD|BKN|SCT|FEW|[O0]VC|///)(?<height>[\\dO]{2,4}|///)?(?<cloud>([A-Z][A-Z]+|///))?\\s+"
-    // "^(?<cover>VV|CLR|SKC|SCK|NSC|NCD|BKN|SCT|FEW|[O0]VC|///)(?<height>[\dO]{2,4}|///)?(?<cloud>([A-Z][A-Z]+|///))?\s*"
     @SuppressWarnings("java:S5843") // Complex regex required for weather phenomena combinations
-    public static final Pattern SKY_CONDITION_PATTERN = Pattern.compile("^(?<cover>VV|CLR|SKC|SCK|NSC|NCD|BKN|SCT|FEW|[O0]VC|///)(?<height>[\\dO]{2,4}|///)?(?<cloud>([A-Z][A-Z]+|///))?(?=\\s|$)");
+    public static final Pattern SKY_CONDITION_PATTERN = Pattern.compile("^(?<cover>CLR|SKC|SCK|NSC|NCD|///|(?:VV|BKN|SCT|FEW|[O0]VC)(?=[\\dO]{2,4}|///))(?<height>[\\dO]{2,4}|///)?(?<cloud>([A-Z][A-Z]+|///))?(?=\\s|$)");
 
     /**
      * Temperature and Dewpoint

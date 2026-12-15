@@ -3214,11 +3214,11 @@
   stationId: LFPG
   reportType: METAR
   reportModifier: AUTO
-  unparsedMainBody: VV/// BECMG 0200 FZFG
+  unparsedMainBody: BECMG 0200 FZFG
   conditions.wind: Wind[directionDegrees=80, speedValue=3, gustValue=null, variabilityFrom=360, variabilityTo=140, unit=KT]
   conditions.visibility: Visibility[distanceValue=400.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
   conditions.presentWeather: [PresentWeather[intensity=null, descriptor=FZ, precipitation=null, obscuration=FG, other=null, rawCode=FZFG]]
-  conditions.skyConditions: []
+  conditions.skyConditions: [SkyCondition[coverage=VERTICAL_VISIBILITY, heightFeet=null, cloudType=null]]
   conditions.temperature: Temperature[celsius=-2.0, dewpointCelsius=-2.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
   conditions.pressure: Pressure[value=1039.0, unit=HECTOPASCALS]
   runwayVisualRange: [RunwayVisualRange[runway=27L, visualRange=450, variableLow=null, variableHigh=null, prefix=null, trend=U, unit=M], RunwayVisualRange[runway=09R, visualRange=500, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M], RunwayVisualRange[runway=26R, visualRange=550, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M], RunwayVisualRange[runway=08L, visualRange=500, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M], RunwayVisualRange[runway=26L, visualRange=550, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M], RunwayVisualRange[runway=08R, visualRange=600, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M], RunwayVisualRange[runway=27R, visualRange=450, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M], RunwayVisualRange[runway=09L, visualRange=400, variableLow=null, variableHigh=null, prefix=null, trend=N, unit=M]]
@@ -3228,14 +3228,7 @@
   recentWeatherNotObservable: false
   noSignificantChange: false
   remarks: null
-  parseIssues: 1
-  parseIssue[0].kind: REJECTED
-  parseIssue[0].section: METAR main body
-  parseIssue[0].handler: skyCondition
-  parseIssue[0].text: VV///
-  parseIssue[0].component: SkyCondition.heightFeet
-  parseIssue[0].rejectedValue: ///
-  parseIssue[0].reason: Vertical visibility must have height specified
+  parseIssues: 0
 
 === METAR UEEE 071800Z 29001MPS 0350 0250SW R23/1100U FG VV002 M41/M45 Q1034 R23/420159 NOSIG RMK QBB080 QNH776 QFE767
   stationId: UEEE
@@ -3435,5 +3428,25 @@
   remarks.lightningRemarks: []
   remarks.predominantCloudTypes: null
   remarks.freeText: null
+  parseIssues: 0
+
+=== METAR MKJP 140600Z 11015KT //// ////// 28/23 Q1012 RMRKS CLD FROM CEILOMETER RWY 30 FEW 3500FT
+  stationId: MKJP
+  reportType: METAR
+  reportModifier: null
+  unparsedMainBody: RMRKS CLD FROM CEILOMETER RWY 30 FEW 3500FT
+  conditions.wind: Wind[directionDegrees=110, speedValue=15, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=KT]
+  conditions.visibility: null
+  conditions.presentWeather: []
+  conditions.skyConditions: []
+  conditions.temperature: Temperature[celsius=28.0, dewpointCelsius=23.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.pressure: Pressure[value=1012.0, unit=HECTOPASCALS]
+  runwayVisualRange: []
+  runwayStates: []
+  minimumVisibility: null
+  recentWeather: []
+  recentWeatherNotObservable: false
+  noSignificantChange: false
+  remarks: null
   parseIssues: 0
 

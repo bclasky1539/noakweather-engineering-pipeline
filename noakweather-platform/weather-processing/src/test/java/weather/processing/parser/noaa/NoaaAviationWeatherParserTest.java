@@ -757,7 +757,7 @@ class NoaaAviationWeatherParserTest {
         @Test
         @DisplayName("parseHeight should throw exception for VV without height")
         void testParseHeight_VerticalVisibilityRequiresHeight() {
-            assertThatThrownBy(() -> parser.parseHeight(null, SkyCoverage.VERTICAL_VISIBILITY)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("must have height");
+            assertThat(parser.parseHeight("///", SkyCoverage.VERTICAL_VISIBILITY)).isNull();
         }
 
         @Test

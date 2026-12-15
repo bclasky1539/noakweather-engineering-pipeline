@@ -35,16 +35,14 @@ import weather.model.enums.SkyCoverage;
  * "OVC020" → SkyCondition(SkyCoverage.OVERCAST, 2000, null)
  *
  * @param coverage   Cloud coverage amount
- * @param heightFeet Cloud base height in feet AGL (Above Ground Level)
+ * @param heightFeet Cloud base height in feet AGL (Above Ground Level); for vertical
+ *                   visibility, the vertical visibility. Null for clear-sky codes and when
+ *                   the height was reported as /// (not measurable).
  * @param cloudType  Cloud type (CB=Cumulonimbus, TCU=Towering Cumulus, etc.)
  * @author bclasky1539
  *
  */
-public record SkyCondition(
-        SkyCoverage coverage,
-        Integer heightFeet,
-        String cloudType
-) {
+public record SkyCondition(SkyCoverage coverage, Integer heightFeet, String cloudType) {
 
     /**
      * Minimum valid cloud height in feet.
@@ -66,30 +64,18 @@ public record SkyCondition(
 
         // Height validation (if present, should be reasonable)
         if (heightFeet != null && (heightFeet < MIN_CLOUD_HEIGHT_FEET || heightFeet > MAX_CLOUD_HEIGHT_FEET)) {
-            throw new InvalidObservationException(
-                    "SkyCondition.heightFeet",
-                    String.valueOf(heightFeet),
-                    "Cloud height out of reasonable range (" + MIN_CLOUD_HEIGHT_FEET +
-                            "-" + MAX_CLOUD_HEIGHT_FEET + " ft)"
-            );
+            throw new InvalidObservationException("SkyCondition.heightFeet", String.valueOf(heightFeet), "Cloud height out of reasonable range (" + MIN_CLOUD_HEIGHT_FEET + "-" + MAX_CLOUD_HEIGHT_FEET + " ft)");
         }
 
         // For clear skies, height should be null
-        if ((coverage == SkyCoverage.SKC || coverage == SkyCoverage.CLR || coverage == SkyCoverage.NSC)
-                && heightFeet != null) {
-            throw new IllegalArgumentException(
-                    "Clear sky conditions should not have height: " + coverage
-            );
+        if ((coverage == SkyCoverage.SKC || coverage == SkyCoverage.CLR || coverage == SkyCoverage.NSC) && heightFeet != null) {
+            throw new IllegalArgumentException("Clear sky conditions should not have height: " + coverage);
         }
 
-        // Vertical visibility should have height
-        if (coverage == SkyCoverage.VERTICAL_VISIBILITY && heightFeet == null) {
-            throw new InvalidObservationException(
-                    "SkyCondition.heightFeet",
-                    null,
-                    "Vertical visibility must have height specified"
-            );
-        }
+        // A null height on a layer (including vertical visibility) means the height was
+        // reported as /// and could not be measured, e.g. VV/// for an obscured sky.
+        // A layer code without any height group never reaches the model; the parser's
+        // pattern rejects it.
 
         // Validate cloud type if present
         validateCloudType(cloudType);
@@ -105,11 +91,7 @@ public record SkyCondition(
         if (cloudType != null && !cloudType.isBlank()) {
             String upper = cloudType.trim().toUpperCase();
             if (!CloudTypeAbbreviation.isValid(upper)) {
-                throw new InvalidObservationException(
-                        "SkyCondition.cloudType",
-                        cloudType,
-                        "Invalid cloud type (valid types: " + CloudTypeAbbreviation.validCodesDisplay() + ")"
-                );
+                throw new InvalidObservationException("SkyCondition.cloudType", cloudType, "Invalid cloud type (valid types: " + CloudTypeAbbreviation.validCodesDisplay() + ")");
             }
         }
     }
@@ -122,9 +104,7 @@ public record SkyCondition(
      * @return true if sky is clear (SKC, CLR, NSC)
      */
     public boolean isClear() {
-        return coverage == SkyCoverage.SKC
-                || coverage == SkyCoverage.CLR
-                || coverage == SkyCoverage.NSC;
+        return coverage == SkyCoverage.SKC || coverage == SkyCoverage.CLR || coverage == SkyCoverage.NSC;
     }
 
     /**
@@ -134,9 +114,7 @@ public record SkyCondition(
      * @return true if this is a ceiling layer
      */
     public boolean isCeiling() {
-        return coverage == SkyCoverage.BROKEN
-                || coverage == SkyCoverage.OVERCAST
-                || coverage == SkyCoverage.VERTICAL_VISIBILITY;
+        return coverage == SkyCoverage.BROKEN || coverage == SkyCoverage.OVERCAST || coverage == SkyCoverage.VERTICAL_VISIBILITY;
     }
 
     /**

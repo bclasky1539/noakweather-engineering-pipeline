@@ -16,6 +16,7 @@
  */
 package weather.model.components;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -65,80 +66,61 @@ class SkyConditionTest {
 
     @Test
     void testValidation_NullCoverage() {
-        assertThatThrownBy(() -> new SkyCondition(null, 5000, null))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Sky coverage cannot be null");
+        assertThatThrownBy(() -> new SkyCondition(null, 5000, null)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Sky coverage cannot be null");
     }
 
     @Test
     void testValidation_NegativeHeight() {
-        assertThatThrownBy(() -> new SkyCondition(SkyCoverage.SCATTERED, -100, null))
-                .isInstanceOf(InvalidObservationException.class)
-                .hasMessageContaining("Cloud height out of reasonable range");
+        assertThatThrownBy(() -> new SkyCondition(SkyCoverage.SCATTERED, -100, null)).isInstanceOf(InvalidObservationException.class).hasMessageContaining("Cloud height out of reasonable range");
     }
 
     @Test
     void testValidation_ExcessiveHeight() {
-        assertThatThrownBy(() -> new SkyCondition(SkyCoverage.SCATTERED, 150000, null))
-                .isInstanceOf(InvalidObservationException.class)
-                .hasMessageContaining("Cloud height out of reasonable range");
+        assertThatThrownBy(() -> new SkyCondition(SkyCoverage.SCATTERED, 150000, null)).isInstanceOf(InvalidObservationException.class).hasMessageContaining("Cloud height out of reasonable range");
     }
 
     @Test
     void testValidation_ClearWithHeight() {
-        assertThatThrownBy(() -> new SkyCondition(SkyCoverage.CLR, 5000, null))
-                .isInstanceOf(IllegalArgumentException.class)
-                .isNotInstanceOf(InvalidObservationException.class)
-                .hasMessageContaining("Clear sky conditions should not have height");
+        assertThatThrownBy(() -> new SkyCondition(SkyCoverage.CLR, 5000, null)).isInstanceOf(IllegalArgumentException.class).isNotInstanceOf(InvalidObservationException.class).hasMessageContaining("Clear sky conditions should not have height");
     }
 
     @Test
     void testValidation_SkyClearWithHeight() {
-        assertThatThrownBy(() -> new SkyCondition(SkyCoverage.SKC, 5000, null))
-                .isInstanceOf(IllegalArgumentException.class)
-                .isNotInstanceOf(InvalidObservationException.class)
-                .hasMessageContaining("Clear sky conditions should not have height");
+        assertThatThrownBy(() -> new SkyCondition(SkyCoverage.SKC, 5000, null)).isInstanceOf(IllegalArgumentException.class).isNotInstanceOf(InvalidObservationException.class).hasMessageContaining("Clear sky conditions should not have height");
     }
 
     @Test
     void testValidation_NoSignificantCloudsWithHeight() {
-        assertThatThrownBy(() -> new SkyCondition(SkyCoverage.NSC, 5000, null))
-                .isInstanceOf(IllegalArgumentException.class)
-                .isNotInstanceOf(InvalidObservationException.class)
-                .hasMessageContaining("Clear sky conditions should not have height");
+        assertThatThrownBy(() -> new SkyCondition(SkyCoverage.NSC, 5000, null)).isInstanceOf(IllegalArgumentException.class).isNotInstanceOf(InvalidObservationException.class).hasMessageContaining("Clear sky conditions should not have height");
     }
 
     @Test
-    void testValidation_VerticalVisibilityWithoutHeight() {
-        assertThatThrownBy(() -> new SkyCondition(SkyCoverage.VERTICAL_VISIBILITY, null, null))
-                .isInstanceOf(InvalidObservationException.class)
-                .hasMessage("Vertical visibility must have height specified")
-                .hasFieldOrPropertyWithValue("component", "SkyCondition.heightFeet")
-                .hasFieldOrPropertyWithValue("rejectedValue", null);
+    @DisplayName("Vertical visibility with no height (VV///, not measurable) is accepted (#223)")
+    void testVerticalVisibility_NullHeight_Accepted() {
+        SkyCondition sky = new SkyCondition(SkyCoverage.VERTICAL_VISIBILITY, null, null);
+
+        assertThat(sky.coverage()).isEqualTo(SkyCoverage.VERTICAL_VISIBILITY);
+        assertThat(sky.heightFeet()).isNull();
+        assertThat(sky.isCeiling()).isTrue();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"XX", "ABC", "ZZ", "Q", "123"})
     void testValidation_InvalidCloudType(String invalidType) {
-        assertThatThrownBy(() -> new SkyCondition(SkyCoverage.BROKEN, 5000, invalidType))
-                .isInstanceOf(InvalidObservationException.class)
-                .hasMessageContaining("Invalid cloud type");
+        assertThatThrownBy(() -> new SkyCondition(SkyCoverage.BROKEN, 5000, invalidType)).isInstanceOf(InvalidObservationException.class).hasMessageContaining("Invalid cloud type");
     }
 
     @Test
     void testValidation_InvalidCloudType_PinsComponentValueAndMessage() {
-        assertThatThrownBy(() -> new SkyCondition(SkyCoverage.BROKEN, 5000, "XX"))
-                .isInstanceOfSatisfying(InvalidObservationException.class, e -> {
-                    assertThat(e.getComponent()).isEqualTo("SkyCondition.cloudType");
-                    assertThat(e.getRejectedValue()).isEqualTo("XX");
-                    assertThat(e.getMessage()).isEqualTo(
-                            "Invalid cloud type (valid types: CU, TCU, CB, CF, ST, SC, SF, NS, AS, AC, CS, CC, CI, ACC, ACSL, SCSL, CCSL, CBMAM): XX");
-                });
+        assertThatThrownBy(() -> new SkyCondition(SkyCoverage.BROKEN, 5000, "XX")).isInstanceOfSatisfying(InvalidObservationException.class, e -> {
+            assertThat(e.getComponent()).isEqualTo("SkyCondition.cloudType");
+            assertThat(e.getRejectedValue()).isEqualTo("XX");
+            assertThat(e.getMessage()).isEqualTo("Invalid cloud type (valid types: CU, TCU, CB, CF, ST, SC, SF, NS, AS, AC, CS, CC, CI, ACC, ACSL, SCSL, CCSL, CBMAM): XX");
+        });
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"CU", "TCU", "CB", "CF", "ST", "SC", "SF", "NS", "AS", "AC", "CS", "CC", "CI", "ACC", "ACSL",
-            "SCSL", "CCSL", "CBMAM"})
+    @ValueSource(strings = {"CU", "TCU", "CB", "CF", "ST", "SC", "SF", "NS", "AS", "AC", "CS", "CC", "CI", "ACC", "ACSL", "SCSL", "CCSL", "CBMAM"})
     void testValidation_ValidCloudTypes(String validType) {
         SkyCondition sky = new SkyCondition(SkyCoverage.BROKEN, 5000, validType);
 
@@ -352,12 +334,9 @@ class SkyConditionTest {
 
     @Test
     void testGetHeightMeters_VariousHeights() {
-        assertThat(new SkyCondition(SkyCoverage.BROKEN, 1000, null).getHeightMeters())
-                .isCloseTo(305, within(1));
-        assertThat(new SkyCondition(SkyCoverage.BROKEN, 10000, null).getHeightMeters())
-                .isCloseTo(3048, within(1));
-        assertThat(new SkyCondition(SkyCoverage.BROKEN, 25000, null).getHeightMeters())
-                .isCloseTo(7620, within(1));
+        assertThat(new SkyCondition(SkyCoverage.BROKEN, 1000, null).getHeightMeters()).isCloseTo(305, within(1));
+        assertThat(new SkyCondition(SkyCoverage.BROKEN, 10000, null).getHeightMeters()).isCloseTo(3048, within(1));
+        assertThat(new SkyCondition(SkyCoverage.BROKEN, 25000, null).getHeightMeters()).isCloseTo(7620, within(1));
     }
 
     // ==================== getSummary() Tests ====================
@@ -593,9 +572,7 @@ class SkyConditionTest {
         SkyCondition sky = SkyCondition.of(SkyCoverage.BROKEN, 5000, "CB");
         String str = sky.toString();
 
-        assertThat(str).contains("BROKEN")
-                .contains("5000")
-                .contains("CB");
+        assertThat(str).contains("BROKEN").contains("5000").contains("CB");
     }
 
     @Test
@@ -603,7 +580,6 @@ class SkyConditionTest {
         SkyCondition sky = SkyCondition.of(SkyCoverage.SCATTERED, 10000);
         String str = sky.toString();
 
-        assertThat(str).contains("SCATTERED")
-                .contains("10000");
+        assertThat(str).contains("SCATTERED").contains("10000");
     }
 }

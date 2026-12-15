@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## Version 1.35.11-SNAPSHOT - December 14, 2026
+
+### Fixed
+- A sky coverage code without a height (bare FEW, SCT, BKN, OVC or VV) no longer creates a sky layer; the token stays in unparsedMainBody (#223)
+- VV/// (obscured sky, vertical visibility not measurable) is accepted as a vertical visibility layer with no height instead of being rejected, and is treated as IMC (#223)
+
 ## Version 1.35.10-SNAPSHOT - December 13, 2026
 
 ### Fixed

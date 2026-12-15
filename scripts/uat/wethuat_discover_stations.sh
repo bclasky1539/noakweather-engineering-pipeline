@@ -173,6 +173,8 @@ declare -a PATTERNS=(
      "257-minus-zero-main-body (pending UAT)|(^| )(M00/M?[0-9]{2}|M?[0-9]{2}/M00)( |\"|\$)"
      # Remarks: hourly T-group with 1000, 6-hour max/min 11000/21000, 24-hour group with 1000.
      "257-minus-zero-remarks (pending UAT)|(^| )(T(1000[01][0-9]{3}|[01][0-9]{3}1000|1000)|[12]1000|4(1000[01][0-9]{3}|[01][0-9]{3}1000))( |\"|\$)"
+     # #223 Bare sky coverage code without a height (FEW from remark text under misspelled marker RMRKS)
+     "223-vv-unmeasurable|(^| )VV///( |$)"
 )
 
 for entry in "${PATTERNS[@]}"; do
