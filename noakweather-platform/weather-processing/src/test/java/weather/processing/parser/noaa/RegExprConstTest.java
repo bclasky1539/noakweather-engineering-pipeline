@@ -30,6 +30,7 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static weather.processing.parser.noaa.RegExprConst.SKY_CONDITION_PATTERN;
 
 /**
  * Tests for RegExprConst pattern compilation and basic matching behavior.
@@ -182,7 +183,7 @@ class RegExprConstTest {
     @Test
     void testSkyConditionPattern() {
         String input = "FEW250 ";
-        Matcher matcher = RegExprConst.SKY_CONDITION_PATTERN.matcher(input);
+        Matcher matcher = SKY_CONDITION_PATTERN.matcher(input);
 
         assertThat(matcher.find()).isTrue();
         assertThat(matcher.group("cover")).isEqualTo("FEW");
@@ -192,7 +193,7 @@ class RegExprConstTest {
     @Test
     void testSkyConditionPattern_WithCloudType() {
         String input = "BKN050CB ";
-        Matcher matcher = RegExprConst.SKY_CONDITION_PATTERN.matcher(input);
+        Matcher matcher = SKY_CONDITION_PATTERN.matcher(input);
 
         assertThat(matcher.find()).isTrue();
         assertThat(matcher.group("cover")).isEqualTo("BKN");
@@ -2727,6 +2728,23 @@ class RegExprConstTest {
         };
 
         assertThat(pattern.matcher(input).find()).as("%s on '%s'", patternName, input).isEqualTo(expectedMatch);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"FEW ", "SCT ", "BKN ", "OVC ", "VV ", "FEW", "FEWCB ", "BKNTCU ", "0VC "})
+    @DisplayName("Sky condition: a layer code without a height does not match (#223)")
+    void testSkyConditionPattern_BareLayerCode_DoesNotMatch(String input) {
+        assertThat(SKY_CONDITION_PATTERN.matcher(input).find()).isFalse();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"'SKC ', SKC", "'CLR ', CLR", "'NSC ', NSC", "'NCD ', NCD", "'FEW025 ', FEW", "'BKN050CB ', BKN", "'OVC/// ', OVC", "'SCT///CB ', SCT", "'VV002 ', VV", "'VV/// ', VV", "'////// ', ///"})
+    @DisplayName("Sky condition: whole-sky codes and layers with a height still match (#223)")
+    void testSkyConditionPattern_ValidGroups_StillMatch(String input, String cover) {
+        Matcher matcher = SKY_CONDITION_PATTERN.matcher(input);
+
+        assertThat(matcher.find()).isTrue();
+        assertThat(matcher.group("cover")).isEqualTo(cover);
     }
 
     // ========== TAF PATTERN TESTS ==========

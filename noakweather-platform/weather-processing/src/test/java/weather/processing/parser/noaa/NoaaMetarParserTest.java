@@ -1953,6 +1953,52 @@ class NoaaMetarParserTest {
         assertThat(sky.isClear()).isTrue();
     }
 
+    // ========== BARE LAYER CODE AND VV/// TESTS ==========
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"FEW", "SCT", "BKN", "OVC", "VV", "FEWCB"})
+    @DisplayName("Should not create a layer from a layer code without a height (Issue #223)")
+    void testSkyCondition_BareLayerCode_NoLayer(String group) {
+        NoaaMetarData data = parseData("METAR KJFK 151751Z 27012KT 10SM " + group + " 22/12 A3012");
+
+        assertThat(data.getSkyConditions()).isEmpty();
+        assertThat(data.getUnparsedMainBody()).isEqualTo(group);
+        assertThat(data.getTemperature().celsius()).isEqualTo(22.0);
+    }
+
+    @Test
+    @DisplayName("Should keep a bare FEW from misplaced remark text in unparsedMainBody (MKJP, Issue #223)")
+    void testSkyCondition_BareLayerCode_MKJP() {
+        NoaaMetarData data = parseData("METAR MKJP 140600Z 11015KT //// ////// 28/23 Q1012 RMRKS CLD FROM CEILOMETER RWY 30 FEW 3500FT");
+
+        assertThat(data.getSkyConditions()).isEmpty();
+        assertThat(data.getUnparsedMainBody()).isEqualTo("RMRKS CLD FROM CEILOMETER RWY 30 FEW 3500FT");
+    }
+
+    @Test
+    @DisplayName("Should not create a layer from the ceilometer remark with a correct marker (MKJP, Issue #223)")
+    void testSkyCondition_CeilometerRemark_MKJP() {
+        NoaaMetarData data = parseData("METAR MKJP 141500Z 12020KT //// ////// 31/23 Q1013 RMK CLD FROM CEILOMETER RWY 30 SCT 3400FT");
+
+        assertThat(data.getSkyConditions()).isEmpty();
+        assertThat(data.getUnparsedMainBody()).isNull();
+    }
+
+    @Test
+    @DisplayName("Should create a vertical visibility layer with no height from VV/// (Issue #223)")
+    void testSkyCondition_VerticalVisibilityNotMeasurable() {
+        NoaaMetarData data = parseData("METAR UAAA 012330Z 20002MPS 0100 FG VV/// 01/00 Q1017");
+
+        assertThat(data.getSkyConditions()).singleElement().satisfies(sky -> {
+            assertThat(sky.coverage()).isEqualTo(SkyCoverage.VERTICAL_VISIBILITY);
+            assertThat(sky.heightFeet()).isNull();
+        });
+        assertThat(data.getUnparsedMainBody()).isNull();
+        assertThat(data.getConditions().hasCeiling()).isTrue();
+        assertThat(data.getConditions().getCeilingFeet()).isNull();
+        assertThat(data.getConditions().isLikelyIMC()).isTrue();
+    }
+
     // ========== TEMPERATURE/DEWPOINT TESTS ==========
 
     @ParameterizedTest
@@ -10742,7 +10788,7 @@ class NoaaMetarParserTest {
      * Present and recent weather are not listed: PresentWeather.parse never rejects.
      */
     static Stream<Arguments> rejectedMainBodyGroups() {
-        return Stream.of(Arguments.of("wind: direction over 360", "METAR KJFK 151751Z 40012KT 10SM FEW250 22/12 A3012 NOSIG", "40012KT"), Arguments.of("visibility: zero denominator", "METAR KJFK 151751Z 27012KT 1/0SM FEW250 22/12 A3012 NOSIG", "1/0SM"), Arguments.of("RVR: variable low above high", "METAR KJFK 151751Z 27012KT 1/2SM R04R/2000V1000FT FG OVC002 22/12 A3012 NOSIG", "R04R/2000V1000FT"), Arguments.of("runway state: runway 37 does not exist", "METAR UUEE 151750Z 27012MPS 9999 R37/290055 FEW020 M05/M10 Q1012 NOSIG", "R37/290055"), Arguments.of("sky condition: vertical visibility without a height", "METAR KJFK 151751Z 27012KT 1/4SM FG VV/// 22/12 A3012 NOSIG", "VV///"), Arguments.of("temperature: dewpoint without two digits", "METAR KJFK 151751Z 27012KT 10SM FEW250 04/0 A3012 NOSIG", "04/0"), Arguments.of("altimeter: out of range", "METAR KJFK 151751Z 27012KT 10SM FEW250 22/12 A0500 NOSIG", "A0500"));
+        return Stream.of(Arguments.of("wind: direction over 360", "METAR KJFK 151751Z 40012KT 10SM FEW250 22/12 A3012 NOSIG", "40012KT"), Arguments.of("visibility: zero denominator", "METAR KJFK 151751Z 27012KT 1/0SM FEW250 22/12 A3012 NOSIG", "1/0SM"), Arguments.of("RVR: variable low above high", "METAR KJFK 151751Z 27012KT 1/2SM R04R/2000V1000FT FG OVC002 22/12 A3012 NOSIG", "R04R/2000V1000FT"), Arguments.of("runway state: runway 37 does not exist", "METAR UUEE 151750Z 27012MPS 9999 R37/290055 FEW020 M05/M10 Q1012 NOSIG", "R37/290055"), Arguments.of("temperature: dewpoint without two digits", "METAR KJFK 151751Z 27012KT 10SM FEW250 04/0 A3012 NOSIG", "04/0"), Arguments.of("altimeter: out of range", "METAR KJFK 151751Z 27012KT 10SM FEW250 22/12 A0500 NOSIG", "A0500"));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -10990,7 +11036,7 @@ class NoaaMetarParserTest {
     }
 
     @ParameterizedTest(name = "{1}")
-    @CsvSource({"A9999,     altimeter,      'Altimeter 99.99 inHg out of range'", "5U,        visibility,     'Visibility unit U is not SM, M or KM'", "VV///,     skyCondition,  'Vertical visibility with no height'", "BKN020XX,  skyCondition,  'Unknown cloud type XX'", "R04/1200V0800FT,  runway,                   'RVR variable low above high'", "10/15,            tempDewpoint,  'Dewpoint above temperature'", "40016KT,          wind,                  'Wind direction 400 out of range'", "1/0SM,     visibility,  'Zero denominator (was Infinity)'", "'1 1/0SM', visibility,  'Mixed fraction with zero denominator'", "0/0SM,     visibility,  'Zero over zero (was NaN)'"})
+    @CsvSource({"A9999,     altimeter,      'Altimeter 99.99 inHg out of range'", "5U,        visibility,     'Visibility unit U is not SM, M or KM'", "BKN020XX,  skyCondition,  'Unknown cloud type XX'", "R04/1200V0800FT,  runway,                   'RVR variable low above high'", "10/15,            tempDewpoint,  'Dewpoint above temperature'", "40016KT,          wind,                  'Wind direction 400 out of range'", "1/0SM,     visibility,  'Zero denominator (was Infinity)'", "'1 1/0SM', visibility,  'Mixed fraction with zero denominator'", "0/0SM,     visibility,  'Zero over zero (was NaN)'"})
     @DisplayName("Should drop expected bad main-body data at DEBUG on the Rejected category, never WARN")
     void testRejectedMainBodyGroupLoggedAtDebugNotWarn(String group, String groupType, String scenario) {
         String metar = "METAR KJFK 121853Z 28016KT 10SM " + group + " 16/03 A3015";

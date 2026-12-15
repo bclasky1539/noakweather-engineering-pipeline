@@ -24,6 +24,7 @@ import weather.model.components.PresentWeather;
 import weather.model.components.SkyCondition;
 import weather.model.components.Temperature;
 import weather.model.components.Pressure;
+import weather.model.enums.SkyCoverage;
 
 import java.util.List;
 
@@ -64,14 +65,8 @@ import static weather.model.enums.SkyCoverage.*;
  *
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record WeatherConditions(
-        Wind wind,
-        Visibility visibility,
-        List<PresentWeather> presentWeather,
-        List<SkyCondition> skyConditions,
-        Temperature temperature,
-        Pressure pressure
-) {
+public record WeatherConditions(Wind wind, Visibility visibility, List<PresentWeather> presentWeather,
+                                List<SkyCondition> skyConditions, Temperature temperature, Pressure pressure) {
 
     /**
      * Compact constructor with defensive copying and null safety.
@@ -91,12 +86,7 @@ public record WeatherConditions(
      * @return true if at least one condition field is populated
      */
     public boolean hasAnyConditions() {
-        return wind != null
-                || visibility != null
-                || !presentWeather.isEmpty()
-                || !skyConditions.isEmpty()
-                || temperature != null
-                || pressure != null;
+        return wind != null || visibility != null || !presentWeather.isEmpty() || !skyConditions.isEmpty() || temperature != null || pressure != null;
     }
 
     /**
@@ -108,36 +98,38 @@ public record WeatherConditions(
         boolean noWind = wind == null || wind.isCalm();
         boolean goodVisibility = visibility != null && visibility.isVFR();
         boolean noWeather = presentWeather.isEmpty();
-        boolean clearSkies = skyConditions.isEmpty() || skyConditions.stream()
-                .map(SkyCondition::coverage)
-                .allMatch(coverage -> coverage == null ||
-                        coverage == SKC ||
-                        coverage == CLR ||
-                        coverage == FEW);
+        boolean clearSkies = skyConditions.isEmpty() || skyConditions.stream().map(SkyCondition::coverage).allMatch(coverage -> coverage == null || coverage == SKC || coverage == CLR || coverage == FEW);
         return noWind && goodVisibility && noWeather && clearSkies;
     }
 
     /**
-     * Check if conditions include any ceiling (BKN or OVC layers).
+     * Check if conditions include any ceiling (BKN, OVC or vertical visibility layers).
      *
-     * @return true if there's a ceiling layer
+     * @return true if there is a ceiling layer
      */
     public boolean hasCeiling() {
         return skyConditions.stream().anyMatch(SkyCondition::isCeiling);
     }
 
     /**
-     * Get the ceiling height in feet (lowest BKN or OVC layer).
+     * Get the ceiling height in feet (lowest BKN, OVC or vertical visibility layer with
+     * a known height). An obscured sky reported as VV/// is a ceiling with no measurable
+     * height, so it gives null here while {@link #hasCeiling()} is true.
      *
-     * @return ceiling height in feet, or null if no ceiling
+     * @return ceiling height in feet, or null if no ceiling height is known
      */
     public Integer getCeilingFeet() {
-        return skyConditions.stream()
-                .filter(SkyCondition::isCeiling)
-                .map(SkyCondition::heightFeet)
-                .filter(java.util.Objects::nonNull)
-                .min(Integer::compareTo)
-                .orElse(null);
+        return skyConditions.stream().filter(SkyCondition::isCeiling).map(SkyCondition::heightFeet).filter(java.util.Objects::nonNull).min(Integer::compareTo).orElse(null);
+    }
+
+    /**
+     * Check if the sky is obscured with an unmeasurable vertical visibility (VV///):
+     * a ceiling of indefinite height, below VFR minimums by definition (#223).
+     *
+     * @return true if a vertical visibility layer has no reported height
+     */
+    public boolean hasIndefiniteCeiling() {
+        return skyConditions.stream().anyMatch(sky -> sky.coverage() == SkyCoverage.VERTICAL_VISIBILITY && sky.heightFeet() == null);
     }
 
     /**
@@ -146,8 +138,7 @@ public record WeatherConditions(
      * @return true if any present weather includes precipitation
      */
     public boolean hasPrecipitation() {
-        return presentWeather.stream()
-                .anyMatch(PresentWeather::hasPrecipitation);
+        return presentWeather.stream().anyMatch(PresentWeather::hasPrecipitation);
     }
 
     /**
@@ -156,8 +147,7 @@ public record WeatherConditions(
      * @return true if thunderstorms are reported
      */
     public boolean hasThunderstorms() {
-        return presentWeather.stream()
-                .anyMatch(PresentWeather::isThunderstorm);
+        return presentWeather.stream().anyMatch(PresentWeather::isThunderstorm);
     }
 
     /**
@@ -172,13 +162,13 @@ public record WeatherConditions(
         }
 
         // Check for freezing weather phenomena (FZ prefix)
-        return presentWeather.stream()
-                .anyMatch(PresentWeather::isFreezing);
+        return presentWeather.stream().anyMatch(PresentWeather::isFreezing);
     }
 
     /**
      * Check if instrument meteorological conditions (IMC) are likely.
-     * IMC means conditions below VFR minimums (typically ceiling < 1000ft or vis < 3SM).
+     * IMC means conditions below VFR minimums (typically ceiling < 1000ft or vis < 3SM),
+     * including an obscured sky with unmeasurable vertical visibility (VV///).
      *
      * @return true if conditions appear to be IMC
      */
@@ -193,6 +183,11 @@ public record WeatherConditions(
             if ("KM".equals(visibility.unit()) && visibility.distanceValue() < 5.0) {
                 return true;
             }
+        }
+
+        // An obscured sky with unmeasurable vertical visibility (VV///) is IMC
+        if (hasIndefiniteCeiling()) {
+            return true;
         }
 
         // Check ceiling - less than 1000 feet
@@ -291,22 +286,8 @@ public record WeatherConditions(
      * @param pressure       Pressure information
      * @return WeatherConditions with all specified components
      */
-    public static WeatherConditions of(
-            Wind wind,
-            Visibility visibility,
-            List<PresentWeather> presentWeather,
-            List<SkyCondition> skyConditions,
-            Temperature temperature,
-            Pressure pressure
-    ) {
-        return new WeatherConditions(
-                wind,
-                visibility,
-                presentWeather,
-                skyConditions,
-                temperature,
-                pressure
-        );
+    public static WeatherConditions of(Wind wind, Visibility visibility, List<PresentWeather> presentWeather, List<SkyCondition> skyConditions, Temperature temperature, Pressure pressure) {
+        return new WeatherConditions(wind, visibility, presentWeather, skyConditions, temperature, pressure);
     }
 
     /**
@@ -367,14 +348,7 @@ public record WeatherConditions(
          * @return new immutable WeatherConditions
          */
         public WeatherConditions build() {
-            return new WeatherConditions(
-                    wind,
-                    visibility,
-                    presentWeather,
-                    skyConditions,
-                    temperature,
-                    pressure
-            );
+            return new WeatherConditions(wind, visibility, presentWeather, skyConditions, temperature, pressure);
         }
     }
 }
