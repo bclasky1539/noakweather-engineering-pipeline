@@ -33,8 +33,14 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Optional;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 /**
  * Client for NOAA Aviation Weather TG FTP service.
@@ -82,6 +88,15 @@ public class NoaaAviationWeatherClient {
     private static final String FULL_RESPONSE = "full_response";
     private static final String FETCH_TIMESTAMP = "fetch_timestamp";
     private static final String PARSED = "parsed";
+
+    private static final String OBSERVATION_TIME_SOURCE = "observation_time_source";
+
+    /**
+     * NOAA response header line, e.g. "2026/12/15 15:30" (UTC).
+     */
+    private static final Pattern HEADER_TIME_PATTERN = Pattern.compile("^\\d{4}/\\d{2}/\\d{2} \\d{2}:\\d{2}$");
+
+    private static final DateTimeFormatter HEADER_TIME_FORMAT = DateTimeFormatter.ofPattern("uuuu/MM/dd HH:mm").withResolverStyle(ResolverStyle.STRICT);
 
     private final HttpClient httpClient;
     private final NoaaConfiguration config;
@@ -341,6 +356,8 @@ public class NoaaAviationWeatherClient {
      * Shared implementation for turning a parse result into WeatherData,
      * either the successfully parsed object or a fallback populated with
      * unparsed raw text.
+     * The fallback's observation time comes from the NOAA header line, or the fetch time
+     * when there is no valid header (metadata observation_time_source).
      *
      * @param rawText          the full raw response from NOAA
      * @param stationId        the station identifier
@@ -368,8 +385,15 @@ public class NoaaAviationWeatherClient {
 
         NoaaWeatherData fallbackData = fallbackSupplier.get();
         fallbackData.setStationId(stationId.toUpperCase());
-        fallbackData.setObservationTime(Instant.now());
+
+        // Observation time from the NOAA header line; the fetch time only when no
+        // valid header exists, because storage needs a non-null sort key
+        Instant headerObservationTime = headerTime(rawText);
+        fallbackData.setObservationTime(headerObservationTime != null ? headerObservationTime : Instant.now());
+
         applyCommonMetadata(fallbackData, extractedText, rawText);
+        fallbackData.setRawText(extractedText);
+        fallbackData.addMetadata(OBSERVATION_TIME_SOURCE, headerObservationTime != null ? "header" : "fetch");
         fallbackData.addMetadata("format", "TEXT");
         fallbackData.addMetadata(PARSED, "false");
         fallbackData.addMetadata("parse_error", parseResult.getErrorMessage());
@@ -445,6 +469,34 @@ public class NoaaAviationWeatherClient {
         }
 
         return tafText;
+    }
+
+    /**
+     * Reads the observation time from the NOAA response header line
+     * ("yyyy/MM/dd HH:mm", UTC), the first non-empty line of the response.
+     *
+     * @param rawText the full raw response from NOAA
+     * @return the header time, or null if the first non-empty line is not a valid header
+     */
+    static Instant headerTime(String rawText) {
+        if (rawText == null) {
+            return null;
+        }
+        for (String line : rawText.split("\n")) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            if (!HEADER_TIME_PATTERN.matcher(trimmed).matches()) {
+                return null;
+            }
+            try {
+                return LocalDateTime.parse(trimmed, HEADER_TIME_FORMAT).toInstant(ZoneOffset.UTC);
+            } catch (DateTimeParseException e) {
+                return null;
+            }
+        }
+        return null;
     }
 
     /**
