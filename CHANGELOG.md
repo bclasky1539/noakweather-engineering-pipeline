@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## Version 1.35.12-SNAPSHOT - December 15, 2026
+
+### Fixed
+- Unparsed (fallback) reports now keep the raw report text and the real observation time (#262)
+  - When a report fails to parse, the fallback record now sets `rawText` to the extracted report text (header line plus report for METAR), matching what a successfully parsed report stores. Previously only `rawData` was set and `rawText` was empty.
+  - `observationTime` now comes from the NOAA response header line (`yyyy/MM/dd HH:mm`, UTC), validated strictly so that impossible dates such as `2026/02/30` are rejected. Previously it was the fetch time.
+  - When the header is missing or invalid, the fetch time is still used, because the DynamoDB sort key requires a non-null observation time.
+  - New metadata key `observation_time_source` (`header` or `fetch`) records which source was used. Successfully parsed reports are unchanged and do not carry the key.
+  - Example: HKJK `151530Z06013KT` (no space between the time and wind groups) now stores the full report text and an observation time of 2026-12-15T15:30Z.
+
+### Added
+- UAT watch pattern `262-time-wind-no-space` for reports with no space between the observation time and wind groups.
+
+### Known issues
+- An invalid header date makes the METAR parser throw an unexpected `DateTimeException` (logged at ERROR) before the fallback takes over. The fallback result is correct, but the parser does not reject the date cleanly.
+
 ## Version 1.35.11-SNAPSHOT - December 14, 2026
 
 ### Fixed
