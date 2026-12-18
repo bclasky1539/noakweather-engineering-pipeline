@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## Version 1.35.14-SNAPSHOT - December 17, 2026
+
+### Fixed
+- likelyIMC/likelyVMC now consider visibility reported in metres (#260)
+  - `isLikelyIMC()` treats visibility below 5000 m as IMC, matching the existing 5 KM threshold. Previously only SM and KM visibility were compared, so metre visibility never affected the result.
+  - Example: `METAR EGLL 151750Z 27005KT 2000 BR SCT020 10/09 Q1012` is now likelyIMC true and likelyVMC false.
+  - 9999 (10 km or more) and CAVOK are not IMC on visibility alone.
+
+### Added
+- UAT watch pattern `260-imc-metre-visibility` for prevailing visibility below 5000 m.
+
 ## Version 1.35.13-SNAPSHOT - December 17, 2026
 
 ### Added
