@@ -15,6 +15,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1015.1, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=23.3, dewpointCelsius=22.2, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -65,6 +66,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: Pressure[value=1015.1, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=29.4, dewpointCelsius=23.9, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -115,6 +117,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: Pressure[value=1006.0, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=36.1, dewpointCelsius=20.6, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -165,6 +168,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: Pressure[value=1004.1, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=40.6, dewpointCelsius=16.7, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -215,6 +219,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: Temperature[celsius=27.8, dewpointCelsius=20.6, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -265,6 +270,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1004.4, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -315,6 +321,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1004.0, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -365,6 +372,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1014.0, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -415,6 +423,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1013.1, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -465,6 +474,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -515,6 +525,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1003.2, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -565,6 +576,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=999.8, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -615,6 +627,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1000.9, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -665,6 +678,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1014.1, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -715,6 +729,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1000.2, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -765,6 +780,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1029.9, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -815,6 +831,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1009.3, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -865,6 +882,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1010.1, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -915,6 +933,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=975.5, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -965,6 +984,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -1015,6 +1035,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1014.6, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -1065,6 +1086,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: Pressure[value=998.7, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=1.7, dewpointCelsius=-1.1, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -1115,6 +1137,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: Pressure[value=1022.5, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=-3.3, dewpointCelsius=-5.6, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -1165,6 +1188,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: Temperature[celsius=23.9, dewpointCelsius=22.8, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -1215,6 +1239,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: Pressure[value=1012.8, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=25.6, dewpointCelsius=17.8, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -1265,6 +1290,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: Pressure[value=1011.0, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=13.9, dewpointCelsius=10.6, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -1315,6 +1341,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -1365,6 +1392,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: Pressure[value=1011.0, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=31.1, dewpointCelsius=24.4, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -1415,6 +1443,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO1
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: Temperature[celsius=4.2, dewpointCelsius=-3.2, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -1465,6 +1494,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: Pressure[value=1023.7, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=18.3, dewpointCelsius=8.9, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -1515,6 +1545,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1012.2, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=27.2, dewpointCelsius=26.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -1565,6 +1596,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1013.2, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=28.0, dewpointCelsius=24.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -1615,6 +1647,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1015.2, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=25.3, dewpointCelsius=20.4, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -1665,6 +1698,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2A
   remarks.seaLevelPressure: Pressure[value=1003.4, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -1715,6 +1749,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1019.2, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -1765,6 +1800,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: Pressure[value=1018.0, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=27.2, dewpointCelsius=20.6, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -1815,6 +1851,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: Pressure[value=1014.2, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=30.0, dewpointCelsius=22.2, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -1865,6 +1902,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -1915,6 +1953,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: Pressure[value=1015.5, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=27.8, dewpointCelsius=25.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -1965,6 +2004,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1018.6, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=17.2, dewpointCelsius=2.6, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -2015,6 +2055,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -2065,6 +2106,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -2115,6 +2157,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1019.0, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -2165,6 +2208,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: true
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -2215,6 +2259,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: Pressure[value=999.8, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=27.8, dewpointCelsius=20.6, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -2265,6 +2310,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -2315,6 +2361,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO1
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -2365,6 +2412,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: true
+  seaState: null
   remarks: null
   parseIssues: 0
 
@@ -2385,6 +2433,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: true
+  seaState: null
   remarks: null
   parseIssues: 0
 
@@ -2405,6 +2454,7 @@
   recentWeather: [PresentWeather[intensity=null, descriptor=null, precipitation=DZRA, obscuration=null, other=null, rawCode=DZRA]]
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks: null
   parseIssues: 0
 
@@ -2425,6 +2475,7 @@
   recentWeather: [PresentWeather[intensity=null, descriptor=SH, precipitation=RA, obscuration=null, other=null, rawCode=SHRA]]
   recentWeatherNotObservable: false
   noSignificantChange: true
+  seaState: null
   remarks: null
   parseIssues: 0
 
@@ -2445,6 +2496,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1021.0, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -2502,6 +2554,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO1
   remarks.seaLevelPressure: Pressure[value=1021.0, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=23.3, dewpointCelsius=13.9, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -2552,6 +2605,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -2602,6 +2656,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -2652,6 +2707,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -2702,6 +2758,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -2752,6 +2809,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: Pressure[value=1020.1, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -2816,6 +2874,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1015.9, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -2866,6 +2925,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: true
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -2916,6 +2976,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: true
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -2966,6 +3027,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -3016,6 +3078,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -3073,6 +3136,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -3130,6 +3194,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: true
+  seaState: null
   remarks: null
   parseIssues: 0
 
@@ -3150,6 +3215,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: Pressure[value=1027.0, unit=HECTOPASCALS]
   remarks.preciseTemperature: null
@@ -3200,6 +3266,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks: null
   parseIssues: 1
   parseIssue[0].kind: WARNING
@@ -3227,6 +3294,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks: null
   parseIssues: 0
 
@@ -3247,6 +3315,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: true
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -3297,6 +3366,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: true
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -3347,6 +3417,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: true
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -3397,6 +3468,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: AO2
   remarks.seaLevelPressure: Pressure[value=1011.4, unit=HECTOPASCALS]
   remarks.preciseTemperature: Temperature[celsius=9.7, dewpointCelsius=-0.2, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
@@ -3447,6 +3519,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks: null
   parseIssues: 0
 
@@ -3467,6 +3540,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -3517,6 +3591,7 @@
   recentWeather: []
   recentWeatherNotObservable: false
   noSignificantChange: false
+  seaState: null
   remarks.automatedStationType: null
   remarks.seaLevelPressure: null
   remarks.preciseTemperature: null
@@ -3549,4 +3624,53 @@
   remarks.predominantCloudTypes: null
   remarks.freeText: null
   parseIssues: 0
+
+=== 2026/11/15 00:25 EHJR 150025Z AUTO 17017KT //// // ///////// 10/04 Q1007 RE// W13/H9
+  stationId: EHJR
+  reportType: METAR
+  reportModifier: AUTO
+  unparsedMainBody: null
+  conditions.wind: Wind[directionDegrees=170, speedValue=17, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=KT]
+  conditions.visibility: null
+  conditions.presentWeather: []
+  conditions.skyConditions: []
+  conditions.temperature: Temperature[celsius=10.0, dewpointCelsius=4.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.pressure: Pressure[value=1007.0, unit=HECTOPASCALS]
+  runwayVisualRange: []
+  runwayStates: []
+  minimumVisibility: null
+  recentWeather: []
+  recentWeatherNotObservable: true
+  noSignificantChange: false
+  seaState: SeaState[seaSurfaceTemperatureCelsius=13, stateOfSea=null, significantWaveHeightDecimetres=9]
+  remarks: null
+  parseIssues: 0
+
+=== 2026/12/15 15:55 EHJR 151555Z AUTO /////KT //// // ///////// ///// Q//// RE// W11/H17
+  stationId: EHJR
+  reportType: METAR
+  reportModifier: AUTO
+  unparsedMainBody: /////KT
+  conditions.wind: null
+  conditions.visibility: null
+  conditions.presentWeather: []
+  conditions.skyConditions: []
+  conditions.temperature: null
+  conditions.pressure: null
+  runwayVisualRange: []
+  runwayStates: []
+  minimumVisibility: null
+  recentWeather: []
+  recentWeatherNotObservable: true
+  noSignificantChange: false
+  seaState: SeaState[seaSurfaceTemperatureCelsius=11, stateOfSea=null, significantWaveHeightDecimetres=17]
+  remarks: null
+  parseIssues: 1
+  parseIssue[0].kind: REJECTED
+  parseIssue[0].section: METAR main body
+  parseIssue[0].handler: wind
+  parseIssue[0].text: /////KT
+  parseIssue[0].component: null
+  parseIssue[0].rejectedValue: null
+  parseIssue[0].reason: For input string: "/////"
 

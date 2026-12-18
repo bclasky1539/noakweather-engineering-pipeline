@@ -78,6 +78,7 @@ class NoaaMetarParserGoldenOutputTest {
         field(sb, "recentWeather", data.getRecentWeather());
         field(sb, "recentWeatherNotObservable", data.isRecentWeatherNotObservable());
         field(sb, "noSignificantChange", data.isNoSignificantChange());
+        field(sb, "seaState", data.getSeaState());
 
         expand(sb, "remarks", data.getRemarks());
         parseIssues(sb, data.getParseIssues());

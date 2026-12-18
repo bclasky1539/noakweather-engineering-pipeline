@@ -678,7 +678,10 @@ class NoaaMetarParserRemarksRecoveryTest {
                 // #225: Significant cloud type ACSL with a direction is not recognized
                 "METAR KTRK 211751Z 00000KT 10SM SCT120 M08/M09 A3009 RMK ACSL NE",
                 // #221: Temperature/dewpoint group rejected when dewpoint exceeds temperature; temperature lost
-                "2026/11/19 05:55 K36K 190555Z AUTO 22004KT 2SM BR CLR 05/06 A3018 RMK AO2 VIS 3/4V5",};
+                "2026/11/19 05:55 K36K 190555Z AUTO 22004KT 2SM BR CLR 05/06 A3018 RMK AO2 VIS 3/4V5",
+                // #194 Parse sea state group W/H in main body (EHJR)
+                "2026/11/15 00:25 EHJR 150025Z AUTO 17017KT //// // ///////// 10/04 Q1007 RE// W13/H9",
+        };
 
         for (String raw : raws) {
             NoaaMetarData data = parse(raw);
@@ -691,6 +694,7 @@ class NoaaMetarParserRemarksRecoveryTest {
             LOGGER.info("  recentWeather: {}", data.getRecentWeather());
             LOGGER.info("  recentWeatherNotObservable: {}", data.isRecentWeatherNotObservable());
             LOGGER.info("  noSignificantChange: {}", data.isNoSignificantChange());
+            LOGGER.info("  seaState: {}", data.getSeaState());
             LOGGER.info("  conditions: {}", data.getConditions());
             LOGGER.info(separator());
             LOGGER.info("  freeText: {}", data.getRemarks() != null ? data.getRemarks().freeText() : "n/a");

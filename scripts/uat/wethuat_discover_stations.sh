@@ -181,6 +181,8 @@ declare -a PATTERNS=(
      "59-ceilometer-remark|RMK.* CLD FROM CEILOMETER RWY [0-9]{2}[LCR]?( |$)"
      # #260 likelyIMC/likelyVMC ignore visibility reported in metres
      "260-imc-metre-visibility|(KT|MPS|KMH)( [0-9]{3}V[0-9]{3})? [0-4][0-9]{3}( |$)"
+     # #194 Parse sea state group W../H.. in main body (EHJR)
+     "194-sea-state|(^| )W(M?[0-9]{2}|//)/(S[0-9/]|H([0-9]{1,3}|/{1,3}))( |$)"
 )
 
 for entry in "${PATTERNS[@]}"; do

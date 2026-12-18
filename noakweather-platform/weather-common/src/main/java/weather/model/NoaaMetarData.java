@@ -18,10 +18,7 @@ package weather.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonTypeName;
-import weather.model.components.Pressure;
-import weather.model.components.Temperature;
-import weather.model.components.Visibility;
-import weather.model.components.Wind;
+import weather.model.components.*;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -40,7 +37,7 @@ import java.util.Objects;
  * - METAR-specific supplemental data (NOSIG) remains here
  * - All condition getters inherited from parent class
  * - Remark values (sea level pressure, peak wind, temperature extremes and so on)
- *   live only in {@code getRemarks()}; this class keeps no top-level copies (#217)
+ * live only in {@code getRemarks()}; this class keeps no top-level copies (#217)
  *
  * @author bclasky1539
  *
@@ -54,6 +51,11 @@ public class NoaaMetarData extends NoaaWeatherData {
      * No significant change indicator (NOSIG)
      */
     private boolean noSignificantChange;
+
+    /**
+     * Sea state
+     */
+    private SeaState seaState;
 
     /**
      * Metar value
@@ -85,6 +87,17 @@ public class NoaaMetarData extends NoaaWeatherData {
 
     public void setNoSignificantChange(boolean noSignificantChange) {
         this.noSignificantChange = noSignificantChange;
+    }
+
+    /**
+     * @return the sea surface temperature and sea state group (WTsTs/SS' or WTsTs/HHsHsHs), or null if not reported
+     */
+    public SeaState getSeaState() {
+        return seaState;
+    }
+
+    public void setSeaState(SeaState seaState) {
+        this.seaState = seaState;
     }
 
     // ========== OVERRIDES ==========

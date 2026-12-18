@@ -2858,6 +2858,63 @@ class NoaaMetarParserTest {
         assertThat(data.isNoSignificantChange()).as("NOSIG should be false: %s", scenario).isFalse();
     }
 
+    // ========== SEA STATE GROUP TESTS ==========
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+            "'2026/11/15 00:25 EHJR 150025Z AUTO 17017KT //// // ///////// 10/04 Q1007 RE// W13/H9',  13, 9",
+            "'2026/11/15 02:55 EHJR 150255Z AUTO 17015KT //// // ///////// 10/04 Q1005 RE// W13/H11', 13, 11"
+    })
+    @DisplayName("Should parse the EHJR sea state group with wave height (Issue #194)")
+    void testSeaState_WaveHeight(String metar, int expectedTemp, int expectedHeightDm) {
+        NoaaMetarData data = parseData(metar);
+
+        assertThat(data.getSeaState()).isNotNull();
+        assertThat(data.getSeaState().seaSurfaceTemperatureCelsius()).isEqualTo(expectedTemp);
+        assertThat(data.getSeaState().significantWaveHeightDecimetres()).isEqualTo(expectedHeightDm);
+        assertThat(data.getSeaState().stateOfSea()).isNull();
+        assertThat(data.getUnparsedMainBody()).isNull();
+    }
+
+    @Test
+    @DisplayName("Should parse the sea state group after a wind group reported as not available (Issue #194)")
+    void testSeaState_AfterMissingWind() {
+        NoaaMetarData data = parseData(
+                "2026/12/15 15:55 EHJR 151555Z AUTO /////KT //// // ///////// ///// Q//// RE// W11/H17");
+
+        assertThat(data.getSeaState()).isNotNull();
+        assertThat(data.getSeaState().seaSurfaceTemperatureCelsius()).isEqualTo(11);
+        assertThat(data.getSeaState().getSignificantWaveHeightMetres()).isEqualTo(1.7);
+        // The missing-value wind group is out of scope and stays unparsed
+        assertThat(data.getUnparsedMainBody()).isEqualTo("/////KT");
+    }
+
+    @Test
+    @DisplayName("Should parse the state-of-sea form of the sea state group (Issue #194)")
+    void testSeaState_StateOfSea() {
+        NoaaMetarData data = parseData("METAR EHJR 151555Z AUTO 17015KT 9999 SCT020 10/04 Q1005 WM01/S3");
+
+        assertThat(data.getSeaState().seaSurfaceTemperatureCelsius()).isEqualTo(-1);
+        assertThat(data.getSeaState().stateOfSea()).isEqualTo(3);
+        assertThat(data.getSeaState().significantWaveHeightDecimetres()).isNull();
+        assertThat(data.getUnparsedMainBody()).isNull();
+    }
+
+    @Test
+    @DisplayName("Should reject an out-of-range sea surface temperature and record a parse issue (Issue #194)")
+    void testSeaState_OutOfRange_Rejected() {
+        ParseResult<NoaaWeatherData> result = parser.parse("METAR EHJR 151555Z AUTO 17015KT 9999 SCT020 10/04 Q1005 W45/H9");
+
+        assertTrue(result.isSuccess());
+        NoaaMetarData data = extractMetarData(result);
+        assertThat(data.getSeaState()).isNull();
+        assertThat(result.getIssues())
+                .anySatisfy(issue -> {
+                    assertThat(issue.kind()).isEqualTo(ParseIssueKind.REJECTED);
+                    assertThat(issue.handler()).isEqualTo("seaState");
+                });
+    }
+
     // ========== REMARKS PARSING TESTS ==========
 
     @Test
@@ -11328,7 +11385,8 @@ class NoaaMetarParserTest {
             "2026/10/02 00:50 PTRO 020050Z 21010G20KT 4SM RA BKN014CB OVC100 26/24 A2991 RMK CB OHD AND ALQDS",
             "METAR KJFK 121853Z 28016KT 10SM A3015 RMK SC AC2",
             "2026/12/07 18:00 UEEE 071800Z 29001MPS 0350 0250SW R23/1100U FG VV002 M41/M45 Q1034 R23/420159 NOSIG RMK QBB080 QNH776 QFE767",
-            "2026/12/14 15:00 MKJP 141500Z 12020KT //// ////// 31/23 Q1013 RMK CLD FROM CEILOMETER RWY 30 SCT 3400FT"})
+            "2026/12/14 15:00 MKJP 141500Z 12020KT //// ////// 31/23 Q1013 RMK CLD FROM CEILOMETER RWY 30 SCT 3400FT",
+            "2026/11/15 00:25 EHJR 150025Z AUTO 17017KT //// // ///////// 10/04 Q1007 RE// W13/H9"})
     @DisplayName("Should parse with DEBUG logging enabled (exercises debug-guarded branches)")
     void testParse_WithDebugLoggingEnabled(String metar) {
         String loggerName = NoaaMetarParser.class.getName();
