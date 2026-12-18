@@ -18,10 +18,7 @@ package weather.model.components.remark;
 
 import weather.model.components.Pressure;
 import weather.model.components.Temperature;
-import weather.model.components.remark.ceilingremarks.CeilingRemarks;
-import weather.model.components.remark.ceilingremarks.CeilingSecondSite;
-import weather.model.components.remark.ceilingremarks.CloudBaseHeight;
-import weather.model.components.remark.ceilingremarks.VariableCeiling;
+import weather.model.components.remark.ceilingremarks.*;
 import weather.model.components.remark.maintenanceremarks.AutomatedMaintenanceIndicator;
 import weather.model.components.remark.maintenanceremarks.MaintenanceRemarks;
 import weather.model.components.remark.pressureremarks.AerodromePressure;
@@ -150,7 +147,11 @@ public record NoaaMetarRemarks(AutomatedStationType automatedStationType, Pressu
      * @return an empty remarks instance
      */
     public static NoaaMetarRemarks empty() {
-        return new NoaaMetarRemarks(null, null, null, WindRemarks.empty(), null, VisibilityRemarks.empty(), CeilingRemarks.empty(), List.of(), List.of(), null, null, null, null, null, List.of(), List.of(), List.of(), PressureRemarks.empty(), null, null, null, null, null, null, null, null, MaintenanceRemarks.empty(), null, List.of(), null, null);
+        return new NoaaMetarRemarks(null, null, null, WindRemarks.empty(), null,
+                VisibilityRemarks.empty(), CeilingRemarks.empty(), List.of(), List.of(), null, null, null,
+                null, null, List.of(), List.of(), List.of(), PressureRemarks.empty(), null, null, null,
+                null, null, null, null, null,
+                MaintenanceRemarks.empty(), null, List.of(), null, null);
     }
 
     // ==================== Delegating accessors for grouped fields ====================
@@ -221,6 +222,13 @@ public record NoaaMetarRemarks(AutomatedStationType automatedStationType, Pressu
     }
 
     /**
+     * @return the ceilometer cloud reading (CLD FROM CEILOMETER RWY nn ...), or null if not reported
+     */
+    public CeilometerCloud ceilometer() {
+        return ceiling.ceilometer();
+    }
+
+    /**
      * @return 3-hour pressure tendency, or null if not reported
      */
     public PressureTendency pressureTendency() {
@@ -271,11 +279,13 @@ public record NoaaMetarRemarks(AutomatedStationType automatedStationType, Pressu
     }
 
     private boolean isPrecipitationAndWeatherFieldsEmpty() {
-        return hourlyPrecipitation == null && ppGroupValue == null && sixHourPrecipitation == null && twentyFourHourPrecipitation == null && hailSize == null && weatherEvents.isEmpty() && thunderstormLocations.isEmpty() && exceptDirections.isEmpty() && lightningRemarks.isEmpty();
+        return hourlyPrecipitation == null && ppGroupValue == null && sixHourPrecipitation == null && twentyFourHourPrecipitation == null && hailSize == null &&
+                weatherEvents.isEmpty() && thunderstormLocations.isEmpty() && exceptDirections.isEmpty() && lightningRemarks.isEmpty();
     }
 
     private boolean isPressureAndTemperatureFieldsEmpty() {
-        return pressure.isEmpty() && icing == null && secondaryAltimeter == null && qfe == null && sixHourMaxTemperature == null && sixHourMinTemperature == null && twentyFourHourMaxTemperature == null && twentyFourHourMinTemperature == null;
+        return pressure.isEmpty() && icing == null && secondaryAltimeter == null && qfe == null && sixHourMaxTemperature == null && sixHourMinTemperature == null &&
+                twentyFourHourMaxTemperature == null && twentyFourHourMinTemperature == null;
     }
 
     private boolean isMaintenanceAndStatusFieldsEmpty() {
@@ -909,7 +919,11 @@ public record NoaaMetarRemarks(AutomatedStationType automatedStationType, Pressu
          * @return a new NoaaMetarRemarks instance
          */
         public NoaaMetarRemarks build() {
-            return new NoaaMetarRemarks(automatedStationType, seaLevelPressure, preciseTemperature, wind, directionalWeather, visibility, ceiling, List.copyOf(obscurationLayers), List.copyOf(cloudTypes), hourlyPrecipitation, ppGroupValue, sixHourPrecipitation, twentyFourHourPrecipitation, hailSize, List.copyOf(weatherEvents), List.copyOf(thunderstormLocations), List.copyOf(exceptDirections), pressure, icing, secondaryAltimeter, qfe, sixHourMaxTemperature, sixHourMinTemperature, twentyFourHourMaxTemperature, twentyFourHourMinTemperature, densityAltitudeFeet, maintenance, observationProgramStatus, List.copyOf(lightningRemarks), predominantCloudTypes, freeText);
+            return new NoaaMetarRemarks(automatedStationType, seaLevelPressure, preciseTemperature, wind, directionalWeather, visibility, ceiling,
+                    List.copyOf(obscurationLayers), List.copyOf(cloudTypes), hourlyPrecipitation, ppGroupValue, sixHourPrecipitation, twentyFourHourPrecipitation,
+                    hailSize, List.copyOf(weatherEvents), List.copyOf(thunderstormLocations), List.copyOf(exceptDirections), pressure, icing, secondaryAltimeter, qfe,
+                    sixHourMaxTemperature, sixHourMinTemperature, twentyFourHourMaxTemperature, twentyFourHourMinTemperature, densityAltitudeFeet, maintenance,
+                    observationProgramStatus, List.copyOf(lightningRemarks), predominantCloudTypes, freeText);
         }
     }
 
@@ -934,6 +948,7 @@ public record NoaaMetarRemarks(AutomatedStationType automatedStationType, Pressu
         addIfPresent(parts, ceiling.variableCeiling(), "variableCeiling", VariableCeiling::getSummary);
         addIfPresent(parts, ceiling.ceilingSecondSite(), "ceilingSecondSite", CeilingSecondSite::getSummary);
         addIfPresent(parts, ceiling.cloudBase(), "cloudBase", CloudBaseHeight::getSummary);
+        addIfPresent(parts, ceiling.ceilometer(), "ceilometer", CeilometerCloud::getSummary);
         if (!obscurationLayers.isEmpty()) {
             parts.add("obscurationLayers=" + obscurationLayers.stream().map(ObscurationLayer::getSummary).collect(Collectors.joining("; ")));
         }

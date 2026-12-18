@@ -669,7 +669,12 @@ class NoaaMetarParserRemarksRecoveryTest {
                 // Synthetic: rejected hail group surfaces whole in freeText
                 "METAR KJFK 121853Z 28016KT 10SM A3015 RMK GR 0 SLP210", "2026/10/08 17:00 MBSC 081700Z 12010KT 9999 VCSH SCT015 31/25 Q1011 RMK VCSH-NE",
                 // #193: QNH in mmHg and QFE in the remarks (Russian region)
-                "METAR UEEE 150000Z 29001MPS 9999 -SN SCT024 M30/M33 Q1024 R23/450160 NOSIG RMK QNH768 QFE759", "METAR UHPP 150300Z 28006MPS 9999 FEW050 02/M15 Q1007 R34L/CLRD62 NOSIG RMK MT OBSC QFE752/1003", "METAR UHPP 150300Z 28006MPS 9999 FEW050 02/M15 Q1007 NOSIG RMK QFE751/1002", "METAR UEEE 071800Z 29001MPS 0350 0250SW R23/1100U FG VV002 M41/M45 Q1034 R23/420159 NOSIG RMK QBB080 QNH776 QFE767",
+                "METAR UEEE 150000Z 29001MPS 9999 -SN SCT024 M30/M33 Q1024 R23/450160 NOSIG RMK QNH768 QFE759",
+                "METAR UHPP 150300Z 28006MPS 9999 FEW050 02/M15 Q1007 R34L/CLRD62 NOSIG RMK MT OBSC QFE752/1003",
+                "METAR UHPP 150300Z 28006MPS 9999 FEW050 02/M15 Q1007 NOSIG RMK QFE751/1002",
+                "METAR UEEE 071800Z 29001MPS 0350 0250SW R23/1100U FG VV002 M41/M45 Q1034 R23/420159 NOSIG RMK QBB080 QNH776 QFE767",
+                "METAR MKJP 141500Z 12020KT //// ////// 31/23 Q1013 RMK CLD FROM CEILOMETER RWY 30 SCT 3400FT",
+                "METAR MKJP 112300Z 11014KT //// ////// 31/24 Q1012 RMK CLD FROM CEILOMETER RWY 30 NCD",
                 // #225: Significant cloud type ACSL with a direction is not recognized
                 "METAR KTRK 211751Z 00000KT 10SM SCT120 M08/M09 A3009 RMK ACSL NE",
                 // #221: Temperature/dewpoint group rejected when dewpoint exceeds temperature; temperature lost
@@ -721,6 +726,7 @@ class NoaaMetarParserRemarksRecoveryTest {
             LOGGER.info("  surfaceVisibility: {}", data.getRemarks() != null ? data.getRemarks().surfaceVisibility() : "n/a");
             LOGGER.info("  twentyFourHourPrecipitation: {}", data.getRemarks() != null ? data.getRemarks().twentyFourHourPrecipitation() : "n/a");
             LOGGER.info("  ppGroupValue: {}", data.getRemarks() != null ? data.getRemarks().ppGroupValue() : "n/a");
+            LOGGER.info("  ceilometer: {}", data.getRemarks() != null ? data.getRemarks().ceilometer() : "n/a");
             LOGGER.info("  hailSize: {}", data.getRemarks() != null ? data.getRemarks().hailSize() : "n/a");
             LOGGER.info("  variableCeiling: {}", data.getRemarks() != null ? data.getRemarks().variableCeiling() : "n/a");
             LOGGER.info("  ceilingSecondSite: {}", data.getRemarks() != null ? data.getRemarks().ceilingSecondSite() : "n/a");

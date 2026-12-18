@@ -21,15 +21,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import weather.model.components.*;
-import weather.model.components.remark.ceilingremarks.CeilingRemarks;
-import weather.model.components.remark.ceilingremarks.CloudBaseHeight;
+import weather.model.components.remark.ceilingremarks.*;
 import weather.model.components.remark.maintenanceremarks.MaintenanceRemarks;
 import weather.model.components.remark.pressureremarks.AerodromePressure;
 import weather.model.components.remark.pressureremarks.PressureRemarks;
 import weather.model.components.remark.visibilityremarks.VisibilityRemarks;
 import weather.model.components.remark.windremarks.WindRemarks;
-import weather.model.components.remark.ceilingremarks.CeilingSecondSite;
-import weather.model.components.remark.ceilingremarks.VariableCeiling;
 import weather.model.components.remark.maintenanceremarks.AutomatedMaintenanceIndicator;
 import weather.model.components.remark.pressureremarks.PressureRapidChange;
 import weather.model.components.remark.pressureremarks.PressureTendency;
@@ -162,7 +159,10 @@ class NoaaMetarRemarksTest {
         Temperature temp = Temperature.of(22.2, 11.7);
         String freeText = "Text";
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(stationType, slp, temp, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, freeText);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(stationType, slp, temp, null, null, null, null, null,
+                null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, freeText);
 
         assertEquals(stationType, remarks.automatedStationType());
         assertEquals(slp, remarks.seaLevelPressure());
@@ -289,7 +289,11 @@ class NoaaMetarRemarksTest {
     void testRecordConstructorWithPeakWind() {
         PeakWind peakWind = new PeakWind(280, 32, 15, 30);
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, new WindRemarks(peakWind, null, null), null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, new WindRemarks(peakWind, null,
+                null), null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null,
+                null, null, null, null, null, null);
 
         assertEquals(peakWind, remarks.peakWind());
         assertNull(remarks.windShift());
@@ -299,7 +303,11 @@ class NoaaMetarRemarksTest {
     void testRecordConstructorWithWindShift() {
         WindShift windShift = new WindShift(15, 30, true);
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, new WindRemarks(null, windShift, null), null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, new WindRemarks(null, windShift, null),
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null,
+                null, null);
 
         assertNull(remarks.peakWind());
         assertEquals(windShift, remarks.windShift());
@@ -463,7 +471,9 @@ class NoaaMetarRemarksTest {
     @Test
     @DisplayName("Should include multiple windsAtLocation with semicolon separator in toString()")
     void testToString_MultipleWindsAtLocation() {
-        NoaaMetarRemarks remarks = NoaaMetarRemarks.builder().updateWind(w -> w.addWindAtLocation(WindAtLocation.atRunway("32", Wind.variable(1, "KT")))).updateWind(w -> w.addWindAtLocation(WindAtLocation.atAltitude(1119, Wind.variable(3, "KT")))).build();
+        NoaaMetarRemarks remarks = NoaaMetarRemarks.builder().updateWind(w ->
+                w.addWindAtLocation(WindAtLocation.atRunway("32", Wind.variable(1, "KT")))).updateWind(w ->
+                w.addWindAtLocation(WindAtLocation.atAltitude(1119, Wind.variable(3, "KT")))).build();
 
         String str = remarks.toString();
         assertThat(str).contains("windsAtLocation=").contains(";").contains("RWY 32").contains("1119ft");
@@ -615,7 +625,11 @@ class NoaaMetarRemarksTest {
         Visibility max = Visibility.statuteMiles(3.0);
         VariableVisibility varVis = new VariableVisibility(min, max, "NE", null);
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, new VisibilityRemarks(null, null, varVis), null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null,
+                new VisibilityRemarks(null, null, varVis), null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null,
+                null, null, null, null, null, null);
 
         assertEquals(varVis, remarks.variableVisibility());
         assertNull(remarks.peakWind());
@@ -775,7 +789,11 @@ class NoaaMetarRemarksTest {
     void testRecordConstructorWithSurfaceVisibility() {
         Visibility surfaceVis = Visibility.statuteMiles(0.25);
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, new VisibilityRemarks(null, surfaceVis, null), null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null,
+                new VisibilityRemarks(null, surfaceVis, null), null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null,
+                null, null, null, null, null, null);
 
         assertNull(remarks.towerVisibility());
         assertEquals(surfaceVis, remarks.surfaceVisibility());
@@ -787,7 +805,11 @@ class NoaaMetarRemarksTest {
         Visibility towerVis = Visibility.statuteMiles(2.0);
         Visibility surfaceVis = Visibility.statuteMiles(1.0);
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, new VisibilityRemarks(towerVis, surfaceVis, null), null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null,
+                new VisibilityRemarks(towerVis, surfaceVis, null), null, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null,
+                null, null, null, null, null);
 
         assertEquals(towerVis, remarks.towerVisibility());
         assertEquals(surfaceVis, remarks.surfaceVisibility());
@@ -953,7 +975,10 @@ class NoaaMetarRemarksTest {
     void testRecordConstructorWithHourlyPrecipitation() {
         PrecipitationAmount hourly = PrecipitationAmount.fromEncoded("0015", 1);
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null, null, null, hourly, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null,
+                null, null, null, hourly, null, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null);
 
         assertEquals(hourly, remarks.hourlyPrecipitation());
         assertNull(remarks.sixHourPrecipitation());
@@ -965,7 +990,10 @@ class NoaaMetarRemarksTest {
     void testRecordConstructorWithSixHourPrecipitation() {
         PrecipitationAmount sixHour = PrecipitationAmount.fromEncoded("0025", 6);
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null, null, null, null, null, sixHour, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null,
+                null, null, null, null, sixHour, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null);
 
         assertNull(remarks.hourlyPrecipitation());
         assertEquals(sixHour, remarks.sixHourPrecipitation());
@@ -977,7 +1005,10 @@ class NoaaMetarRemarksTest {
     void testRecordConstructorWithTwentyFourHourPrecipitation() {
         PrecipitationAmount twentyFourHour = PrecipitationAmount.fromEncoded("0125", 24);
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null, null, null, null, null, null, twentyFourHour, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null,
+                null, null, null, null, null, twentyFourHour, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null);
 
         assertNull(remarks.hourlyPrecipitation());
         assertNull(remarks.sixHourPrecipitation());
@@ -991,7 +1022,10 @@ class NoaaMetarRemarksTest {
         PrecipitationAmount sixHour = PrecipitationAmount.fromEncoded("0025", 6);
         PrecipitationAmount twentyFourHour = PrecipitationAmount.fromEncoded("0125", 24);
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null, null, null, hourly, null, sixHour, twentyFourHour, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null,
+                null, null, hourly, null, sixHour, twentyFourHour, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null);
 
         assertEquals(hourly, remarks.hourlyPrecipitation());
         assertEquals(sixHour, remarks.sixHourPrecipitation());
@@ -1192,7 +1226,11 @@ class NoaaMetarRemarksTest {
     void testRecordConstructorWithHailSize() {
         HailSize hailSize = HailSize.inches(1.75);
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null, null, null, null, null, null, null, hailSize, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null,
+                null, null, null, null, null, null, null, hailSize,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null,
+                null, null, null);
 
         assertEquals(hailSize, remarks.hailSize());
     }
@@ -1200,7 +1238,11 @@ class NoaaMetarRemarksTest {
     @Test
     @DisplayName("Should create remarks with null hailSize via record constructor")
     void testRecordConstructorWithNullHailSize() {
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null,
+                null, null, null);
 
         assertNull(remarks.hailSize());
         assertTrue(remarks.isEmpty());
@@ -1363,7 +1405,11 @@ class NoaaMetarRemarksTest {
     void testRecordConstructorWithSingleThunderstormLocation() {
         ThunderstormLocation location = ThunderstormLocation.of("TS", "SE");
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, List.of(location), null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, List.of(location), null, null, null, null, null, null,
+                null, null, null, null, null, null,
+                null, null, null);
 
         assertEquals(1, remarks.thunderstormLocations().size());
         assertEquals(location, remarks.thunderstormLocations().get(0));
@@ -1375,7 +1421,10 @@ class NoaaMetarRemarksTest {
         ThunderstormLocation location1 = ThunderstormLocation.of("TS", "SE");
         ThunderstormLocation location2 = ThunderstormLocation.of("CB", "W");
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, List.of(location1, location2), null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, List.of(location1, location2), null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null);
 
         assertEquals(2, remarks.thunderstormLocations().size());
         assertEquals(location1, remarks.thunderstormLocations().get(0));
@@ -1678,7 +1727,11 @@ class NoaaMetarRemarksTest {
     void testRecordConstructorWithSingleWeatherEvent() {
         WeatherEvent event = new WeatherEvent("RA", null, null, 5, null, null);
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null, null, null, null, null, null, null, null, List.of(event), null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                List.of(event), null, null, null, null, null, null, null,
+                null, null, null, null, null, null,
+                null, null, null);
 
         assertEquals(1, remarks.weatherEvents().size());
         assertEquals(event, remarks.weatherEvents().get(0));
@@ -1690,7 +1743,11 @@ class NoaaMetarRemarksTest {
         WeatherEvent event1 = new WeatherEvent("RA", null, null, 5, null, 30);
         WeatherEvent event2 = new WeatherEvent("SN", null, null, 30, null, null);
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null, null, null, null, null, null, null, null, List.of(event1, event2), null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                List.of(event1, event2), null, null, null, null, null, null, null,
+                null, null, null, null, null, null,
+                null, null, null);
 
         assertEquals(2, remarks.weatherEvents().size());
         assertEquals(event1, remarks.weatherEvents().get(0));
@@ -1913,7 +1970,8 @@ class NoaaMetarRemarksTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"OHD, Overhead, 'Overhead qualifier'", "VC, 'In vicinity', 'In vicinity qualifier'", "DSNT, Distant, 'Distant qualifier'", "DSIPTD, Dissipated, 'Dissipated qualifier'", "TOP, 'At or above level', 'At or above level qualifier'", "TR, 'At all quadrants', 'At all quadrants qualifier'"})
+    @CsvSource({"OHD, Overhead, 'Overhead qualifier'", "VC, 'In vicinity', 'In vicinity qualifier'", "DSNT, Distant, 'Distant qualifier'",
+            "DSIPTD, Dissipated, 'Dissipated qualifier'", "TOP, 'At or above level', 'At or above level qualifier'", "TR, 'At all quadrants', 'At all quadrants qualifier'"})
     @DisplayName("Should generate correct description for all location qualifiers")
     void testGetSummary_AllLocationQualifiers(String qualifier, String expectedDescription, String scenario) {
         ThunderstormLocation location = new ThunderstormLocation("TS", qualifier, null, null);
@@ -2001,7 +2059,11 @@ class NoaaMetarRemarksTest {
     void testRecordConstructorWithPressureTendency() {
         PressureTendency tendency = PressureTendency.of(7, 4.5);
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, new PressureRemarks(tendency, null), null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, new PressureRemarks(tendency, null), null,
+                null, null, null, null, null, null,
+                null, null, null, null, null, null);
 
         assertEquals(tendency, remarks.pressureTendency());
     }
@@ -2009,7 +2071,11 @@ class NoaaMetarRemarksTest {
     @Test
     @DisplayName("Should create remarks with null pressureTendency via record constructor")
     void testRecordConstructorWithNullPressureTendency() {
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null,
+                null, null, null);
 
         assertNull(remarks.pressureTendency());
         assertTrue(remarks.isEmpty());
@@ -2772,7 +2838,11 @@ class NoaaMetarRemarksTest {
     void testRecordConstructorWithSingleLightningRemark() {
         LightningRemark remark = new LightningRemark(LightningFrequency.OCCASIONAL, List.of("IC"), "DSNT", List.of(new DirectionSegment(List.of("N"))), false);
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, List.of(remark), null, null);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null,
+                List.of(remark), null, null);
 
         assertEquals(1, remarks.lightningRemarks().size());
         assertEquals(remark, remarks.lightningRemarks().get(0));
@@ -3518,7 +3588,9 @@ class NoaaMetarRemarksTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"CU, Cumulus", "TCU, Towering Cumulus", "CF, Cumuliform", "ST, Stratus", "SC, Stratocumulus", "SF, Stratiform", "NS, Nimbostratus", "AS, Altostratus", "AC, Altocumulus", "CS, Cirrostratus", "CC, Cirrocumulus", "CI, Cirrus", "ACC, Altocumulus Castellanus", "ACSL, Altocumulus Standing Lenticular Cloud", "SCSL, Stratocumulus Standing Lenticular Cloud", "CCSL, Cirrocumulus Standing Lenticular Cloud", "CBMAM, Cumulonimbus Mammatus"})
+    @CsvSource({"CU, Cumulus", "TCU, Towering Cumulus", "CF, Cumuliform", "ST, Stratus", "SC, Stratocumulus", "SF, Stratiform", "NS, Nimbostratus", "AS, Altostratus",
+            "AC, Altocumulus", "CS, Cirrostratus", "CC, Cirrocumulus", "CI, Cirrus", "ACC, Altocumulus Castellanus", "ACSL, Altocumulus Standing Lenticular Cloud",
+            "SCSL, Stratocumulus Standing Lenticular Cloud", "CCSL, Cirrocumulus Standing Lenticular Cloud", "CBMAM, Cumulonimbus Mammatus"})
     @DisplayName("Should generate correct description for all cloud type codes")
     void testGetCloudTypeDescription_AllCodes(String code, String expectedDescription) {
         CloudType cloudType = CloudType.of(code, 1);
@@ -4089,6 +4161,7 @@ class NoaaMetarRemarksTest {
         VariableCeiling variableCeiling = VariableCeiling.fromHundreds(5, 10);
         CeilingSecondSite ceilingSecondSite = CeilingSecondSite.fromHundreds(2, "RY11");
         CloudBaseHeight cloudBase = CloudBaseHeight.ofMetres(150);
+        CeilometerCloud ceilometer = CeilometerCloud.noCloudDetected("30");
         List<ObscurationLayer> obscurationLayers = List.of(ObscurationLayer.fromHundreds("FEW", "FG", 0), ObscurationLayer.fromHundreds("SCT", "FU", 10));
         List<CloudType> cloudTypes = List.of(CloudType.of("SC", 1), CloudType.withLocation("AC", "TR"));
         Visibility towerVis = Visibility.statuteMiles(1.5);
@@ -4120,14 +4193,28 @@ class NoaaMetarRemarksTest {
         List<AutomatedMaintenanceIndicator> automatedMaintenanceIndicators = List.of(AutomatedMaintenanceIndicator.of("TSNO"), AutomatedMaintenanceIndicator.of("VISNO", "RWY06"));
         Boolean maintenanceRequired = true;
         ObservationProgramStatus observationProgramStatus = ObservationProgramStatus.of(true, 26, 12, 0, null);
-        List<LightningRemark> lightningRemarks = List.of(new LightningRemark(LightningFrequency.OCCASIONAL, List.of("IC"), "DSNT", List.of(new DirectionSegment(List.of("N"))), false), new LightningRemark(LightningFrequency.FREQUENT, List.of("CC", "CG"), "VC", List.of(new DirectionSegment(List.of("SE", "S"))), false));
-        PredominantCloudTypes predominantCloudTypes = new PredominantCloudTypes(LowCloudType.CUMULONIMBUS_CALVUS, MiddleCloudType.ALTOCUMULUS_MULTI_LEVEL_OR_WITH_ALTOSTRATUS_OR_OPACUS, HighCloudType.CIRROSTRATUS_NOT_INVADING_NOT_COVERING);
+        List<LightningRemark> lightningRemarks = List.of(new LightningRemark(LightningFrequency.OCCASIONAL, List.of("IC"), "DSNT",
+                List.of(new DirectionSegment(List.of("N"))), false), new LightningRemark(LightningFrequency.FREQUENT,
+                List.of("CC", "CG"), "VC", List.of(new DirectionSegment(List.of("SE", "S"))), false));
+        PredominantCloudTypes predominantCloudTypes = new PredominantCloudTypes(LowCloudType.CUMULONIMBUS_CALVUS, MiddleCloudType.ALTOCUMULUS_MULTI_LEVEL_OR_WITH_ALTOSTRATUS_OR_OPACUS,
+                HighCloudType.CIRROSTRATUS_NOT_INVADING_NOT_COVERING);
         String freeText = "Additional remarks";
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(stationType, slp, temp, new WindRemarks(peakWind, windShift, windsAtLocation), directionalWeather, new VisibilityRemarks(towerVis, surfaceVis, varVis), new CeilingRemarks(variableCeiling, ceilingSecondSite, cloudBase), obscurationLayers, cloudTypes, hourly, ppGroupValue, sixHour, twentyFourHour, hailSize, weatherEvents, thunderstormLocations, exceptDirections, new PressureRemarks(tendency, pressureRapidChange), icing, secondaryAltimeter, qfe, sixHourMaxTemp, sixHourMinTemp, twentyFourHourMaxTemp, twentyFourHourMinTemp, densityAltitudeFeet, new MaintenanceRemarks(automatedMaintenanceIndicators, maintenanceRequired), observationProgramStatus, lightningRemarks, predominantCloudTypes, freeText);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(stationType, slp, temp, new WindRemarks(peakWind, windShift, windsAtLocation), directionalWeather,
+                new VisibilityRemarks(towerVis, surfaceVis, varVis), new CeilingRemarks(variableCeiling, ceilingSecondSite, cloudBase, ceilometer), obscurationLayers,
+                cloudTypes, hourly, ppGroupValue, sixHour, twentyFourHour, hailSize, weatherEvents, thunderstormLocations, exceptDirections, new PressureRemarks(tendency,
+                pressureRapidChange), icing, secondaryAltimeter, qfe, sixHourMaxTemp, sixHourMinTemp, twentyFourHourMaxTemp, twentyFourHourMinTemp, densityAltitudeFeet,
+                new MaintenanceRemarks(automatedMaintenanceIndicators, maintenanceRequired), observationProgramStatus, lightningRemarks, predominantCloudTypes, freeText);
 
-        // Verify first 20 fields
-        assertAll("First half of fields should be correctly set", () -> assertEquals(stationType, remarks.automatedStationType()), () -> assertEquals(slp, remarks.seaLevelPressure()), () -> assertEquals(temp, remarks.preciseTemperature()), () -> assertEquals(11.7, remarks.preciseTemperature().dewpointCelsius()), () -> assertEquals(peakWind, remarks.peakWind()), () -> assertEquals(windShift, remarks.windShift()), () -> assertEquals(windsAtLocation, remarks.windsAtLocation()), () -> assertEquals(directionalWeather, remarks.directionalWeather()), () -> assertEquals(varVis, remarks.variableVisibility()), () -> assertEquals(variableCeiling, remarks.variableCeiling()), () -> assertEquals(ceilingSecondSite, remarks.ceilingSecondSite()), () -> assertEquals(cloudBase, remarks.cloudBase()), () -> assertEquals(obscurationLayers, remarks.obscurationLayers()), () -> assertEquals(cloudTypes, remarks.cloudTypes()), () -> assertEquals(towerVis, remarks.towerVisibility()), () -> assertEquals(surfaceVis, remarks.surfaceVisibility()), () -> assertEquals(hourly, remarks.hourlyPrecipitation()), () -> assertEquals(ppGroupValue, remarks.ppGroupValue()), () -> assertEquals(sixHour, remarks.sixHourPrecipitation()), () -> assertEquals(twentyFourHour, remarks.twentyFourHourPrecipitation()));
+        // Verify first 21 fields
+        assertAll("First half of fields should be correctly set", () -> assertEquals(stationType, remarks.automatedStationType()), () -> assertEquals(slp, remarks.seaLevelPressure()),
+                () -> assertEquals(temp, remarks.preciseTemperature()), () -> assertEquals(11.7, remarks.preciseTemperature().dewpointCelsius()), () -> assertEquals(peakWind, remarks.peakWind()),
+                () -> assertEquals(windShift, remarks.windShift()), () -> assertEquals(windsAtLocation, remarks.windsAtLocation()), () -> assertEquals(directionalWeather, remarks.directionalWeather()),
+                () -> assertEquals(varVis, remarks.variableVisibility()), () -> assertEquals(variableCeiling, remarks.variableCeiling()), () -> assertEquals(ceilingSecondSite, remarks.ceilingSecondSite()),
+                () -> assertEquals(cloudBase, remarks.cloudBase()), () -> assertEquals(ceilometer, remarks.ceilometer()), () -> assertEquals(obscurationLayers, remarks.obscurationLayers()),
+                () -> assertEquals(cloudTypes, remarks.cloudTypes()), () -> assertEquals(towerVis, remarks.towerVisibility()), () -> assertEquals(surfaceVis, remarks.surfaceVisibility()),
+                () -> assertEquals(hourly, remarks.hourlyPrecipitation()), () -> assertEquals(ppGroupValue, remarks.ppGroupValue()), () -> assertEquals(sixHour, remarks.sixHourPrecipitation()),
+                () -> assertEquals(twentyFourHour, remarks.twentyFourHourPrecipitation()));
     }
 
     @Test
@@ -4146,6 +4233,7 @@ class NoaaMetarRemarksTest {
         VariableCeiling variableCeiling = VariableCeiling.fromHundreds(5, 10);
         CeilingSecondSite ceilingSecondSite = CeilingSecondSite.fromHundreds(2, "RY11");
         CloudBaseHeight cloudBase = CloudBaseHeight.ofMetres(150);
+        CeilometerCloud ceilometer = CeilometerCloud.noCloudDetected("30");
         List<ObscurationLayer> obscurationLayers = List.of(ObscurationLayer.fromHundreds("FEW", "FG", 0), ObscurationLayer.fromHundreds("SCT", "FU", 10));
         List<CloudType> cloudTypes = List.of(CloudType.of("SC", 1), CloudType.withLocation("AC", "TR"));
         Visibility towerVis = Visibility.statuteMiles(1.5);
@@ -4177,13 +4265,27 @@ class NoaaMetarRemarksTest {
         List<AutomatedMaintenanceIndicator> automatedMaintenanceIndicators = List.of(AutomatedMaintenanceIndicator.of("TSNO"), AutomatedMaintenanceIndicator.of("VISNO", "RWY06"));
         Boolean maintenanceRequired = true;
         ObservationProgramStatus observationProgramStatus = ObservationProgramStatus.of(true, 26, 12, 0, null);
-        List<LightningRemark> lightningRemarks = List.of(new LightningRemark(LightningFrequency.OCCASIONAL, List.of("IC"), "DSNT", List.of(new DirectionSegment(List.of("N"))), false), new LightningRemark(LightningFrequency.FREQUENT, List.of("CC", "CG"), "VC", List.of(new DirectionSegment(List.of("SE", "S"))), false));
-        PredominantCloudTypes predominantCloudTypes = new PredominantCloudTypes(LowCloudType.CUMULONIMBUS_CALVUS, MiddleCloudType.ALTOCUMULUS_MULTI_LEVEL_OR_WITH_ALTOSTRATUS_OR_OPACUS, HighCloudType.CIRROSTRATUS_NOT_INVADING_NOT_COVERING);
+        List<LightningRemark> lightningRemarks = List.of(new LightningRemark(LightningFrequency.OCCASIONAL, List.of("IC"), "DSNT",
+                List.of(new DirectionSegment(List.of("N"))), false), new LightningRemark(LightningFrequency.FREQUENT, List.of("CC", "CG"), "VC",
+                List.of(new DirectionSegment(List.of("SE", "S"))), false));
+        PredominantCloudTypes predominantCloudTypes = new PredominantCloudTypes(LowCloudType.CUMULONIMBUS_CALVUS, MiddleCloudType.ALTOCUMULUS_MULTI_LEVEL_OR_WITH_ALTOSTRATUS_OR_OPACUS,
+                HighCloudType.CIRROSTRATUS_NOT_INVADING_NOT_COVERING);
         String freeText = "Additional remarks";
 
-        NoaaMetarRemarks remarks = new NoaaMetarRemarks(stationType, slp, temp, new WindRemarks(peakWind, windShift, windsAtLocation), directionalWeather, new VisibilityRemarks(towerVis, surfaceVis, varVis), new CeilingRemarks(variableCeiling, ceilingSecondSite, cloudBase), obscurationLayers, cloudTypes, hourly, ppGroupValue, sixHour, twentyFourHour, hailSize, weatherEvents, thunderstormLocations, exceptDirections, new PressureRemarks(tendency, pressureRapidChange), icing, secondaryAltimeter, qfe, sixHourMaxTemp, sixHourMinTemp, twentyFourHourMaxTemp, twentyFourHourMinTemp, densityAltitudeFeet, new MaintenanceRemarks(automatedMaintenanceIndicators, maintenanceRequired), observationProgramStatus, lightningRemarks, predominantCloudTypes, freeText);
+        NoaaMetarRemarks remarks = new NoaaMetarRemarks(stationType, slp, temp, new WindRemarks(peakWind, windShift, windsAtLocation), directionalWeather, new VisibilityRemarks(towerVis,
+                surfaceVis, varVis), new CeilingRemarks(variableCeiling, ceilingSecondSite, cloudBase, ceilometer), obscurationLayers, cloudTypes, hourly, ppGroupValue, sixHour,
+                twentyFourHour, hailSize, weatherEvents, thunderstormLocations, exceptDirections, new PressureRemarks(tendency, pressureRapidChange), icing, secondaryAltimeter, qfe,
+                sixHourMaxTemp, sixHourMinTemp, twentyFourHourMaxTemp, twentyFourHourMinTemp, densityAltitudeFeet, new MaintenanceRemarks(automatedMaintenanceIndicators, maintenanceRequired),
+                observationProgramStatus, lightningRemarks, predominantCloudTypes, freeText);
 
         // Verify remaining 20 fields
-        assertAll("Second half of fields should be correctly set", () -> assertEquals(hailSize, remarks.hailSize()), () -> assertEquals(weatherEvents, remarks.weatherEvents()), () -> assertEquals(thunderstormLocations, remarks.thunderstormLocations()), () -> assertEquals(exceptDirections, remarks.exceptDirections()), () -> assertEquals(tendency, remarks.pressureTendency()), () -> assertEquals(pressureRapidChange, remarks.pressureRapidChange()), () -> assertEquals(icing, remarks.icing()), () -> assertEquals(secondaryAltimeter, remarks.secondaryAltimeter()), () -> assertEquals(qfe, remarks.qfe()), () -> assertEquals(sixHourMaxTemp, remarks.sixHourMaxTemperature()), () -> assertEquals(sixHourMinTemp, remarks.sixHourMinTemperature()), () -> assertEquals(twentyFourHourMaxTemp, remarks.twentyFourHourMaxTemperature()), () -> assertEquals(twentyFourHourMinTemp, remarks.twentyFourHourMinTemperature()), () -> assertEquals(densityAltitudeFeet, remarks.densityAltitudeFeet()), () -> assertEquals(automatedMaintenanceIndicators, remarks.automatedMaintenanceIndicators()), () -> assertEquals(maintenanceRequired, remarks.maintenanceRequired()), () -> assertEquals(observationProgramStatus, remarks.observationProgramStatus()), () -> assertEquals(lightningRemarks, remarks.lightningRemarks()), () -> assertEquals(predominantCloudTypes, remarks.predominantCloudTypes()), () -> assertEquals(freeText, remarks.freeText()));
+        assertAll("Second half of fields should be correctly set", () -> assertEquals(hailSize, remarks.hailSize()), () -> assertEquals(weatherEvents, remarks.weatherEvents()),
+                () -> assertEquals(thunderstormLocations, remarks.thunderstormLocations()), () -> assertEquals(exceptDirections, remarks.exceptDirections()), () -> assertEquals(tendency, remarks.pressureTendency()),
+                () -> assertEquals(pressureRapidChange, remarks.pressureRapidChange()), () -> assertEquals(icing, remarks.icing()), () -> assertEquals(secondaryAltimeter, remarks.secondaryAltimeter()),
+                () -> assertEquals(qfe, remarks.qfe()), () -> assertEquals(sixHourMaxTemp, remarks.sixHourMaxTemperature()), () -> assertEquals(sixHourMinTemp, remarks.sixHourMinTemperature()),
+                () -> assertEquals(twentyFourHourMaxTemp, remarks.twentyFourHourMaxTemperature()), () -> assertEquals(twentyFourHourMinTemp, remarks.twentyFourHourMinTemperature()),
+                () -> assertEquals(densityAltitudeFeet, remarks.densityAltitudeFeet()), () -> assertEquals(automatedMaintenanceIndicators, remarks.automatedMaintenanceIndicators()),
+                () -> assertEquals(maintenanceRequired, remarks.maintenanceRequired()), () -> assertEquals(observationProgramStatus, remarks.observationProgramStatus()),
+                () -> assertEquals(lightningRemarks, remarks.lightningRemarks()), () -> assertEquals(predominantCloudTypes, remarks.predominantCloudTypes()), () -> assertEquals(freeText, remarks.freeText()));
     }
 }

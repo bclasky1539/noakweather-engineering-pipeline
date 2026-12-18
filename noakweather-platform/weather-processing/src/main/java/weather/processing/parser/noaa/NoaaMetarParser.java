@@ -21,9 +21,7 @@ import weather.model.NoaaMetarData;
 import weather.model.NoaaWeatherData;
 import weather.model.components.*;
 import weather.model.components.remark.*;
-import weather.model.components.remark.ceilingremarks.CeilingSecondSite;
-import weather.model.components.remark.ceilingremarks.CloudBaseHeight;
-import weather.model.components.remark.ceilingremarks.VariableCeiling;
+import weather.model.components.remark.ceilingremarks.*;
 import weather.model.components.remark.maintenanceremarks.AutomatedMaintenanceIndicator;
 import weather.model.components.remark.pressureremarks.PressureRapidChange;
 import weather.model.components.remark.pressureremarks.PressureTendency;
@@ -120,7 +118,9 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * the unparsed list and parsing continues. The section stops at the trend
      * (TEMPO, BECMG, ...), which stays unparsed. All of it ends up in unparsedMainBody.
      */
-    private static final SectionPolicy MAIN_BODY_POLICY = SectionPolicy.of(SectionPolicy.Scheduling.FIRST_MATCH_RESTART, SectionPolicy.RejectedText.MOVE_TO_UNPARSED, SectionPolicy.UnrecognizedToken.SKIP_TO_UNPARSED).withBoundary(text -> METAR_TREND_START_PATTERN.matcher(text).find());
+    private static final SectionPolicy MAIN_BODY_POLICY = SectionPolicy.of(SectionPolicy.Scheduling.FIRST_MATCH_RESTART,
+            SectionPolicy.RejectedText.MOVE_TO_UNPARSED,
+            SectionPolicy.UnrecognizedToken.SKIP_TO_UNPARSED).withBoundary(text -> METAR_TREND_START_PATTERN.matcher(text).find());
     private static final String MAIN_BODY_SECTION = "METAR main body";
 
     /**
@@ -128,7 +128,8 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * per pass until a pass makes no progress; a rejected group stays in place; a
      * token no handler recognizes is skipped to freeText and parsing carries on.
      */
-    private static final SectionPolicy REMARKS_POLICY = SectionPolicy.of(SectionPolicy.Scheduling.PASSES, SectionPolicy.RejectedText.KEEP, SectionPolicy.UnrecognizedToken.SKIP_TO_UNPARSED);
+    private static final SectionPolicy REMARKS_POLICY = SectionPolicy.of(SectionPolicy.Scheduling.PASSES,
+            SectionPolicy.RejectedText.KEEP, SectionPolicy.UnrecognizedToken.SKIP_TO_UNPARSED);
     private static final String REMARKS_SECTION = "METAR remarks";
 
     // Main body and remark groups, run through the shared group parsing engine
@@ -239,9 +240,16 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @return the handlers, in order
      */
     private static List<GroupHandler<NoaaMetarParser>> createMainBodyHandlers() {
-        List<GroupHandler<NoaaMetarParser>> handlers = new ArrayList<>(List.of(PatternGroupHandler.single("reportType", REPORT_TYPE_PATTERN, NoaaMetarParser::handleReportType), PatternGroupHandler.consumeOnly("monthDayYear", MONTH_DAY_YEAR_PATTERN), PatternGroupHandler.single("station", STATION_DAY_TIME_VALTMPER_PATTERN, NoaaMetarParser::handleStationAndObsTime), PatternGroupHandler.consumeOnly("handleStationAndIssueTime", STATION_AND_ISSUE_TIME_PATTERN), PatternGroupHandler.single("reportModifier", REPORT_MODIFIER_PATTERN, NoaaMetarParser::handleReportModifier)));
+        List<GroupHandler<NoaaMetarParser>> handlers = new ArrayList<>(List.of(PatternGroupHandler.single("reportType",
+                        REPORT_TYPE_PATTERN, NoaaMetarParser::handleReportType),
+                PatternGroupHandler.consumeOnly("monthDayYear", MONTH_DAY_YEAR_PATTERN),
+                PatternGroupHandler.single("station", STATION_DAY_TIME_VALTMPER_PATTERN, NoaaMetarParser::handleStationAndObsTime),
+                PatternGroupHandler.consumeOnly("handleStationAndIssueTime", STATION_AND_ISSUE_TIME_PATTERN),
+                PatternGroupHandler.single("reportModifier", REPORT_MODIFIER_PATTERN, NoaaMetarParser::handleReportModifier)));
         handlers.addAll(conditionHandlers());
-        handlers.addAll(List.of(PatternGroupHandler.single(TEMP_DEWPOINT_HANDLER, TEMP_DEWPOINT_PATTERN, NoaaMetarParser::handleTempDewpoint), PatternGroupHandler.single("altimeter", ALTIMETER_PATTERN, NoaaMetarParser::handleAltimeter), PatternGroupHandler.single("noSigChange", NO_SIG_CHANGE_PATTERN, NoaaMetarParser::handleNoSigChange)));
+        handlers.addAll(List.of(PatternGroupHandler.single(TEMP_DEWPOINT_HANDLER, TEMP_DEWPOINT_PATTERN, NoaaMetarParser::handleTempDewpoint),
+                PatternGroupHandler.single("altimeter", ALTIMETER_PATTERN, NoaaMetarParser::handleAltimeter),
+                PatternGroupHandler.single("noSigChange", NO_SIG_CHANGE_PATTERN, NoaaMetarParser::handleNoSigChange)));
         return handlers;
     }
 
@@ -564,7 +572,8 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         weatherData.addRunwayVisualRange(rvr);
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("RVR: Runway {}, Visual Range: {}, Variable: {}-{}, Prefix: {}, Trend: {}, Unit: {}", runwayName, range.visualRange(), range.variableLow(), range.variableHigh(), prefix, trend, unit);
+            LOGGER.debug("RVR: Runway {}, Visual Range: {}, Variable: {}-{}, Prefix: {}, Trend: {}, Unit: {}",
+                    runwayName, range.visualRange(), range.variableLow(), range.variableHigh(), prefix, trend, unit);
         }
     }
 
@@ -583,7 +592,8 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         }
 
         String runwayName = matcher.group("name");
-        RunwayState state = matcher.group("clrd") != null ? RunwayState.clearedFromCode(runwayName, matcher.group("friction")) : RunwayState.fromCodes(runwayName, matcher.group("deposit"), matcher.group("extent"), matcher.group("depth"), matcher.group("friction"));
+        RunwayState state = matcher.group("clrd") != null ? RunwayState.clearedFromCode(runwayName, matcher.group("friction")) : RunwayState.fromCodes(runwayName,
+                matcher.group("deposit"), matcher.group("extent"), matcher.group("depth"), matcher.group("friction"));
         weatherData.addRunwayState(state);
         LOGGER.debug("Runway state: {}", state);
     }
@@ -633,7 +643,8 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
             weatherData.setMinimumVisibility(minimum);
 
             if (meters >= prevailingVisibilityMeters) {
-                recordWarning(MAIN_BODY_SECTION, MINIMUM_VISIBILITY_HANDLER, text, "MinimumVisibility.distanceValue", String.valueOf(meters), "Minimum visibility not below prevailing visibility (" + prevailingVisibilityMeters + " m)");
+                recordWarning(MAIN_BODY_SECTION, MINIMUM_VISIBILITY_HANDLER, text, "MinimumVisibility.distanceValue",
+                        String.valueOf(meters), "Minimum visibility not below prevailing visibility (" + prevailingVisibilityMeters + " m)");
             }
 
             LOGGER.debug("Minimum visibility: {}", minimum.getSummary());
@@ -705,7 +716,8 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
         // Only create Temperature object if we have at least temperature
         if (temperatureCelsius != null) {
-            Temperature temperature = applyDewpointTolerance(Temperature.ofCurrent(temperatureCelsius, dewpointCelsius), MAIN_BODY_SECTION, TEMP_DEWPOINT_HANDLER, matcher.group(0).trim());
+            Temperature temperature = applyDewpointTolerance(Temperature.ofCurrent(temperatureCelsius, dewpointCelsius),
+                    MAIN_BODY_SECTION, TEMP_DEWPOINT_HANDLER, matcher.group(0).trim());
             conditionsBuilder.temperature(temperature);
 
             LOGGER.debug("Temperature: {}°C, Dewpoint: {}°C", temperature.celsius(), temperature.dewpointCelsius() != null ? temperature.dewpointCelsius() : "N/A");
@@ -810,7 +822,41 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
      * @return the remark handlers, in run order
      */
     private List<GroupHandler<NoaaMetarRemarks.Builder>> createRemarkHandlers() {
-        return List.of(GroupHandler.textStep("automated station type", this::handleAutomatedStationType), GroupHandler.textStep("sea level pressure", this::handleSeaLevelPressureSequential), GroupHandler.textStep(HOURLY_TEMPERATURE_HANDLER, this::handleHourlyTemperatureSequential), GroupHandler.textStep("peak wind", this::handlePeakWindSequential), GroupHandler.textStep("wind shift", this::handleWindShiftSequential), GroupHandler.textStep("wind-at-location", this::handleWindAtLocationSequential), GroupHandler.textStep("variable visibility", this::handleVariableVisibilitySequential), GroupHandler.textStep("variable ceiling", this::handleVariableCeilingSequential), GroupHandler.textStep("ceiling second site", this::handleCeilingSecondSiteSequential), GroupHandler.textStep("obscuration", this::handleObscurationSequential), GroupHandler.textStep("lightning", this::handleLightningSequential), GroupHandler.textStep("thunderstorm location", this::handleThunderstormLocationSequential), GroupHandler.textStep("cloud type", this::handleCloudTypeSequential), GroupHandler.textStep("tower/surface visibility", this::handleTowerSurfaceVisibilitySequential), GroupHandler.textStep("hourly precipitation", this::handleHourlyPrecipitationSequential), GroupHandler.textStep("PP group", this::handlePpGroupSequential), GroupHandler.textStep("predominant cloud type", this::handlePredominantCloudTypeSequential), GroupHandler.textStep("multi-hour precipitation", this::handleMultiHourPrecipitationSequential), GroupHandler.textStep("hail size", this::handleHailSizeSequential), GroupHandler.textStep("weather events", this::handleWeatherEventsSequential), GroupHandler.textStep("pressure tendency", this::handlePressureTendencySequential), GroupHandler.textStep("pressure rapid change", this::handlePressureRapidChangeSequential), GroupHandler.textStep("icing", this::handleIcingSequential), GroupHandler.textStep("6-hour max/min temperature", this::handle6HourMaxMinTemperatureSequential), GroupHandler.textStep("24-hour max/min temperature", this::handle24HourMaxMinTemperatureSequential), GroupHandler.textStep("density altitude", this::handleDensityAltitudeSequential), GroupHandler.textStep("automated maintenance", this::handleAutomatedMaintenanceSequential), GroupHandler.textStep("secondary altimeter", this::handleSecondaryAltimeterSequential), GroupHandler.textStep("QBB", this::handleQbbSequential), GroupHandler.textStep("QFE", this::handleQfeSequential), GroupHandler.textStep("directional weather", this::handleDirectionalWeatherSequential), GroupHandler.textStep("observation program status", this::handleObservationProgramStatusSequential), GroupHandler.textStep("except-direction", this::handleExceptDirectionSequential));
+        return List.of(GroupHandler.textStep("automated station type",
+                this::handleAutomatedStationType), GroupHandler.textStep("sea level pressure",
+                this::handleSeaLevelPressureSequential), GroupHandler.textStep(HOURLY_TEMPERATURE_HANDLER,
+                this::handleHourlyTemperatureSequential), GroupHandler.textStep("peak wind",
+                this::handlePeakWindSequential), GroupHandler.textStep("wind shift",
+                this::handleWindShiftSequential), GroupHandler.textStep("wind-at-location",
+                this::handleWindAtLocationSequential), GroupHandler.textStep("variable visibility",
+                this::handleVariableVisibilitySequential), GroupHandler.textStep("variable ceiling",
+                this::handleVariableCeilingSequential), GroupHandler.textStep("ceiling second site",
+                this::handleCeilingSecondSiteSequential), GroupHandler.textStep("ceilometer",
+                this::handleCeilometerSequential), GroupHandler.textStep("obscuration",
+                this::handleObscurationSequential), GroupHandler.textStep("lightning",
+                this::handleLightningSequential), GroupHandler.textStep("thunderstorm location",
+                this::handleThunderstormLocationSequential), GroupHandler.textStep("cloud type",
+                this::handleCloudTypeSequential), GroupHandler.textStep("tower/surface visibility",
+                this::handleTowerSurfaceVisibilitySequential), GroupHandler.textStep("hourly precipitation",
+                this::handleHourlyPrecipitationSequential), GroupHandler.textStep("PP group",
+                this::handlePpGroupSequential), GroupHandler.textStep("predominant cloud type",
+                this::handlePredominantCloudTypeSequential), GroupHandler.textStep("multi-hour precipitation",
+                this::handleMultiHourPrecipitationSequential), GroupHandler.textStep("hail size",
+                this::handleHailSizeSequential), GroupHandler.textStep("weather events",
+                this::handleWeatherEventsSequential), GroupHandler.textStep("pressure tendency",
+                this::handlePressureTendencySequential), GroupHandler.textStep("pressure rapid change",
+                this::handlePressureRapidChangeSequential), GroupHandler.textStep("icing",
+                this::handleIcingSequential), GroupHandler.textStep("6-hour max/min temperature",
+                this::handle6HourMaxMinTemperatureSequential), GroupHandler.textStep("24-hour max/min temperature",
+                this::handle24HourMaxMinTemperatureSequential), GroupHandler.textStep("density altitude",
+                this::handleDensityAltitudeSequential), GroupHandler.textStep("automated maintenance",
+                this::handleAutomatedMaintenanceSequential), GroupHandler.textStep("secondary altimeter",
+                this::handleSecondaryAltimeterSequential), GroupHandler.textStep("QBB",
+                this::handleQbbSequential), GroupHandler.textStep("QFE",
+                this::handleQfeSequential), GroupHandler.textStep("directional weather",
+                this::handleDirectionalWeatherSequential), GroupHandler.textStep("observation program status",
+                this::handleObservationProgramStatusSequential), GroupHandler.textStep("except-direction",
+                this::handleExceptDirectionSequential));
     }
 
     /**
@@ -971,7 +1017,8 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
                     dewptCelsius = -dewptCelsius;
                 }
 
-                Temperature preciseTemp = applyDewpointTolerance(Temperature.of(tempCelsius, dewptCelsius), REMARKS_SECTION, HOURLY_TEMPERATURE_HANDLER, matchedText);
+                Temperature preciseTemp = applyDewpointTolerance(Temperature.of(tempCelsius, dewptCelsius),
+                        REMARKS_SECTION, HOURLY_TEMPERATURE_HANDLER, matchedText);
                 remarks.preciseTemperature(preciseTemp);
 
                 LOGGER.debug("Precise temperature: {}°C, dewpoint: {}°C", tempCelsius, dewptCelsius);
@@ -2221,7 +2268,9 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
     private ThunderstormLocation parseThunderstormContinuationFromMatcher(Matcher matcher, String carriedCloudType) {
         boolean qualifierOnly = matcher.pattern() == TS_CLD_LOC_AND_QUALIFIER_PATTERN;
-        return new ThunderstormLocation(carriedCloudType, matcher.group("loc"), qualifierOnly ? List.of() : parseDirectionChain(matcher.group(DIRECTION_CHAIN_CODE)), qualifierOnly ? null : matcher.group("dirm"));
+        return new ThunderstormLocation(carriedCloudType, matcher.group("loc"),
+                qualifierOnly ? List.of() : parseDirectionChain(matcher.group(DIRECTION_CHAIN_CODE)),
+                qualifierOnly ? null : matcher.group("dirm"));
     }
 
     /**
@@ -2651,7 +2700,8 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
         try {
             String unit = matcher.group("unit");
-            Pressure pressure = isQnhMillimetersHg(unit, pressureStr) ? Pressure.millimetersHg(Integer.parseInt(pressureStr.replace('O', '0'))) : parsePressure(unit, pressureStr, matcher.group("unit2"));
+            Pressure pressure = isQnhMillimetersHg(unit, pressureStr) ?
+                    Pressure.millimetersHg(Integer.parseInt(pressureStr.replace('O', '0'))) : parsePressure(unit, pressureStr, matcher.group("unit2"));
 
             remarks.secondaryAltimeter(pressure);
 
@@ -2707,6 +2757,46 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("QBB: {}", cloudBase.getSummary());
+        }
+        return remaining.substring(matcher.end()).trim();
+    }
+
+    /**
+     * Handle a ceilometer cloud reading in the remarks section (#59), reported by
+     * MKJP when the main-body sky group is not available (//////).
+     * <p>
+     * Examples: RMK CLD FROM CEILOMETER RWY 30 SCT 3400FT, RMK CLD FROM CEILOMETER RWY 30 NCD
+     *
+     * @param remarksText remaining remarks text to process
+     * @param remarks     the remarks builder to populate
+     * @return the remaining text after processing (never null)
+     */
+    private String handleCeilometerSequential(String remarksText, NoaaMetarRemarks.Builder remarks) {
+        if (remarksText == null || remarksText.trim().isEmpty()) {
+            return remarksText != null ? remarksText : "";
+        }
+
+        String remaining = remarksText.trim();
+        Matcher matcher = CEILOMETER_PATTERN.matcher(remaining);
+        if (!matcher.find()) {
+            return remaining;
+        }
+
+        // The pattern limits coverage to FEW/SCT/BKN/OVC, heights to 3-5 digits and the
+        // runway to the designator format, which CeilometerLayer and CeilometerCloud
+        // accept, so no rejection path. NCD gives no layers.
+        List<CeilometerLayer> layers = new ArrayList<>();
+        Matcher layerMatcher = CEILOMETER_LAYER_PATTERN.matcher(matcher.group("layers"));
+        while (layerMatcher.find()) {
+            layers.add(new CeilometerLayer(parseCoverage(layerMatcher.group("cover")),
+                    Integer.parseInt(layerMatcher.group(GROUP_HEIGHT_CODE))));
+        }
+
+        CeilometerCloud ceilometer = new CeilometerCloud(matcher.group("runway"), layers);
+        remarks.updateCeiling(c -> c.withCeilometer(ceilometer));
+
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("Ceilometer: {}", ceilometer.getSummary());
         }
         return remaining.substring(matcher.end()).trim();
     }
@@ -3164,7 +3254,8 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
 
         if (!hasValidOptionalField) {
             // Cloud type alone is not valid - must have at least one qualifier
-            throw new InvalidObservationException("CloudType.qualifiers", cloudTypeCode, "Cloud type must have at least one optional field " + "(oktas, intensity, location, directions, or movement)");
+            throw new InvalidObservationException("CloudType.qualifiers", cloudTypeCode,
+                    "Cloud type must have at least one optional field " + "(oktas, intensity, location, directions, or movement)");
         }
 
         return new CloudType(cloudTypeCode, oktas, trimmedIntensity, location, directionSegments, movement);
