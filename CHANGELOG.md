@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## Version 1.35.13-SNAPSHOT - December 17, 2026
+
+### Added
+- Ceilometer cloud remark parsed into a structured field (#59)
+  - `CLD FROM CEILOMETER RWY nn ...`, reported by MKJP when the main-body sky group is not available (`//////`), is now parsed instead of landing in `remarks.freeText`.
+  - New records `CeilometerCloud` (runway and a list of layers) and `CeilometerLayer` (coverage FEW, SCT, BKN or OVC, and height in feet as reported, with a derived height in metres).
+  - `NCD` (no cloud detected) is stored as a reading with no layers; `noCloudDetected` is true.
+  - `CeilingRemarks` gains a fourth component, `ceilometer`. JSON path: `remarks.ceiling.ceilometer`.
+  - Main-body `skyConditions` are not changed: the remark supplements the `//////` sky group and does not replace it.
+  - Example: `RMK CLD FROM CEILOMETER RWY 30 SCT 3400FT` gives runway 30 with one SCATTERED layer at 3400 ft.
+- UAT watch pattern `59-ceilometer-remark`.
+
+### Changed
+- Golden output: every `remarks.ceiling` line now includes `ceilometer=null` when no ceilometer remark is reported.
+
+### Known Issues
+- A misspelled remark marker (`RMRKS`, `RMKS`) still puts the ceilometer text in the main body (#220).
+
 ## Version 1.35.12-SNAPSHOT - December 15, 2026
 
 ### Fixed
