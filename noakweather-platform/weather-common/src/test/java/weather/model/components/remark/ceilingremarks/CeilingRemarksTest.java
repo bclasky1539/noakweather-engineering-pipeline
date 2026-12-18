@@ -37,7 +37,7 @@ class CeilingRemarksTest {
     @DisplayName("Should be non-empty when only variableCeiling is present")
     void testIsEmpty_OnlyVariableCeiling() {
         VariableCeiling ceiling = VariableCeiling.fromHundreds(5, 10);
-        CeilingRemarks remarks = new CeilingRemarks(ceiling, null, null);
+        CeilingRemarks remarks = new CeilingRemarks(ceiling, null, null, null);
 
         assertThat(remarks.isEmpty()).isFalse();
         assertThat(remarks.variableCeiling()).isEqualTo(ceiling);
@@ -48,7 +48,7 @@ class CeilingRemarksTest {
     void testWithVariableCeiling() {
         CeilingSecondSite secondSite = CeilingSecondSite.fromHundreds(2, "RY11");
         VariableCeiling variable = VariableCeiling.fromHundreds(5, 10);
-        CeilingRemarks original = new CeilingRemarks(null, secondSite, null);
+        CeilingRemarks original = new CeilingRemarks(null, secondSite, null, null);
 
         CeilingRemarks updated = original.withVariableCeiling(variable);
 
@@ -61,7 +61,7 @@ class CeilingRemarksTest {
     void testWithCeilingSecondSite() {
         VariableCeiling variable = VariableCeiling.fromHundreds(5, 10);
         CeilingSecondSite secondSite = CeilingSecondSite.fromHundreds(2, "RY11");
-        CeilingRemarks original = new CeilingRemarks(variable, null, null);
+        CeilingRemarks original = new CeilingRemarks(variable, null, null, null);
 
         CeilingRemarks updated = original.withCeilingSecondSite(secondSite);
 
@@ -72,13 +72,26 @@ class CeilingRemarksTest {
     @Test
     void testWithCloudBase_SetsValueAndKeepsOthers() {
         VariableCeiling variable = VariableCeiling.fromHundreds(5, 10);
-        CeilingRemarks original = new CeilingRemarks(variable, null, null);
+        CeilingRemarks original = new CeilingRemarks(variable, null, null, null);
         CloudBaseHeight cloudBase = CloudBaseHeight.ofMetres(150);
 
         CeilingRemarks updated = original.withCloudBase(cloudBase);
 
         assertThat(updated.cloudBase()).isEqualTo(cloudBase);
         assertThat(updated.variableCeiling()).isEqualTo(variable);
+    }
+
+    @Test
+    void testWithCeilometer() {
+        CeilometerCloud reading = CeilometerCloud.noCloudDetected("30");
+
+        CeilingRemarks updated = CeilingRemarks.empty().withCeilometer(reading);
+
+        assertThat(updated.ceilometer()).isEqualTo(reading);
+        assertThat(updated.isEmpty()).isFalse();
+        assertThat(updated.variableCeiling()).isNull();
+        assertThat(updated.ceilingSecondSite()).isNull();
+        assertThat(updated.cloudBase()).isNull();
     }
 
     @Test

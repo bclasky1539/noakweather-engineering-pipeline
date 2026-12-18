@@ -197,6 +197,22 @@ public final class RegExprConst {
     public static final Pattern QBB_PATTERN = Pattern.compile("^QBB(?<metres>\\d{3})(?=\\s|$)");
 
     /**
+     * Ceilometer cloud reading in the remarks section, used by MKJP (#59): the
+     * ceilometer at a runway reports either one or more layers with heights in feet,
+     * or NCD (no cloud detected).
+     * <p>
+     * Examples: CLD FROM CEILOMETER RWY 30 SCT 3400FT, CLD FROM CEILOMETER RWY 30 NCD
+     */
+    public static final Pattern CEILOMETER_PATTERN = Pattern.compile(
+            "^CLD FROM CEILOMETER RWY (?<runway>\\d{2}[LCR]?)(?<layers>(?: (?:FEW|SCT|BKN|OVC) \\d{3,5}FT)+| NCD)(?=\\s|$)");
+
+    /**
+     * One layer inside a ceilometer cloud reading, e.g. "SCT 3400FT" (#59).
+     */
+    public static final Pattern CEILOMETER_LAYER_PATTERN = Pattern.compile(
+            "(?<cover>FEW|SCT|BKN|OVC) (?<height>\\d{3,5})FT");
+
+    /**
      * One or more space-separated direction segments following a present-weather
      * remark, e.g. "E SE", "N NE S SW", "S-SW", "S-SW W".
      * Each segment is a compass point or a hyphenated range and must end at a token

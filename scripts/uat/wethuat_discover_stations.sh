@@ -177,6 +177,8 @@ declare -a PATTERNS=(
      "223-vv-unmeasurable|(^| )VV///( |$)"
      # #262 The parse-failure fallback loses rawText and sets observationTime to the fetch time
      "262-time-wind-no-space|(^| )[0-9]{6}Z[0-9]{5}(G[0-9]{2,3})?(KT|MPS|KMH)( |$)"
+     #  #59 Jamaica — ceilometer cloud-detection remark
+     "59-ceilometer-remark|RMK.* CLD FROM CEILOMETER RWY [0-9]{2}[LCR]?( |$)"
 )
 
 for entry in "${PATTERNS[@]}"; do

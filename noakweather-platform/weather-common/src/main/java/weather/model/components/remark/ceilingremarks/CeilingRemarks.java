@@ -17,30 +17,32 @@
 package weather.model.components.remark.ceilingremarks;
 
 /**
- * Groups ceiling-related remarks: variable ceiling and ceiling height at
- * a second observation site.
+ * Groups ceiling-related remarks: variable ceiling, ceiling height at a second
+ * * observation site, lowest cloud base (QBB) and ceilometer cloud reading.
  * <p>
  * Each field is independently optional.
  *
  * @param variableCeiling   variable ceiling observation, or null if not reported
  * @param ceilingSecondSite ceiling height at a second observation site, or null if not reported
  * @param cloudBase         lowest cloud base height in metres (QBBhhh), or null if not reported
+ * @param ceilometer        ceilometer cloud reading (CLD FROM CEILOMETER RWY nn ...), or null if not reported
  */
 public record CeilingRemarks(VariableCeiling variableCeiling, CeilingSecondSite ceilingSecondSite,
-                             CloudBaseHeight cloudBase) {
+                             CloudBaseHeight cloudBase, CeilometerCloud ceilometer) {
 
     /**
      * @return an empty CeilingRemarks with all fields null
      */
     public static CeilingRemarks empty() {
-        return new CeilingRemarks(null, null, null);
+        return new CeilingRemarks(null, null,
+                null, null);
     }
 
     /**
      * @return true if none of the ceiling remark fields are present
      */
     public boolean isEmpty() {
-        return variableCeiling == null && ceilingSecondSite == null && cloudBase == null;
+        return variableCeiling == null && ceilingSecondSite == null && cloudBase == null && ceilometer == null;
     }
 
     /**
@@ -50,7 +52,7 @@ public record CeilingRemarks(VariableCeiling variableCeiling, CeilingSecondSite 
      * @return a new CeilingRemarks with the given variable ceiling and other fields unchanged
      */
     public CeilingRemarks withVariableCeiling(VariableCeiling c) {
-        return new CeilingRemarks(c, ceilingSecondSite, cloudBase);
+        return new CeilingRemarks(c, ceilingSecondSite, cloudBase, ceilometer);
     }
 
     /**
@@ -60,7 +62,7 @@ public record CeilingRemarks(VariableCeiling variableCeiling, CeilingSecondSite 
      * @return a new CeilingRemarks with the given second-site ceiling and other fields unchanged
      */
     public CeilingRemarks withCeilingSecondSite(CeilingSecondSite c) {
-        return new CeilingRemarks(variableCeiling, c, cloudBase);
+        return new CeilingRemarks(variableCeiling, c, cloudBase, ceilometer);
     }
 
     /**
@@ -70,6 +72,16 @@ public record CeilingRemarks(VariableCeiling variableCeiling, CeilingSecondSite 
      * @return a new CeilingRemarks with the given cloud base and other fields unchanged
      */
     public CeilingRemarks withCloudBase(CloudBaseHeight c) {
-        return new CeilingRemarks(variableCeiling, ceilingSecondSite, c);
+        return new CeilingRemarks(variableCeiling, ceilingSecondSite, c, ceilometer);
+    }
+
+    /**
+     * Returns a copy of this record with the ceilometer reading replaced.
+     *
+     * @param c the new ceilometer reading, or null to clear it
+     * @return a new CeilingRemarks with the given ceilometer reading and other fields unchanged
+     */
+    public CeilingRemarks withCeilometer(CeilometerCloud c) {
+        return new CeilingRemarks(variableCeiling, ceilingSecondSite, cloudBase, c);
     }
 }
