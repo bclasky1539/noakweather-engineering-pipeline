@@ -21,12 +21,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-
 import weather.model.components.*;
 import weather.model.enums.SkyCoverage;
 
@@ -174,6 +172,16 @@ class NoaaMetarDataTest {
         data.setNoSignificantChange(true);
 
         assertThat(data.isNoSignificantChange()).isTrue();
+    }
+
+    @Test
+    void testSeaState() {
+        NoaaMetarData data = new NoaaMetarData();
+        SeaState seaState = SeaState.fromMetarGroup("13", null, "9");
+
+        assertThat(data.getSeaState()).isNull();
+        data.setSeaState(seaState);
+        assertThat(data.getSeaState()).isEqualTo(seaState);
     }
 
     // ========== UTILITY METHOD TESTS (METAR-Specific) ==========

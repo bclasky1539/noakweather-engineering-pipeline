@@ -2731,6 +2731,33 @@ class RegExprConstTest {
         assertThat(RegExprConst.NO_SIG_CHANGE_PATTERN.matcher("NOSIGX").find()).isFalse();
     }
 
+    // ========== SEA STATE TEST ==========
+
+    @ParameterizedTest
+    @CsvSource({
+            "'W13/H9',   13,  , 9",
+            "'W12/H40',  12,  , 40",
+            "'WM01/S3',  M01, 3, ",
+            "'W///H//',  //,  , //",
+            "'W12/H101', 12,  , 101"
+    })
+    @DisplayName("Sea state: temperature with wave height or state of sea matches (#194)")
+    void testSeaStatePattern_Matches(String input, String temp, String state, String height) {
+        Matcher matcher = RegExprConst.SEA_STATE_PATTERN.matcher(input);
+
+        assertThat(matcher.find()).isTrue();
+        assertThat(matcher.group("temp")).isEqualTo(temp);
+        assertThat(matcher.group("state")).isEqualTo(state);
+        assertThat(matcher.group("height")).isEqualTo(height);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"W13", "W13/", "W1/H9", "W13/H", "W13/H1000", "W13/S12", "W13/X9", "WS13/H9", "W13/H9X"})
+    @DisplayName("Sea state: incomplete or malformed groups do not match (#194)")
+    void testSeaStatePattern_DoesNotMatch(String input) {
+        assertThat(RegExprConst.SEA_STATE_PATTERN.matcher(input).find()).isFalse();
+    }
+
     // ========== UNPARSED PATTERN TEST ==========
 
     @Test

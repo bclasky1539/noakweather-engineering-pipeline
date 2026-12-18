@@ -249,6 +249,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         handlers.addAll(conditionHandlers());
         handlers.addAll(List.of(PatternGroupHandler.single(TEMP_DEWPOINT_HANDLER, TEMP_DEWPOINT_PATTERN, NoaaMetarParser::handleTempDewpoint),
                 PatternGroupHandler.single("altimeter", ALTIMETER_PATTERN, NoaaMetarParser::handleAltimeter),
+                PatternGroupHandler.single("seaState", SEA_STATE_PATTERN, NoaaMetarParser::handleSeaState),
                 PatternGroupHandler.single("noSigChange", NO_SIG_CHANGE_PATTERN, NoaaMetarParser::handleNoSigChange)));
         return handlers;
     }
@@ -720,7 +721,8 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
                     MAIN_BODY_SECTION, TEMP_DEWPOINT_HANDLER, matcher.group(0).trim());
             conditionsBuilder.temperature(temperature);
 
-            LOGGER.debug("Temperature: {}°C, Dewpoint: {}°C", temperature.celsius(), temperature.dewpointCelsius() != null ? temperature.dewpointCelsius() : "N/A");
+            LOGGER.debug("Temperature: {}°C, Dewpoint: {}°C", temperature.celsius(),
+                    temperature.dewpointCelsius() != null ? temperature.dewpointCelsius() : "N/A");
         } else {
             LOGGER.debug("Temperature: Missing/Unknown");
         }
@@ -779,6 +781,23 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("NOSIG (No Significant Change) indicator found: '{}'", matcher.group(0));
         }
+    }
+
+    /**
+     * Handle the sea surface temperature and sea state group: "W13/H9", "WM01/S3".
+     * Values out of range are rejected by SeaState and recorded as a parse issue.
+     *
+     * @param matcher The regex matcher
+     */
+    protected void handleSeaState(Matcher matcher) {
+        if (weatherData == null) {
+            return;
+        }
+
+        SeaState seaState = SeaState.fromMetarGroup(matcher.group("temp"), matcher.group("state"),
+                matcher.group(GROUP_HEIGHT_CODE));
+        weatherData.setSeaState(seaState);
+        LOGGER.debug("Sea state: {}", seaState.getSummary());
     }
 
     // ==================== REMARKS HANDLERS ====================
@@ -2782,7 +2801,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
             return remaining;
         }
 
-        // The pattern limits coverage to FEW/SCT/BKN/OVC, heights to 3-5 digits and the
+        // The pattern limits coverage to 'FEW/SCT/BKN/OVC', heights to 3-5 digits and the
         // runway to the designator format, which CeilometerLayer and CeilometerCloud
         // accept, so no rejection path. NCD gives no layers.
         List<CeilometerLayer> layers = new ArrayList<>();

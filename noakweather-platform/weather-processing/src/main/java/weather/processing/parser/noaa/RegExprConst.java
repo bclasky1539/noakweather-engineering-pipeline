@@ -169,6 +169,17 @@ public final class RegExprConst {
     public static final Pattern ALTIMETER_PATTERN = Pattern.compile("^(?<unit>A{1,2}|Q|QNH)?(?<press>[\\dO]{3,4}|////)(?<unit2>INS)?(?=\\s|$)");
 
     /**
+     * Sea surface temperature and state of the sea or significant wave height in the
+     * METAR main body, reported by offshore stations (WMO FM 15 WTsTs/SS' or
+     * WTsTs/HHsHsHs) (#194). The wave height is in decimetres. "//" marks a value
+     * that is not reported.
+     * <p>
+     * Examples: W13/H9, W12/H40, WM01/S3, W///H//
+     */
+    public static final Pattern SEA_STATE_PATTERN = Pattern.compile(
+            "^W(?<temp>M?\\d{2}|//)/(?:S(?<state>[0-9/])|H(?<height>\\d{1,3}|/{1,3}))(?=\\s|$)");
+
+    /**
      * Secondary altimeter in remarks (e.g. "A2977", "Q1009", "QNH1009", "2977INS").
      * <p>
      * Same body as {@link #ALTIMETER_PATTERN}, but a unit is required: either a

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## Version 1.35.15-SNAPSHOT - December 18, 2026
+
+### Added
+- Parsing of the sea state group in the METAR main body (`WTsTs/SS'` and `WTsTs/HHsHsHs`), for example `W13/H9` at EHJR. A new `seaState` field holds the sea surface temperature (°C), the state of sea (WMO code table 3700, 0-9) and the significant wave height (decimetres, converted to metres). Values of `//` are stored as null (#194)
+
+### Known Issues
+- A missing wind group reported as `/////KT` stays in the unparsed main body and is recorded as a REJECTED parse issue by the wind handler (#194)
+
 ## Version 1.35.14-SNAPSHOT - December 17, 2026
 
 ### Fixed
