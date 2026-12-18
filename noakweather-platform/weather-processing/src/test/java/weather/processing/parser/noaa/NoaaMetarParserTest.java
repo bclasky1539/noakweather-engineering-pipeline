@@ -2059,6 +2059,23 @@ class NoaaMetarParserTest {
         assertThat(data.getConditions().isLikelyIMC()).isTrue();
     }
 
+    // ========== LIKELY IMC WITH METRE VISIBILITY TESTS ==========
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+            "'METAR EGLL 151750Z 27005KT 2000 BR SCT020 10/09 Q1012', true",
+            "'METAR EGLL 151750Z 27005KT 4999 SCT020 10/09 Q1012',    true",
+            "'METAR EGLL 151750Z 27005KT 5000 SCT020 10/09 Q1012',    false",
+            "'METAR EGLL 151750Z 27005KT 9999 SCT020 10/09 Q1012',    false"
+    })
+    @DisplayName("Should classify IMC from visibility in metres (Issue #260)")
+    void testLikelyImc_MetreVisibility(String metar, boolean expectedImc) {
+        NoaaMetarData data = parseData(metar);
+
+        assertThat(data.getConditions().isLikelyIMC()).isEqualTo(expectedImc);
+        assertThat(data.getConditions().isLikelyVMC()).isEqualTo(!expectedImc);
+    }
+
     // ========== TEMPERATURE/DEWPOINT TESTS ==========
 
     @ParameterizedTest

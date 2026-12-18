@@ -179,6 +179,8 @@ declare -a PATTERNS=(
      "262-time-wind-no-space|(^| )[0-9]{6}Z[0-9]{5}(G[0-9]{2,3})?(KT|MPS|KMH)( |$)"
      #  #59 Jamaica — ceilometer cloud-detection remark
      "59-ceilometer-remark|RMK.* CLD FROM CEILOMETER RWY [0-9]{2}[LCR]?( |$)"
+     # #260 likelyIMC/likelyVMC ignore visibility reported in metres
+     "260-imc-metre-visibility|(KT|MPS|KMH)( [0-9]{3}V[0-9]{3})? [0-4][0-9]{3}( |$)"
 )
 
 for entry in "${PATTERNS[@]}"; do

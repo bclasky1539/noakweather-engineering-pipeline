@@ -167,8 +167,8 @@ public record WeatherConditions(Wind wind, Visibility visibility, List<PresentWe
 
     /**
      * Check if instrument meteorological conditions (IMC) are likely.
-     * IMC means conditions below VFR minimums (typically ceiling < 1000ft or vis < 3SM),
-     * including an obscured sky with unmeasurable vertical visibility (VV///).
+     * IMC means conditions below VFR minimums (typically ceiling < 1000ft, or visibility
+     * < 3SM, 5KM or 5000m), including an obscured sky with unmeasurable vertical visibility (VV///).
      *
      * @return true if conditions appear to be IMC
      */
@@ -181,6 +181,10 @@ public record WeatherConditions(Wind wind, Visibility visibility, List<PresentWe
             }
             // Less than 5 kilometers
             if ("KM".equals(visibility.unit()) && visibility.distanceValue() < 5.0) {
+                return true;
+            }
+            // Less than 5000 metres, the same threshold as 5 KM
+            if ("M".equals(visibility.unit()) && visibility.distanceValue() < 5000.0) {
                 return true;
             }
         }

@@ -19,6 +19,8 @@ package weather.model;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import weather.model.components.*;
 import weather.model.enums.SkyCoverage;
 
@@ -93,7 +95,8 @@ class WeatherConditionsTest {
 
         @Test
         void testConstruction_ListsAreImmutable() {
-            WeatherConditions conditions = new WeatherConditions(null, null, List.of(PresentWeather.parse("RA")), List.of(SkyCondition.of(SkyCoverage.BROKEN, 2500)), null, null);
+            WeatherConditions conditions = new WeatherConditions(null, null, List.of(PresentWeather.parse("RA")),
+                    List.of(SkyCondition.of(SkyCoverage.BROKEN, 2500)), null, null);
 
             // Attempting to modify should throw UnsupportedOperationException
             assertThat(conditions.presentWeather()).isUnmodifiable();
@@ -367,7 +370,8 @@ class WeatherConditionsTest {
 
         @Test
         void testGetCeilingFeet_LowestBKN() {
-            WeatherConditions conditions = WeatherConditions.builder().skyConditions(List.of(SkyCondition.of(SkyCoverage.SCATTERED, 5000), SkyCondition.of(SkyCoverage.BROKEN, 2500), SkyCondition.of(SkyCoverage.OVERCAST, 3500))).build();
+            WeatherConditions conditions = WeatherConditions.builder().skyConditions(List.of(SkyCondition.of(SkyCoverage.SCATTERED, 5000),
+                    SkyCondition.of(SkyCoverage.BROKEN, 2500), SkyCondition.of(SkyCoverage.OVERCAST, 3500))).build();
 
             assertThat(conditions.getCeilingFeet()).isEqualTo(2500);
         }
@@ -527,6 +531,41 @@ class WeatherConditionsTest {
             WeatherConditions conditions = WeatherConditions.builder().visibility(Visibility.statuteMiles(2.0)).build();
 
             assertThat(conditions.isLikelyVMC()).isFalse();
+        }
+
+        @ParameterizedTest
+        @ValueSource(doubles = {100.0, 4999.0})
+        void testIsLikelyIMC_True_LowVisibilityMetres(double metres) {
+            // #260: visibility in metres below 5000 is IMC
+            WeatherConditions conditions = WeatherConditions.builder()
+                    .visibility(Visibility.meters(metres))
+                    .build();
+
+            assertThat(conditions.isLikelyIMC()).isTrue();
+            assertThat(conditions.isLikelyVMC()).isFalse();
+        }
+
+        @ParameterizedTest
+        @ValueSource(doubles = {5000.0, 9999.0})
+        void testIsLikelyIMC_False_GoodVisibilityMetres(double metres) {
+            // #260: 5000 m and above (9999 = 10 km or more) is not IMC on visibility alone
+            WeatherConditions conditions = WeatherConditions.builder()
+                    .visibility(Visibility.meters(metres))
+                    .skyConditions(List.of(SkyCondition.of(SkyCoverage.FEW, 5000)))
+                    .build();
+
+            assertThat(conditions.isLikelyIMC()).isFalse();
+            assertThat(conditions.isLikelyVMC()).isTrue();
+        }
+
+        @Test
+        void testIsLikelyIMC_False_Cavok() {
+            // CAVOK has no distance value and means visibility 10 km or more
+            WeatherConditions conditions = WeatherConditions.builder()
+                    .visibility(Visibility.cavok())
+                    .build();
+
+            assertThat(conditions.isLikelyIMC()).isFalse();
         }
     }
 
