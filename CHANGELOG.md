@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+- SonarQube Cloud analysis of the Python Glue jobs (`glue-jobs`) as a separate project, run by `.github/workflows/sonarcloud-python.yml` (#267)
+
 ## Version 1.35.15-SNAPSHOT - December 18, 2026
 
 ### Added
