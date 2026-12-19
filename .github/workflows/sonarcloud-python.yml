@@ -1,0 +1,34 @@
+name: SonarCloud Analysis (Python)
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'glue-jobs/**'
+      - '.github/workflows/sonarcloud-python.yml'
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'glue-jobs/**'
+      - '.github/workflows/sonarcloud-python.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  sonarcloud-python:
+    name: SonarCloud Analysis (glue-jobs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for better analysis
+      - name: SonarCloud scan and Quality Gate
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16  # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          projectBaseDir: glue-jobs
+          args: >
+            -Dsonar.qualitygate.wait=true
