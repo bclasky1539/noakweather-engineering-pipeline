@@ -2494,8 +2494,8 @@ class NoaaMetarParserTest {
             "'METAR KJFK 251651Z 19005KT 10SM 2992INS', 29.92, INCHES_HG, 'INS suffix format'",
             "'METAR KJFK 251651Z 19005KT 10SM 3015INS', 30.15, INCHES_HG, 'INS suffix high pressure'",
 
-            // No prefix (value-based detection)
-            "'METAR EGLL 251651Z 19005KT 10SM 998', 998.0, HECTOPASCALS, 'No prefix - 3 digits hPa'"})
+            // Three-digit value with Q prefix
+            "'METAR EGLL 251651Z 19005KT 10SM Q998', 998.0, HECTOPASCALS, 'Three-digit Q-prefix hPa'"})
     @DisplayName("Should parse altimeter/pressure correctly")
     void testParseAltimeter(String metar, Double expectedValue, PressureUnit expectedUnit, String scenario) {
         ParseResult<NoaaWeatherData> result = parser.parse(metar);
@@ -2511,6 +2511,18 @@ class NoaaMetarParserTest {
         // Assert pressure value and unit
         assertEquals(expectedValue, pressure.value(), 0.01, "Pressure value mismatch for: " + scenario);
         assertEquals(expectedUnit, pressure.unit(), "Pressure unit mismatch for: " + scenario);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"998", "1013", "2992"})
+    @DisplayName("A bare pressure number without a unit is not parsed as the altimeter (#269)")
+    void testParseAltimeter_BareNumberNotParsed(String bare) {
+        String metar = "METAR EGLL 251651Z 19005KT 9999 15/10 " + bare;
+
+        ParseResult<NoaaWeatherData> result = parser.parse(metar);
+        NoaaMetarData data = extractMetarData(result);
+
+        assertNull(data.getPressure(), bare);
     }
 
     @Test
@@ -2817,6 +2829,20 @@ class NoaaMetarParserTest {
             NoaaMetarData data = extractMetarData(result);
             assertNotNull(data.getPressure(), "Should have pressure for: " + metar);
         }
+    }
+
+    @Test
+    @DisplayName("Bare number after A is not read as the altimeter and does not replace Q1010 (#269)")
+    void testBareAltimeterNumber_KeepsEarlierPressure() {
+        String metar = "2026/12/22 18:00 MHTE 221800Z 36004KT 9999 FEW026TCU FEW028CB 30/26 Q1010 A 2982 RMK CB SW";
+
+        ParseResult<NoaaWeatherData> result = parser.parse(metar);
+        NoaaMetarData data = extractMetarData(result);
+
+        Pressure pressure = data.getConditions().pressure();
+        assertThat(pressure.value()).isEqualTo(1010.0, within(0.01));
+        assertThat(pressure.unit()).isEqualTo(PressureUnit.HECTOPASCALS);
+        assertThat(data.getUnparsedMainBody()).isEqualTo("A 2982");
     }
 
     // ========== NO SIGNIFICANT CHANGE TESTS ==========

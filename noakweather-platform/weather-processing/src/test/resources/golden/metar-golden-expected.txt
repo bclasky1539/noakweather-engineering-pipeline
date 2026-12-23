@@ -3674,3 +3674,54 @@
   parseIssue[0].rejectedValue: null
   parseIssue[0].reason: For input string: "/////"
 
+=== 2026/12/22 18:00 MHTE 221800Z 36004KT 9999 FEW026TCU FEW028CB 30/26 Q1010 A 2982 RMK CB SW
+  stationId: MHTE
+  reportType: METAR
+  reportModifier: null
+  unparsedMainBody: A 2982
+  conditions.wind: Wind[directionDegrees=360, speedValue=4, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=KT]
+  conditions.visibility: Visibility[distanceValue=9999.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
+  conditions.presentWeather: []
+  conditions.skyConditions: [SkyCondition[coverage=FEW, heightFeet=2600, cloudType=TCU], SkyCondition[coverage=FEW, heightFeet=2800, cloudType=CB]]
+  conditions.temperature: Temperature[celsius=30.0, dewpointCelsius=26.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.pressure: Pressure[value=1010.0, unit=HECTOPASCALS]
+  runwayVisualRange: []
+  runwayStates: []
+  minimumVisibility: null
+  recentWeather: []
+  recentWeatherNotObservable: false
+  noSignificantChange: false
+  seaState: null
+  remarks.automatedStationType: null
+  remarks.seaLevelPressure: null
+  remarks.preciseTemperature: null
+  remarks.wind: WindRemarks[peakWind=null, windShift=null, windsAtLocation=[]]
+  remarks.directionalWeather: null
+  remarks.visibility: VisibilityRemarks[towerVisibility=null, surfaceVisibility=null, variableVisibility=null]
+  remarks.ceiling: CeilingRemarks[variableCeiling=null, ceilingSecondSite=null, cloudBase=null, ceilometer=null]
+  remarks.obscurationLayers: []
+  remarks.cloudTypes: []
+  remarks.hourlyPrecipitation: null
+  remarks.ppGroupValue: null
+  remarks.sixHourPrecipitation: null
+  remarks.twentyFourHourPrecipitation: null
+  remarks.hailSize: null
+  remarks.weatherEvents: []
+  remarks.thunderstormLocations: [ThunderstormLocation[cloudType=CB, locationQualifier=null, directionSegments=[DirectionSegment[points=[SW]]], movingDirection=null]]
+  remarks.exceptDirections: []
+  remarks.pressure: PressureRemarks[pressureTendency=null, pressureRapidChange=null]
+  remarks.icing: null
+  remarks.secondaryAltimeter: null
+  remarks.qfe: null
+  remarks.sixHourMaxTemperature: null
+  remarks.sixHourMinTemperature: null
+  remarks.twentyFourHourMaxTemperature: null
+  remarks.twentyFourHourMinTemperature: null
+  remarks.densityAltitudeFeet: null
+  remarks.maintenance: MaintenanceRemarks[automatedMaintenanceIndicators=[], maintenanceRequired=false]
+  remarks.observationProgramStatus: null
+  remarks.lightningRemarks: []
+  remarks.predominantCloudTypes: null
+  remarks.freeText: null
+  parseIssues: 0
+

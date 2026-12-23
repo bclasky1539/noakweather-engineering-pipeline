@@ -42,6 +42,23 @@ public final class RegExprConst {
     private static final String DIRECTION_SEGMENT = COMPASS_POINT + "(?:-" + COMPASS_POINT + ")*+(?=\\s|$)";
 
     /**
+     * Altimeter setting body shared by the main-body and remarks patterns: a unit
+     * prefix (A, AA, Q, QNH) or the INS suffix, then 3-4 digits or ////.
+     */
+    private static final String ALTIMETER_BODY =
+            "(?<unit>A{1,2}|Q|QNH)?(?<press>[\\dO]{3,4}|////)(?<unit2>INS)?(?=\\s|$)";
+
+    /**
+     * Requires a unit prefix or the INS suffix. Without it, a bare 3- or 4-digit
+     * token would be read as an altimeter setting: a wind shift time ("2530") in
+     * the remarks, or a number separated from its prefix ("A 2982") in the main
+     * body, which would replace a pressure group parsed earlier (#269).
+     */
+    @SuppressWarnings("java:S5843") // Complex regex required for altimeter unit/OCR variations
+    private static final String ALTIMETER_UNIT_REQUIRED =
+            "(?=(?:A{1,2}|Q|QNH)[\\dO/]|[\\dO]{3,4}INS(?=\\s|$))";
+
+    /**
      * Month, Day and Year (optional at start of METAR/TAF)
      * Example: "2024/11/02 16:51"
      */
@@ -166,7 +183,7 @@ public final class RegExprConst {
      * ICAO: "Q1013" (1013 hPa)
      * Also: "QNH1013"
      */
-    public static final Pattern ALTIMETER_PATTERN = Pattern.compile("^(?<unit>A{1,2}|Q|QNH)?(?<press>[\\dO]{3,4}|////)(?<unit2>INS)?(?=\\s|$)");
+    public static final Pattern ALTIMETER_PATTERN = Pattern.compile("^" + ALTIMETER_UNIT_REQUIRED + ALTIMETER_BODY);
 
     /**
      * Sea surface temperature and state of the sea or significant wave height in the
@@ -188,7 +205,7 @@ public final class RegExprConst {
      * altimeter setting. The main-body pattern is unchanged.
      */
     @SuppressWarnings("java:S5843") // Complex regex required for altimeter unit/OCR variations
-    public static final Pattern SECONDARY_ALTIMETER_PATTERN = Pattern.compile("^(?=(?:A{1,2}|Q|QNH)[\\dO/]|[\\dO]{3,4}INS(?=\\s|$))" + "(?<unit>A{1,2}|Q|QNH)?(?<press>[\\dO]{3,4}|////)(?<unit2>INS)?(?=\\s|$)");
+    public static final Pattern SECONDARY_ALTIMETER_PATTERN = Pattern.compile("^" + ALTIMETER_UNIT_REQUIRED + ALTIMETER_BODY);
 
     /**
      * QFE (pressure at aerodrome elevation) in the remarks section, reported in

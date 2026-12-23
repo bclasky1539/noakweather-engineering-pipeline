@@ -552,7 +552,9 @@ class NoaaAviationWeatherParserTest {
         }
 
         @ParameterizedTest
-        @CsvSource({"'Q1013 ', 1013.0, 'International Q-prefix format'", "'QNH1013 ', 1013.0, 'QNH format'", "'998 ', 998.0, 'Value-based heuristic, no prefix/suffix'"})
+        @CsvSource({"'Q1013 ', 1013.0, 'International Q-prefix format'",
+                "'QNH1013 ', 1013.0, 'QNH format'",
+                "'Q998 ', 998.0, 'Three-digit Q-prefix format'"})
         @DisplayName("handleAltimeter should parse hectopascal formats correctly")
         void testHandleAltimeter_HectopascalFormats(String input, double expectedValue, String scenario) {
             parser.initializeSharedState();
@@ -593,7 +595,7 @@ class NoaaAviationWeatherParserTest {
             parser.initializeSharedState();
             parser.weatherData = new TestWeatherData("TEST", Instant.now());
 
-            String input = "//// ";
+            String input = "Q//// ";
             Matcher matcher = ALTIMETER_PATTERN.matcher(input);
             assertThat(matcher.find()).isTrue();
             parser.handleAltimeter(matcher);
@@ -618,6 +620,18 @@ class NoaaAviationWeatherParserTest {
 
             assertThat(pressure).isNotNull();
             assertThat(pressure.value()).isEqualTo(30.15, within(0.01));
+        }
+
+        @ParameterizedTest
+        @CsvSource({"2992, 29.92, INCHES_HG",
+                "1013, 1013.0, HECTOPASCALS",
+                "998, 998.0, HECTOPASCALS"})
+        @DisplayName("parsePressure infers the unit from the value when neither prefix nor suffix is given")
+        void testParsePressure_ValueHeuristic(String input, double expectedValue, PressureUnit expectedUnit) {
+            Pressure pressure = parser.parsePressure(null, input, null);
+
+            assertThat(pressure.value()).isEqualTo(expectedValue, within(0.01));
+            assertThat(pressure.unit()).isEqualTo(expectedUnit);
         }
     }
 
