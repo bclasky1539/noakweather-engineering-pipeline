@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - SonarQube Cloud analysis of the Python Glue jobs (`glue-jobs`) as a separate project, run by `.github/workflows/sonarcloud-python.yml` (#267)
 
+## Version 1.35.16-SNAPSHOT - December 23, 2026
+
+### Fixed
+- A bare number in the METAR main body (for example "A 2982" at MHTE) was parsed as the altimeter setting and replaced a pressure group parsed earlier. The main-body altimeter pattern now requires a unit prefix (A, AA, Q, QNH) or the INS suffix, as the remarks pattern does (#269)
+
+### Known Issues
+- A single-match group handler can match again later in the main body and replace the value it stored, for example a bare 4-digit number stored as the visibility or minimum visibility (#270)
+
 ## Version 1.35.15-SNAPSHOT - December 18, 2026
 
 ### Added
