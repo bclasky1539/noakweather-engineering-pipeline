@@ -183,6 +183,8 @@ declare -a PATTERNS=(
      "260-imc-metre-visibility|(KT|MPS|KMH)( [0-9]{3}V[0-9]{3})? [0-4][0-9]{3}( |$)"
      # #194 Parse sea state group W../H.. in main body (EHJR)
      "194-sea-state|(^| )W(M?[0-9]{2}|//)/(S[0-9/]|H([0-9]{1,3}|/{1,3}))( |$)"
+     # #269 A bare number is stored as the altimeter setting and overwrites a pressure group parsed earlier in the report
+     "269-bare-altimeter|(^| )(A|AA|Q|QNH) [0-9O]{3,4}( |$)"
 )
 
 for entry in "${PATTERNS[@]}"; do

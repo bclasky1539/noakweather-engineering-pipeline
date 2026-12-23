@@ -2815,11 +2815,14 @@ class RegExprConstTest {
         assertThat(RegExprConst.SECONDARY_ALTIMETER_PATTERN.matcher(input).find()).as("'%s'", input).isEqualTo(expectedMatch);
     }
 
-    @Test
-    @DisplayName("ALTIMETER_PATTERN (main body) still accepts a bare 4-digit value; only the remarks pattern requires a unit")
-    void testAltimeterPattern_MainBodyUnchanged() {
-        assertThat(RegExprConst.ALTIMETER_PATTERN.matcher("2992").find()).isTrue();
-        assertThat(RegExprConst.SECONDARY_ALTIMETER_PATTERN.matcher("2992").find()).isFalse();
+    @ParameterizedTest(name = "''{0}'' matches={1}")
+    @CsvSource({"A2977,      true", "Q1009,      true", "QNH1009,    true", "AA2977,     true", "2977INS,    true",
+            "A2977INS,   true", "A2O15,      true", "Q998,       true", "Q////,      true", "A////,      true",
+            "2982,       false", "1015,       false", "998,        false", "////,       false", "A,          false",
+            "'A 2982',   false", "A29775,     false", "'QNH 1009', false"})
+    @DisplayName("ALTIMETER_PATTERN (main body) should require a unit prefix or INS suffix (#269)")
+    void testAltimeterPattern_UnitRequired(String input, boolean expectedMatch) {
+        assertThat(RegExprConst.ALTIMETER_PATTERN.matcher(input).find()).as("'%s'", input).isEqualTo(expectedMatch);
     }
 
     @ParameterizedTest(name = "{0}: ''{1}'' matches={2}")
