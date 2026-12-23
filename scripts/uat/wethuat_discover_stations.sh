@@ -152,10 +152,10 @@ declare -a PATTERNS=(
      "221-dewpoint-above-temp-sign|(^| )M[0-9]{2}/[0-9]{2}( |$)"
      # #223 — malformed cloud group (coverage, letters, height). Must not create a sky layer;
      # the whole token stays in unparsedMainBody (fixed by 9d0f5cf, deployed 2026-11-25).
-     "223-malformed-cloud-group (pending UAT)|(^| )(FEW|SCT|BKN|OVC)[A-Z]+[0-9]{3}( |\"|\$)"
+     "223-malformed-cloud-group (pending UAT)|(^| )(FEW|SCT|BKN|OVC)[A-Z]+[0-9]{3}( |\"|\$) (closed)"
      # #241 — minimum visibility group after a metric prevailing visibility (0350 0250SW).
      # Prevailing visibility must be the first group; minimum and direction in minimumVisibility.
-     "241-minimum-visibility (pending UAT)|(^| )[MP]?[0-9]{4}(NDV)? [0-9]{4}(N|NE|E|SE|S|SW|W|NW)?( |\"|\$)"
+     "241-minimum-visibility (pending UAT)|(^| )[MP]?[0-9]{4}(NDV)? [0-9]{4}(N|NE|E|SE|S|SW|W|NW)?( |\"|\$) (closed)"
      # #241 — malformed three-digit minimum visibility (ENGM 300SW); stays in unparsedMainBody.
      "241-minimum-visibility-three-digit (Reviewed / No Action)|(^| )[0-9]{4} [0-9]{3}(N|NE|E|SE|S|SW|W|NW)( |\"|\$) (closed)"
      # #242 RVR values without the FT suffix are treated as feet
@@ -174,13 +174,13 @@ declare -a PATTERNS=(
      # Remarks: hourly T-group with 1000, 6-hour max/min 11000/21000, 24-hour group with 1000.
      "257-minus-zero-remarks (pending UAT)|(^| )(T(1000[01][0-9]{3}|[01][0-9]{3}1000|1000)|[12]1000|4(1000[01][0-9]{3}|[01][0-9]{3}1000))( |\"|\$)"
      # #223 Bare sky coverage code without a height (FEW from remark text under misspelled marker RMRKS)
-     "223-vv-unmeasurable|(^| )VV///( |$)"
+     "223-vv-unmeasurable|(^| )VV///( |$) (closed)"
      # #262 The parse-failure fallback loses rawText and sets observationTime to the fetch time
      "262-time-wind-no-space|(^| )[0-9]{6}Z[0-9]{5}(G[0-9]{2,3})?(KT|MPS|KMH)( |$)"
      #  #59 Jamaica — ceilometer cloud-detection remark
-     "59-ceilometer-remark|RMK.* CLD FROM CEILOMETER RWY [0-9]{2}[LCR]?( |$)"
+     "59-ceilometer-remark|RMK.* CLD FROM CEILOMETER RWY [0-9]{2}[LCR]?( |$) (closed)"
      # #260 likelyIMC/likelyVMC ignore visibility reported in metres
-     "260-imc-metre-visibility|(KT|MPS|KMH)( [0-9]{3}V[0-9]{3})? [0-4][0-9]{3}( |$)"
+     "260-imc-metre-visibility|(KT|MPS|KMH)( [0-9]{3}V[0-9]{3})? [0-4][0-9]{3}( |$) (closed)"
      # #194 Parse sea state group W../H.. in main body (EHJR)
      "194-sea-state|(^| )W(M?[0-9]{2}|//)/(S[0-9/]|H([0-9]{1,3}|/{1,3}))( |$)"
      # #269 A bare number is stored as the altimeter setting and overwrites a pressure group parsed earlier in the report
@@ -196,7 +196,7 @@ for entry in "${PATTERNS[@]}"; do
 
     matches="$(grep -E "${pattern}" "${BULK_FILE}" | awk -F'","' '{print $1}' | sed 's/^"//' 2>/dev/null)"
 
-    if [ -z "${matches}" ]; then
+    if [[ -z "${matches}" ]]; then
         echo "(no matches in this snapshot)"
     else
         echo "${matches}" | sort -u | head -20
