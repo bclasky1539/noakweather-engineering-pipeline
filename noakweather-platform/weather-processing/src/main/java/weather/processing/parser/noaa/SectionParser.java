@@ -47,6 +47,11 @@ import java.util.Set;
  * <p>
  * Each {@link #parse} call is independent: breakers start closed on every call, so
  * one instance can be built once per parser and reused for every report.
+ * <p>
+ * A handler marked {@link GroupHandler#once()} is tried until it parses its group,
+ * then not again in the same run: a later token that fits its pattern is left for
+ * the other handlers or the unparsed list, so it cannot replace the stored value.
+ * A rejected group does not count; the handler is still tried.
  *
  * @param <B> the target handlers store parsed values in
  * @author bclasky1539
@@ -112,6 +117,8 @@ final class SectionParser<B> {
 
         private final B target;
         private final Set<String> tripped = new LinkedHashSet<>();
+        // Once-only handlers that have parsed their group in this run
+        private final Set<String> done = new HashSet<>();
         private final Set<String> keptGroups = new HashSet<>();
         private final List<SectionResult.Rejection> rejections = new ArrayList<>();
         private final List<SectionResult.Failure> failures = new ArrayList<>();
@@ -201,7 +208,7 @@ final class SectionParser<B> {
          * @return the text after the handler ran; unchanged when it made no progress
          */
         private String attempt(GroupHandler<B> handler, String text) {
-            if (tripped.contains(handler.name())) {
+            if (tripped.contains(handler.name()) || done.contains(handler.name())) {
                 return text;
             }
 
@@ -219,6 +226,9 @@ final class SectionParser<B> {
             }
 
             if (outcome instanceof GroupOutcome.Parsed parsed) {
+                if (handler.once()) {
+                    done.add(handler.name());
+                }
                 return parsed.remaining();
             }
             if (outcome instanceof GroupOutcome.Rejected rejected) {

@@ -405,7 +405,7 @@ class NoaaMetarParserTest {
     // ========== DUPLICATED WIND UNIT TESTS ==========
 
     @Test
-    @DisplayName("Should parse MHTE wind with a duplicated KT unit and record a WARNING (Issue #236)")
+    @DisplayName("Should parse MHTE wind with a duplicated KT unit and record a WARNING")
     void testParseWind_DuplicatedUnit_MHTE() {
         ParseResult<NoaaWeatherData> result = parser.parse("METAR MHTE 261800Z 02012G22KTKT 9999 SCT023 BKN070 27/23 Q1018 A3006");
 
@@ -417,7 +417,10 @@ class NoaaMetarParserTest {
         assertThat(data.getWind().unit()).isEqualTo("KT");
         assertThat(data.getVisibility().distanceValue()).isEqualTo(9999.0);
         assertThat(data.getTemperature().celsius()).isEqualTo(27.0);
-        assertThat(data.getUnparsedMainBody()).isNull();
+        // Q1018 is kept; the second altimeter group is left unparsed
+        assertThat(data.getPressure().value()).isEqualTo(1018.0);
+        assertThat(data.getPressure().unit()).isEqualTo(PressureUnit.HECTOPASCALS);
+        assertThat(data.getUnparsedMainBody()).isEqualTo("A3006");
 
         assertThat(result.getIssues()).filteredOn(issue -> issue.kind() == ParseIssueKind.WARNING).singleElement().satisfies(issue -> {
             assertThat(issue.section()).isEqualTo("METAR main body");
@@ -1235,6 +1238,49 @@ class NoaaMetarParserTest {
 
         // Visibility should be null when unknown (//// means visibility not available)
         assertNull(data.getVisibility(), "Visibility should be null for ////");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "'METAR EGLL 251651Z 19005KT 10SM 1013', 10.0, SM",
+            "'METAR EGLL 251651Z 19005KT 9999 15/10 1013', 9999.0, M"
+    })
+    @DisplayName("A later four-digit token does not replace the visibility or become the minimum visibility (#270)")
+    void testVisibility_LaterTokenNotReparsed(String metar, double expectedValue, String expectedUnit) {
+        NoaaMetarData data = extractMetarData(parser.parse(metar));
+
+        Visibility visibility = data.getConditions().visibility();
+        assertEquals(expectedValue, visibility.distanceValue(), 0.01);
+        assertEquals(expectedUnit, visibility.unit());
+        assertNull(data.getMinimumVisibility());
+        assertEquals("1013", data.getUnparsedMainBody());
+    }
+
+    @Test
+    @DisplayName("A second wind and visibility after the QNH do not replace the first (#270)")
+    void testSecondWindAndVisibilityNotReparsed() {
+        String metar = "2017/03/18 19:45 EHEH 181945Z AUTO 28007KT 240V330 3400 R21/P3000N +DZ FEW010 OVC022 10/10 Q1010 "
+                + "YLO 27009KT 6000 FEW012 SCT020 BKN030 TEMPO 3000 DZRA SCT";
+
+        NoaaMetarData data = extractMetarData(parser.parse(metar));
+
+        Wind wind = data.getConditions().wind();
+        assertEquals(280, wind.directionDegrees());
+        assertEquals(7, wind.speedValue());
+        assertEquals(3400.0, data.getConditions().visibility().distanceValue(), 0.01);
+        assertEquals("YLO 27009KT 6000 TEMPO 3000 DZRA SCT", data.getUnparsedMainBody());
+    }
+
+    @Test
+    @DisplayName("A minimum visibility after an unreported prevailing visibility is stored without a warning (#270)")
+    void testMinimumVisibility_PrevailingNotReported() {
+        String metar = "METAR UEEE 071800Z 00000MPS //// 0800NE M41/M45 Q1035";
+
+        NoaaMetarData data = extractMetarData(parser.parse(metar));
+
+        assertEquals(800.0, data.getMinimumVisibility().visibility().distanceValue(), 0.01);
+        assertEquals("NE", data.getMinimumVisibility().direction());
+        assertTrue(data.getParseIssues().isEmpty());
     }
 
     // ========== PRESENT WEATHER TESTS ==========
@@ -11570,17 +11616,19 @@ class NoaaMetarParserTest {
         assertThat(data.getRemarks().freeText()).isNull();
     }
 
-    @ParameterizedTest(name = "{1}")
-    @CsvSource({"A9999,     altimeter,      'Altimeter 99.99 inHg out of range'",
-            "5U,        visibility,     'Visibility unit U is not SM, M or KM'",
-            "BKN020XX,  skyCondition,  'Unknown cloud type XX'", "R04/1200V0800FT,  runway,                   'RVR variable low above high'",
-            "10/15,            tempDewpoint,  'Dewpoint above temperature'", "40016KT,          wind,                  'Wind direction 400 out of range'",
-            "1/0SM,     visibility,  'Zero denominator (was Infinity)'", "'1 1/0SM', visibility,  'Mixed fraction with zero denominator'",
-            "0/0SM,     visibility,  'Zero over zero (was NaN)'"})
+    @ParameterizedTest(name = "{2}")
+    @CsvSource({
+            "'METAR KJFK 121853Z 28016KT 10SM A9999 16/03 A3015',           A9999,            altimeter,     'Altimeter 99.99 inHg out of range'",
+            "'METAR KJFK 121853Z 28016KT 5U 16/03 A3015',                   5U,               visibility,    'Visibility unit U is not SM, M or KM'",
+            "'METAR KJFK 121853Z 28016KT 10SM BKN020XX 16/03 A3015',        BKN020XX,         skyCondition,  'Unknown cloud type XX'",
+            "'METAR KJFK 121853Z 28016KT 10SM R04/1200V0800FT 16/03 A3015', R04/1200V0800FT,  runway,        'RVR variable low above high'",
+            "'METAR KJFK 121853Z 28016KT 10SM 10/15 16/03 A3015',           10/15,            tempDewpoint,  'Dewpoint above temperature'",
+            "'METAR KJFK 121853Z 40016KT 10SM 16/03 A3015',                 40016KT,          wind,          'Wind direction 400 out of range'",
+            "'METAR KJFK 121853Z 28016KT 1/0SM 16/03 A3015',                1/0SM,            visibility,    'Zero denominator (was Infinity)'",
+            "'METAR KJFK 121853Z 28016KT 1 1/0SM 16/03 A3015',              '1 1/0SM',        visibility,    'Mixed fraction with zero denominator'",
+            "'METAR KJFK 121853Z 28016KT 0/0SM 16/03 A3015',                0/0SM,            visibility,    'Zero over zero (was NaN)'"})
     @DisplayName("Should drop expected bad main-body data at DEBUG on the Rejected category, never WARN")
-    void testRejectedMainBodyGroupLoggedAtDebugNotWarn(String group, String groupType, String scenario) {
-        String metar = "METAR KJFK 121853Z 28016KT 10SM " + group + " 16/03 A3015";
-
+    void testRejectedMainBodyGroupLoggedAtDebugNotWarn(String metar, String group, String groupType, String scenario) {
         try (LogCapture rejected = LogCapture.of("weather.processing.parser.noaa.Rejected", Level.DEBUG); LogCapture baseWarnings =
                 LogCapture.of(NoaaAviationWeatherParser.class); LogCapture metarWarnings = LogCapture.of(NoaaMetarParser.class)) {
 
@@ -11762,10 +11810,10 @@ class NoaaMetarParserTest {
     void cloudTypoIsNotSplit() {
         NoaaMetarData data = extractMetarData(parser.parse("METAR MHLC 181800Z 32004KT 9999 SCT015 BKNN070 27/24 Q1014 A2994 NOSIG"));
 
-        assertThat(data.getUnparsedMainBody()).isEqualTo("BKNN070");
+        assertThat(data.getUnparsedMainBody()).isEqualTo("BKNN070 A2994");   // A2994 after Q1014 is left unparsed
         assertThat(data.getConditions().skyConditions()).hasSize(1);   // SCT015 only, no bare BKN
         assertThat(data.getConditions().temperature().celsius()).isEqualTo(27.0);
-        assertThat(data.getConditions().pressure()).isNotNull();
+        assertThat(data.getConditions().pressure().value()).isEqualTo(1014.0);
         assertThat(data.isNoSignificantChange()).isTrue();
     }
 

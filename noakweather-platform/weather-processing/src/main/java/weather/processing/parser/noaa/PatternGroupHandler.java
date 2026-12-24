@@ -62,7 +62,7 @@ final class PatternGroupHandler {
      * @return the handler
      */
     static <B> GroupHandler<B> single(String name, Pattern pattern, BiConsumer<B, Matcher> action) {
-        return create(name, pattern, action, false);
+        return create(name, pattern, action, false, true);
     }
 
     /**
@@ -75,7 +75,7 @@ final class PatternGroupHandler {
      * @return the handler
      */
     static <B> GroupHandler<B> repeating(String name, Pattern pattern, BiConsumer<B, Matcher> action) {
-        return create(name, pattern, action, true);
+        return create(name, pattern, action, true, false);
     }
 
     /**
@@ -91,18 +91,18 @@ final class PatternGroupHandler {
     static <B> GroupHandler<B> consumeOnly(String name, Pattern pattern) {
         return create(name, pattern, (target, matcher) -> {
             // Recognized but not stored
-        }, false);
+        }, false, false);
     }
 
     private static <B> GroupHandler<B> create(String name, Pattern pattern,
-                                              BiConsumer<B, Matcher> action, boolean repeat) {
+                                              BiConsumer<B, Matcher> action, boolean repeat, boolean once) {
         if (pattern == null) {
             throw new IllegalArgumentException("Group pattern cannot be null");
         }
         if (action == null) {
             throw new IllegalArgumentException("Group action cannot be null");
         }
-        return new GroupHandler<>(name, (text, target) -> apply(pattern, action, repeat, text, target));
+        return new GroupHandler<>(name, (text, target) -> apply(pattern, action, repeat, text, target), once);
     }
 
     private static <B> GroupOutcome apply(Pattern pattern, BiConsumer<B, Matcher> action,
