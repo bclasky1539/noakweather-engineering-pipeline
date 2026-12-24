@@ -116,6 +116,18 @@ public final class RegExprConst {
     public static final Pattern VISIBILITY_PATTERN = Pattern.compile("^(?<vis>(?<dist>[MP]?\\d{4}|////)(?<dir>[NSEW][EW]?|NDV)?|(?<distu>[MP]?(\\d+|\\d{1,2}/\\d{1,2}|\\d+\\s+\\d/\\d))(?<units>SM|KM|M|U)|NDV|CAVOK)\\s+");
 
     /**
+     * METAR visibility: the {@link #VISIBILITY_PATTERN} body, plus the ICAO minimum
+     * visibility group (VNVNVNVNDv) when it directly follows a four-digit metre
+     * prevailing visibility, e.g. "0350 0250SW" or "4000 1500". The minimum is only
+     * recognized in that position, so a later four-digit token cannot be read as the
+     * minimum visibility.
+     */
+    @SuppressWarnings("java:S5843") // Complex regex required for multiple visibility formats
+    public static final Pattern METAR_VISIBILITY_PATTERN = Pattern.compile("^(?<vis>(?<dist>[MP]?\\d{4}|////)(?<dir>[NSEW][EW]?|NDV)?"
+            + "(?:\\s+(?<mindist>\\d{4})(?<mindir>[NSEW][EW]?)?(?=\\s))?"
+            + "|(?<distu>[MP]?(\\d+|\\d{1,2}/\\d{1,2}|\\d+\\s+\\d/\\d))(?<units>SM|KM|M|U)|NDV|CAVOK)\\s+");
+
+    /**
      * Runway state group (runway surface condition): "R23R/1///60", "R05R/090060", "R34L/CLRD70", "R24///////"
      * Format Rdd/ERCReeBB: deposit, extent, depth, friction; or Rdd/CLRDBB when contamination has cleared.
      * Each field accepts only its defined codes, so an invalid group stays visible in unparsedMainBody.

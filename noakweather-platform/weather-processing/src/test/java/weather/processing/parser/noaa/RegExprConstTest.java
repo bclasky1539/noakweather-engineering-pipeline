@@ -138,6 +138,25 @@ class RegExprConstTest {
         assertThat(matcher.find()).isTrue();
     }
 
+    @ParameterizedTest(name = "''{0}'' -> dist={1}, mindist={2}, mindir={3}")
+    @CsvSource({
+            "'0350 0250SW ',      0350, 0250, SW",
+            "'4000 1500 ',        4000, 1500, ",
+            "'//// 0800NE ',      ////, 0800, NE",
+            "'9999 ',             9999, , ",
+            "'3400 R21/P3000N ',  3400, , ",
+            "'9999 15/10 ',       9999, , "
+    })
+    @DisplayName("METAR_VISIBILITY_PATTERN reads the minimum visibility only directly after the prevailing visibility (#270)")
+    void testMetarVisibilityPattern_MinimumVisibility(String input, String dist, String minDist, String minDir) {
+        Matcher matcher = RegExprConst.METAR_VISIBILITY_PATTERN.matcher(input);
+
+        assertThat(matcher.find()).isTrue();
+        assertThat(matcher.group("dist")).isEqualTo(dist);
+        assertThat(matcher.group("mindist")).isEqualTo(minDist);
+        assertThat(matcher.group("mindir")).isEqualTo(minDir);
+    }
+
     @Test
     void testTempDewpointPattern() {
         String input = "22/12 ";

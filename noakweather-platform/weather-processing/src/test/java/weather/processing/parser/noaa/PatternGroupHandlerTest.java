@@ -16,6 +16,7 @@
  */
 package weather.processing.parser.noaa;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import weather.exception.InvalidObservationException;
 
@@ -181,5 +182,21 @@ class PatternGroupHandlerTest {
         assertThat(apply(handler, "b", target)).isSameAs(GroupOutcome.noMatch());
         assertThat(handler.name()).isEqualTo("ignored");
         assertThat(target).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The two-argument constructor and textStep are not once-only")
+    void defaultsToNotOnce() {
+        assertThat(new GroupHandler<>("g", (text, target) -> GroupOutcome.noMatch()).once()).isFalse();
+        assertThat(GroupHandler.textStep("t", (text, target) -> text).once()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Only single handlers are once-only (#270)")
+    void onlySingleIsOnce() {
+        Pattern p = Pattern.compile("^A");
+        assertThat(PatternGroupHandler.single("s", p, (t, m) -> { }).once()).isTrue();
+        assertThat(PatternGroupHandler.repeating("r", p, (t, m) -> { }).once()).isFalse();
+        assertThat(PatternGroupHandler.consumeOnly("c", p).once()).isFalse();
     }
 }

@@ -17,6 +17,7 @@
 package weather.processing.parser.noaa;
 
 import org.apache.logging.log4j.Level;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -352,10 +353,13 @@ class SectionParserTest {
         GroupHandler<List<String>> failing = new GroupHandler<>("failing", (text, target) -> {
             throw new IllegalStateException("boom");
         });
+        // Repeating, so B can parse both groups after the breaker trips (a single handler parses once)
+        GroupHandler<List<String>> repeatingB = PatternGroupHandler.repeating("B", Pattern.compile("^b\\s*"),
+                (t, m) -> t.add("B:" + m.group(0).trim()));
         List<String> target = new ArrayList<>();
 
         try (LogCapture warnings = LogCapture.of(SectionParser.class)) {
-            SectionResult result = run(List.of(failing, recording("B", "^b\\s*")),
+            SectionResult result = run(List.of(failing, repeatingB),
                     SectionPolicy.of(FIRST_MATCH_RESTART, CONSUME, STOP), "b b", target);
 
             assertThat(target).containsExactly("B:b", "B:b");
@@ -505,5 +509,59 @@ class SectionParserTest {
         SectionResult result = new SectionResult("", List.of(), List.of(), List.of(), java.util.Set.of());
 
         assertThat(result.toParseIssues(SECTION)).isEmpty();
+    }
+
+    // ==================== Parse once/again result ====================
+
+    @Test
+    @DisplayName("A single handler parses once; a second matching token is left unparsed (#270)")
+    void singleHandlerParsesOnce() {
+        Pattern wordA = Pattern.compile("^A(?=\\s|$)");
+        SectionPolicy policy = SectionPolicy.of(SectionPolicy.Scheduling.FIRST_MATCH_RESTART,
+                SectionPolicy.RejectedText.MOVE_TO_UNPARSED, SectionPolicy.UnrecognizedToken.SKIP_TO_UNPARSED);
+        List<String> target = new ArrayList<>();
+        SectionParser<List<String>> parser = new SectionParser<>("test",
+                List.of(PatternGroupHandler.single("a", wordA, (t, m) -> t.add(m.group()))), policy);
+
+        SectionResult result = parser.parse("A A", target);
+
+        assertThat(target).containsExactly("A");
+        assertThat(result.unparsedTokens()).containsExactly("A");
+    }
+
+    @Test
+    @DisplayName("A repeating handler parses every matching token (#270)")
+    void repeatingHandlerParsesAgain() {
+        Pattern wordA = Pattern.compile("^A(?=\\s|$)");
+        SectionPolicy policy = SectionPolicy.of(SectionPolicy.Scheduling.FIRST_MATCH_RESTART,
+                SectionPolicy.RejectedText.MOVE_TO_UNPARSED, SectionPolicy.UnrecognizedToken.SKIP_TO_UNPARSED);
+        List<String> target = new ArrayList<>();
+        SectionParser<List<String>> parser = new SectionParser<>("test",
+                List.of(PatternGroupHandler.repeating("a", wordA, (t, m) -> t.add(m.group()))), policy);
+
+        parser.parse("A A", target);
+
+        assertThat(target).containsExactly("A", "A");
+    }
+
+    @Test
+    @DisplayName("A rejected group does not retire a single handler (#270)")
+    void rejectedGroupDoesNotRetireSingleHandler() {
+        Pattern wordAOrX = Pattern.compile("^[AX](?=\\s|$)");
+        SectionPolicy policy = SectionPolicy.of(SectionPolicy.Scheduling.FIRST_MATCH_RESTART,
+                SectionPolicy.RejectedText.MOVE_TO_UNPARSED, SectionPolicy.UnrecognizedToken.SKIP_TO_UNPARSED);
+        List<String> target = new ArrayList<>();
+        SectionParser<List<String>> parser = new SectionParser<>("test",
+                List.of(PatternGroupHandler.single("a", wordAOrX, (t, m) -> {
+                    if ("X".equals(m.group())) {
+                        throw new InvalidObservationException("Test.value", "X", "rejected");
+                    }
+                    t.add(m.group());
+                })), policy);
+
+        SectionResult result = parser.parse("X A", target);
+
+        assertThat(target).containsExactly("A");
+        assertThat(result.unparsedTokens()).containsExactly("X");
     }
 }

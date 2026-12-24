@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - SonarQube Cloud analysis of the Python Glue jobs (`glue-jobs`) as a separate project, run by `.github/workflows/sonarcloud-python.yml` (#267)
 
+## Version 1.35.17-SNAPSHOT - December 23, 2026
+
+### Fixed
+- A single-match main-body group (wind, visibility, altimeter, temperature/dewpoint, ...) could match a later token and replace the value it stored, with no parse issue recorded. A single-match handler now parses once per section; a second matching token is left in unparsedMainBody. The minimum visibility group is only recognized directly after the prevailing visibility (#270)
+
+### Changed
+- When the main body holds both a Q and an A altimeter group (MHTE, MHLC), the first is kept and the second is left in unparsedMainBody; previously the A value replaced the Q value, so pressure for these stations changes from inHg to hPa (#270)
+
+### Known Issues
+- A repeating group (sky condition, present weather, RVR) that follows a stray token is still added, for example the sky layers after "YLO 27009KT 6000" in an EHEH report (#270)
+
 ## Version 1.35.16-SNAPSHOT - December 23, 2026
 
 ### Fixed

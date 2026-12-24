@@ -25,10 +25,23 @@ package weather.processing.parser.noaa;
  *
  * @param name human-readable group name, unique within a section, e.g. "sky condition"
  * @param step the parsing step
+ * @param once true for a group that appears at most once in a section: after it
+ *             parses, the engine does not try it again in the same run
  * @param <B>  the target the step stores parsed values in
  * @author bclasky1539
  */
-record GroupHandler<B>(String name, Step<B> step) {
+record GroupHandler<B>(String name, Step<B> step, boolean once) {
+
+    /**
+     * A handler the engine may try again after it parses (remark steps, repeating
+     * groups).
+     *
+     * @param name group name used in logs
+     * @param step the parsing step
+     */
+    GroupHandler(String name, Step<B> step) {
+        this(name, step, false);
+    }
 
     /**
      * A group parsing step. It tries its group at the front of {@code text}, stores

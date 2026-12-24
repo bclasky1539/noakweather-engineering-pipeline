@@ -185,6 +185,9 @@ declare -a PATTERNS=(
      "194-sea-state|(^| )W(M?[0-9]{2}|//)/(S[0-9/]|H([0-9]{1,3}|/{1,3}))( |$)"
      # #269 A bare number is stored as the altimeter setting and overwrites a pressure group parsed earlier in the report
      "269-bare-altimeter|(^| )(A|AA|Q|QNH) [0-9O]{3,4}( |$)"
+     # #270 A single-match group handler matches again and replaces the value it stored
+     "270-dual-altimeter|( |^)Q[0-9]{4} A[0-9]{4}( |$)"
+     "270-second-wind|^([^TBR]|T[^E]|B[^E]|R[^M])* [0-9/]{3}[0-9]{2}(G[0-9]{2,3})?(KT|MPS) ([^TBR]|T[^E]|B[^E]|R[^M])* [0-9/]{3}[0-9]{2}(G[0-9]{2,3})?(KT|MPS)( |$)"
 )
 
 for entry in "${PATTERNS[@]}"; do

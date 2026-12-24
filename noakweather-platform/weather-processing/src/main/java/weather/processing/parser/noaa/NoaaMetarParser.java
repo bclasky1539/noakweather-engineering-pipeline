@@ -98,11 +98,6 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
     // Minimum Visibility Pattern Groups
     private static final String MINIMUM_VISIBILITY_HANDLER = "minimumVisibility";
     private static final Pattern METRIC_PREVAILING_PATTERN = Pattern.compile("[MP]?\\d{4}");
-    private static final Pattern METRIC_MINIMUM_PATTERN = Pattern.compile("\\d{4}");
-
-    // Prevailing visibility in meters once a metric group has been parsed; null before that.
-    // A second metric group is the minimum visibility group.
-    private Double prevailingVisibilityMeters;
 
     /**
      * Weather codes that are also valid thunderstorm/cloud-location type codes
@@ -199,7 +194,6 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
         this.weatherData = null;
         this.issueTime = null;
         this.reportType = "METAR";
-        this.prevailingVisibilityMeters = null;
     }
 
     /**
@@ -246,7 +240,7 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
                 PatternGroupHandler.single("station", STATION_DAY_TIME_VALTMPER_PATTERN, NoaaMetarParser::handleStationAndObsTime),
                 PatternGroupHandler.consumeOnly("handleStationAndIssueTime", STATION_AND_ISSUE_TIME_PATTERN),
                 PatternGroupHandler.single("reportModifier", REPORT_MODIFIER_PATTERN, NoaaMetarParser::handleReportModifier)));
-        handlers.addAll(conditionHandlers());
+        handlers.addAll(conditionHandlers(PatternGroupHandler.single(VISIBILITY_STRING, METAR_VISIBILITY_PATTERN, NoaaMetarParser::handleVisibility)));
         handlers.addAll(List.of(PatternGroupHandler.single(TEMP_DEWPOINT_HANDLER, TEMP_DEWPOINT_PATTERN, NoaaMetarParser::handleTempDewpoint),
                 PatternGroupHandler.single("altimeter", ALTIMETER_PATTERN, NoaaMetarParser::handleAltimeter),
                 PatternGroupHandler.single("seaState", SEA_STATE_PATTERN, NoaaMetarParser::handleSeaState),
@@ -602,13 +596,13 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
     // ==================== VISIBILITY AND MINIMUM VISIBILITY HANDLER ====================
 
     /**
-     * Override base class to recognize the ICAO minimum visibility group.
+     * Override base class to read the ICAO minimum visibility group.
      * <p>
-     * The shared visibility pattern accepts a four-digit metre group with a direction,
-     * so a minimum visibility group ("0350 0250SW") used to match a second time and
-     * overwrite the prevailing visibility. A four-digit metre group after a metric
-     * prevailing visibility is stored as the minimum visibility instead; every other
-     * visibility group is handled by the base class as before.
+     * The METAR visibility pattern captures a minimum visibility group ("0350 0250SW")
+     * in the same match as the four-digit metre prevailing visibility it follows. The
+     * prevailing visibility is handled by the base class; the minimum is stored as the
+     * minimum visibility. The visibility handler parses once per report, so a later
+     * four-digit token cannot replace either value (#270).
      */
     @Override
     protected void handleVisibility(Matcher matcher) {
@@ -616,36 +610,38 @@ public class NoaaMetarParser extends NoaaAviationWeatherParser<NoaaMetarData> {
             return;
         }
 
-        String dist = matcher.group("dist");
-
-        if (prevailingVisibilityMeters != null && dist != null && METRIC_MINIMUM_PATTERN.matcher(dist).matches()) {
-            handleMinimumVisibility(matcher, Double.parseDouble(dist));
-            return;
-        }
-
         super.handleVisibility(matcher);
 
-        if (dist != null && METRIC_PREVAILING_PATTERN.matcher(dist).matches()) {
-            prevailingVisibilityMeters = Double.parseDouble(dist.replaceFirst("^[MP]", ""));
+        String minDist = matcher.group("mindist");
+        if (minDist != null) {
+            handleMinimumVisibility(minDist, matcher.group("mindir"), prevailingMeters(matcher.group("dist")));
         }
+    }
+
+    /**
+     * The prevailing visibility in metres, or null when it was not reported (////).
+     */
+    private static Double prevailingMeters(String dist) {
+        return dist != null && METRIC_PREVAILING_PATTERN.matcher(dist).matches()
+                ? Double.parseDouble(dist.replaceFirst("^[MP]", ""))
+                : null;
     }
 
     /**
      * Store the minimum visibility group. A minimum at or above the prevailing
      * visibility contradicts the group's definition; it is kept with a WARNING issue.
      */
-    private void handleMinimumVisibility(Matcher matcher, double meters) {
-        String text = matcher.group(0).trim();
-        String dir = matcher.group("dir");
-        String direction = "NDV".equals(dir) ? null : dir;
+    private void handleMinimumVisibility(String minDist, String direction, Double prevailing) {
+        String text = direction == null ? minDist : minDist + direction;
+        double meters = Double.parseDouble(minDist);
 
         try {
             MinimumVisibility minimum = MinimumVisibility.meters(meters, direction);
             weatherData.setMinimumVisibility(minimum);
 
-            if (meters >= prevailingVisibilityMeters) {
+            if (prevailing != null && meters >= prevailing) {
                 recordWarning(MAIN_BODY_SECTION, MINIMUM_VISIBILITY_HANDLER, text, "MinimumVisibility.distanceValue",
-                        String.valueOf(meters), "Minimum visibility not below prevailing visibility (" + prevailingVisibilityMeters + " m)");
+                        String.valueOf(meters), "Minimum visibility not below prevailing visibility (" + prevailing + " m)");
             }
 
             LOGGER.debug("Minimum visibility: {}", minimum.getSummary());

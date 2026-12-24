@@ -3253,13 +3253,13 @@
   stationId: MHTE
   reportType: METAR
   reportModifier: null
-  unparsedMainBody: null
+  unparsedMainBody: A3006
   conditions.wind: Wind[directionDegrees=20, speedValue=12, gustValue=22, variabilityFrom=null, variabilityTo=null, unit=KT]
   conditions.visibility: Visibility[distanceValue=9999.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
   conditions.presentWeather: []
   conditions.skyConditions: [SkyCondition[coverage=SCATTERED, heightFeet=2300, cloudType=null], SkyCondition[coverage=BROKEN, heightFeet=7000, cloudType=null]]
   conditions.temperature: Temperature[celsius=27.0, dewpointCelsius=23.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
-  conditions.pressure: Pressure[value=30.06, unit=INCHES_HG]
+  conditions.pressure: Pressure[value=1018.0, unit=HECTOPASCALS]
   runwayVisualRange: []
   runwayStates: []
   minimumVisibility: null
@@ -3723,5 +3723,47 @@
   remarks.lightningRemarks: []
   remarks.predominantCloudTypes: null
   remarks.freeText: null
+  parseIssues: 0
+
+=== 2017/03/18 19:45 EHEH 181945Z AUTO 28007KT 240V330 3400 R21/P3000N +DZ FEW010 OVC022 10/10 Q1010 YLO 27009KT 6000 FEW012 SCT020 BKN030 TEMPO 3000 DZRA SCT
+  stationId: EHEH
+  reportType: METAR
+  reportModifier: AUTO
+  unparsedMainBody: YLO 27009KT 6000 TEMPO 3000 DZRA SCT
+  conditions.wind: Wind[directionDegrees=280, speedValue=7, gustValue=null, variabilityFrom=240, variabilityTo=330, unit=KT]
+  conditions.visibility: Visibility[distanceValue=3400.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
+  conditions.presentWeather: [PresentWeather[intensity=+, descriptor=null, precipitation=DZ, obscuration=null, other=null, rawCode=+DZ]]
+  conditions.skyConditions: [SkyCondition[coverage=FEW, heightFeet=1000, cloudType=null], SkyCondition[coverage=OVERCAST, heightFeet=2200, cloudType=null], SkyCondition[coverage=FEW, heightFeet=1200, cloudType=null], SkyCondition[coverage=SCATTERED, heightFeet=2000, cloudType=null], SkyCondition[coverage=BROKEN, heightFeet=3000, cloudType=null]]
+  conditions.temperature: Temperature[celsius=10.0, dewpointCelsius=10.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.pressure: Pressure[value=1010.0, unit=HECTOPASCALS]
+  runwayVisualRange: [RunwayVisualRange[runway=21, visualRange=3000, variableLow=null, variableHigh=null, prefix=P, trend=N, unit=M]]
+  runwayStates: []
+  minimumVisibility: null
+  recentWeather: []
+  recentWeatherNotObservable: false
+  noSignificantChange: false
+  seaState: null
+  remarks: null
+  parseIssues: 0
+
+=== 2026/12/22 18:00 EGLL 221800Z 19005KT 9999 15/10 Q1013 1013
+  stationId: EGLL
+  reportType: METAR
+  reportModifier: null
+  unparsedMainBody: 1013
+  conditions.wind: Wind[directionDegrees=190, speedValue=5, gustValue=null, variabilityFrom=null, variabilityTo=null, unit=KT]
+  conditions.visibility: Visibility[distanceValue=9999.0, unit=M, lessThan=false, greaterThan=false, specialCondition=null]
+  conditions.presentWeather: []
+  conditions.skyConditions: []
+  conditions.temperature: Temperature[celsius=15.0, dewpointCelsius=10.0, maxCelsius=null, maxTime=null, minCelsius=null, minTime=null]
+  conditions.pressure: Pressure[value=1013.0, unit=HECTOPASCALS]
+  runwayVisualRange: []
+  runwayStates: []
+  minimumVisibility: null
+  recentWeather: []
+  recentWeatherNotObservable: false
+  noSignificantChange: false
+  seaState: null
+  remarks: null
   parseIssues: 0
 

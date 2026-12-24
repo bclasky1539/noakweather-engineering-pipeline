@@ -92,7 +92,8 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData> imple
 
     private static final String RECENT_WEATHER_NOT_OBSERVABLE = "//";
 
-    private static final String VISIBILITY_STRING = "visibility";
+    // Handler name for the visibility group, in logs and parse issues
+    static final String VISIBILITY_STRING = "visibility";
 
     // Handler name for the wind group, in logs and parse issues
     static final String WIND_HANDLER = "wind";
@@ -164,7 +165,20 @@ public abstract class NoaaAviationWeatherParser<T extends NoaaWeatherData> imple
      * @return the shared handlers, in order
      */
     static <P extends NoaaAviationWeatherParser<?>> List<GroupHandler<P>> conditionHandlers() {
-        return List.of(PatternGroupHandler.single(WIND_HANDLER, WIND_PATTERN, NoaaAviationWeatherParser::handleWind), PatternGroupHandler.single(VISIBILITY_STRING, VISIBILITY_PATTERN, NoaaAviationWeatherParser::handleVisibility),
+        return conditionHandlers(PatternGroupHandler.single(VISIBILITY_STRING, VISIBILITY_PATTERN, NoaaAviationWeatherParser::handleVisibility));
+    }
+
+    /**
+     * The shared condition groups, with the given visibility handler in the visibility
+     * position. The METAR parser passes its own handler, which also reads the minimum
+     * visibility group (#270).
+     *
+     * @param visibility the visibility handler
+     * @param <P>        the parser type the handlers run against
+     * @return the shared handlers, in order
+     */
+    static <P extends NoaaAviationWeatherParser<?>> List<GroupHandler<P>> conditionHandlers(GroupHandler<P> visibility) {
+        return List.of(PatternGroupHandler.single(WIND_HANDLER, WIND_PATTERN, NoaaAviationWeatherParser::handleWind), visibility,
                 // Before runway: both start with Rdd/, and the first matching handler wins
                 PatternGroupHandler.repeating("runwayState", RUNWAY_STATE_PATTERN, NoaaAviationWeatherParser::handleRunwayState), PatternGroupHandler.repeating("runway", RUNWAY_PATTERN, NoaaAviationWeatherParser::handleRunway), PatternGroupHandler.repeating("presentWeather", PRESENT_WEATHER_PATTERN, NoaaAviationWeatherParser::handlePresentWeather), PatternGroupHandler.repeating("recentWeather", RECENT_WEATHER_PATTERN, NoaaAviationWeatherParser::handleRecentWeather), PatternGroupHandler.repeating("skyCondition", SKY_CONDITION_PATTERN, NoaaAviationWeatherParser::handleSkyCondition));
     }
