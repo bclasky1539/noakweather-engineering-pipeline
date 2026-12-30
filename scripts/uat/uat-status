@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# UAT run summary: the last runs from uat_runs.tsv and the next scheduled timer run.
+# Installed on the UAT box as ~/bin/uat-status (used by the npuats review helper).
+# UAT_REPO_DIR defaults to the repository path used on the UAT box.
+REPO="${UAT_REPO_DIR:-$HOME/Development/Projects/Java/noakweather-engineering-pipeline}"
+column -t -s $'\t' "$REPO/logs/uat/uat_runs.tsv" | tail -9
+echo
+systemctl --user list-timers noakweather-uat.timer --no-pager | head -2

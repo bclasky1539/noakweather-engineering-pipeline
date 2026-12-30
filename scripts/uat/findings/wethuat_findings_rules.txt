@@ -1,0 +1,156 @@
+# Triage rules for wethuat_findings_digest.py
+# Format: label|regex   (regex is matched against "<category>: <content>")
+# Findings matching a rule are summarized by label in `new` and `all`;
+# only unmatched findings are listed in detail.
+# Add a rule once a family of findings has been triaged. Put the outcome
+# (issue number, Reviewed / No Action, parked) in the label.
+#
+# Project tags (in the label, right after the issue number):
+#   [UAT]  METAR Bronze UAT Remediation    (fixes for findings from UAT rounds)
+#   [ENH]  METAR Bronze Parser Enhancements (parser work planned for later)
+#   [SIL]  METAR Silver UAT Remediation    (fixes for findings for Silver Layer)
+#   [TAF]  TAF Build                       (TAF and METAR trend groups)
+#   [OPS]  Platform Operations             (ingestion, infrastructure, logging)
+#   [RNA]  Reviewed / No Action            (closed as Not planned; optional)
+#
+# Example:
+#   #232 [ENH] observation program status variants|freeText\): .*\bL(A)?ST (STFD )?OBS
+#
+# Filtering at reviews:
+#   npuatn | grep -v -E '\[(ENH|TAF|OPS)\]'   hide groups from projects not worked on now
+#   npuata | grep '\[UAT\]'                   only METAR UAT Remediation
+#
+# Keep tags to 3-4 letters. A label must not contain "|" (it ends the label).
+#
+#55 [TAF] trend groups in main body (parked, TAF Build)|^Unparsed main body tokens found: (TEMPO|TEMP0|BECMG)
+#92 [UAT] (closed) bare cloud-type code in remarks|freeText\): (.* )?(SC|AC|AS|CI|CU|ST|NS|CC|CS|SF|CF)$
+#138 [UAT] (closed) VV without height rejected (by design)|^Unparsed main body tokens found: VV///$
+#138 [UAT] (closed) VV without height rejected (by design)|^Unparsed main body tokens found: VV/// (TEMPO|TEMP0|BECMG)
+#194 [ENH] sea state group W../H..|^Unparsed main body tokens found: W\d+/[HS]\d+
+#194 [ENH] sea state group W../H.. (with missing wind)|^Unparsed main body tokens found: /////KT W\d+/H\d+
+#192 [SIL] Silver dedup; no Bronze action (stale reports)|^No pressure reported.*\[(CXAF|CZPS|KDLZ)\]
+Reviewed / No Action: station omits temperature/pressure groups|^No (pressure|temperature) reported.*\[(KNQI|K3K3|KAQO)\]
+Reviewed / No Action: altimeter unit separated from value (A 2982)|^Unparsed main body tokens found: A( \d{4})?( |$)
+#193 [UAT] (closed) QFE/QNH remark groups|freeText\): .*\bQ(FE|NH)\d
+#196 [ENH] visibility at second location|freeText\): .*\bVIS \d[\d /]* RWY\d
+#196 [ENH] second-location remarks (VIS/CIG)|freeText\): (N|NE|E|SE|S|SW|W|NW)$
+#195 [ENH] ice accretion groups|freeText\): .*\bI[136]\d{3}\b
+#197 [ENH] Canadian opacity remark with obscuring phenomenon|freeText\): (.* )?([A-Z]{2,4}[1-8])*(BL|DR|FZ|MI|BC|PR)?(RA|SN|DZ|FG|BR|HZ|FU|PL|GS|IC|SG|DU|SA|VA)[1-8]
+#198 [UAT] (closed) pressure tendency 5////|freeText\): .*5////
+#200 [ENH] located phenomenon remarks|freeText\): .*\b(DIST|DSNT) (N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\b(CB|TCU|ACC|ACSL|SCSL|CCSL)\b.*\bTHRU\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\b(N|NE|E|SE|S|SW|W|NW)\+(N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\bCLDS TPG MTNS\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\bLTNG( (N|NE|E|SE|S|SW|W|NW))+\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\bALL QUAD\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\bVIS (HYR|LWR) (N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\b(N|NE|E|SE|S|SW|W|NW)(/(N|NE|E|SE|S|SW|W|NW))+\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\b(TCU|CB|TS|VC[A-Z]{2})/(N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\bMOV (STNRY|N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\bALQDS\b
+#200 [ENH] located phenomenon remarks|freeText\): (.* )?AND (N|NE|E|SE|S|SW|W|NW)(-(N|NE|E|SE|S|SW|W|NW))*\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\b(N|NE|E|SE|S|SW|W|NW)/(VC[A-Z]{2}|[A-Z]{2,4}) (N|NE|E|SE|S|SW|W|NW)
+#200 [ENH] located phenomenon remarks|freeText\): .*\b(CB|TCU|TS|VC[A-Z]{2})-(N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\b\d(ST|ND|RD|TH) QUAD\b
+#200 [ENH] located phenomenon remarks|freeText\): (.* )?TO (N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\bVIS (HYR|LWR|HIER) (N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): (.* )?(CU|SC|AC|AS|CI|ST|NS|CC|CS|SF|CF) (N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\bASO(CTD|TCD)\b
+#200 [ENH] located phenomenon remarks|^Unparsed main body tokens found: (CB|TCU|TS|VC[A-Z]{2}) (N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\b(N|NE|E|SE|S|SW|W|NW)\+(VC[A-Z]{2}|[A-Z]{2,4}) (N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\b(N|NE|E|SE|S|SW|W|NW) QUAD\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\bPCPN (N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\bMOVD (N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): (N|NE|E|SE|S|SW|W|NW)(-(N|NE|E|SE|S|SW|W|NW))+$
+#200 [ENH] located phenomenon remarks|freeText\): (.* )?TO THE (N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\b(DIST|DSNT) [NSEW]{1,2}\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\bEN CORD\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\bEXCPT (N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\b(OHD|VC|DSNT|DIST)-(N|NE|E|SE|S|SW|W|NW)\b
+#200 [ENH] located phenomenon remarks|freeText\): .*\b(TCU|CB|TS|VC[A-Z]{2})\+(TCU|CB|TS|VC[A-Z]{2})\b
+#201 [ENH] sector visibility|freeText\): .*\bVIS (N|NE|E|SE|S|SW|W|NW)(-(N|NE|E|SE|S|SW|W|NW))* \d
+#202 [ENH] snow depth on ground 4/sss|freeText\): (.* )?4/\d{3}\b
+#202 [ENH] snow depth on ground 4/sss|freeText\): .*\bSOG (TR|\d+)\b
+#199 [UAT] Reviewed / No Action: Taiwan rainfall amount|freeText\): .*\bRA AMT \d
+#203 [ENH] military color state|^Unparsed main body tokens found: (BLACK)?(BLU|WHT|GRN|YLO\d?|AMB|RED)\b
+#205 [ENH] variable sky condition|freeText\): .*\b(FEW|SCT|BKN|OVC)(\d{3})? V (FEW|SCT|BKN|OVC)\b
+#207 [UAT] missing sky condition M stops main body parsing|^Unparsed main body tokens found: M \d
+#207 [UAT] missing sky condition M|^Unparsed main body tokens found: M$
+#209 [UAT] Reviewed / No Action: Canadian CONTRAILS remark|freeText\): .*\bCONTRAILS\b
+#210 [UAT] Reviewed / No Action: Canadian LENT remark|freeText\): .*\bLENT\b
+#221 [UAT] temperature group rejected when dewpoint exceeds temperature|^Unparsed main body tokens found: M?\d{2}/M?\d{2}$
+#221 [UAT] temperature group rejected when dewpoint exceeds temperature|^No temperature reported.*\[(K36K|HKJK|K46D|KDLZ)\]
+#223 [UAT] sky condition pattern splits malformed token|^Unparsed main body tokens found: [A-Z]\d{3}\b
+#236 [UAT] wind group with duplicated unit suffix (KTKT)|^Unparsed main body tokens found: \d{5}(G\d{2,3})?(KTKT|MPSMPS)\b
+#211 [UAT] (closed) main body parsing stops at unrecognized token|^Unparsed main body tokens found: \S+ .*\b(M?\d{2}/M?\d{2}|[AQ]\d{4})\b
+#211 [UAT] (closed) main body parsing stops at unrecognized token|^No (pressure|temperature) reported.*\[(KGUS|KTRK|DNMM|MHLC|PTRO)\]
+#211 [UAT] (closed) main body parsing stops at unrecognized token|^Unparsed main body tokens found: \d{4}[-+][A-Z]{2}
+#211 [UAT] (closed) main body parsing stops at unrecognized token|^Unparsed main body tokens found: .*\b(M?\d{2}/M?\d{2}|[AQ]\d{4})\b
+#211 [UAT] (closed) main body parsing stops at unrecognized token|^No (pressure|temperature) reported.*\[(KGUS|KTRK|DNMM|MHLC|ETOU|PTRO|HKJK|K1KM|MHTE)\]
+#211 [UAT] (closed) malformed main-body token kept in unparsedMainBody (four-digit wind)|^Unparsed main body tokens found: \d{4}(KT|MPS)( |$)
+#213 [UAT] Reviewed / No Action: ICAO wind shear group WS|^Unparsed main body tokens found: WS (R\d|RWY ?\d|ALL)
+#213 [UAT] Reviewed / No Action: ICAO wind shear group WS|freeText\): .*\bWS RWY ?\d
+#214 [UAT] Reviewed / No Action: local landmark obscured|freeText\): .*\bTOP OBSC\b
+#215 [UAT] Reviewed / No Action: plain-language PCPN VRY LGT|freeText\): .*\bPCPN VRY LGT\b
+#216 [UAT] Reviewed / No Action: FMH-1 obscuration remark|freeText\): .*\b(FG|BR|HZ|FU|DU|SA|VA)( (FEW|SCT|BKN|OVC)\d{3})+\b
+#219 [ENH] Canadian variable visibility VIS VRB|freeText\): .*\bVIS VRB\b
+#219 [ENH] Canadian variable remarks (VIS VRB, CIG VRB)|freeText\): .*\bCIG VRB \d{3}\s?-\s?\d{3}\b
+#220 [UAT] Reviewed / No Action: missing or malformed RMK marker|^Unparsed main body tokens found: (RMK-|RKM\b|RMKS|RMRKS\b)
+#225 [UAT] ACSL cloud type with direction|freeText\): (.* )?ACSL\b
+#226 [UAT] weather event with missing time (MM)|freeText\): (.* )?[A-Z]*[BE]MM([BE][0-9]{2,4}|\b)
+#230 [ENH] PP group trace (PPTRZ)|freeText\): (.* )?PPTRZ\b
+#228 [ENH] breaks in overcast (BINOVC)|freeText\): .*\bBINOVC\b
+#229 [UAT] lone "-" parsed as light intensity (LO CLD S - NE)|freeText\): .*\bLO CLD (N|NE|E|SE|S|SW|W|NW)\b
+#229 [UAT] lone "-" parsed as light intensity (LO CLD remarks)|freeText\): .*\bLO CLD\b
+#233 [ENH] recent weather group in remarks (RE..)|freeText\): (.* )?\bRE(TS|SH|FZ)?(RA|SN|DZ|GR|GS|PL|SG|UP)+\b
+#233 [ENH] main-body groups in remarks (LLBG)|freeText\): (.* )?(FEW|SCT|BKN|OVC)\d{3}\b
+#239 [ENH] bare present-weather code in remarks|freeText\): (.* )?\b(FU|BR|HZ|DU|SA|VA|PY)$
+#241 [UAT] minimum visibility group (malformed three-digit variant)|^Unparsed main body tokens found: \d{3}(N|NE|E|SE|S|SW|W|NW)(\s|$)
+#243 [UAT] / Reviewed / No Action: corrupt input (control characters)|[\x00-\x08\x0b\x0c\x0e-\x1f]|\\x(0[0-8bcef]|1[0-9a-f])
+#251 [UAT] Russian cloud base QBBhhh (metres)|freeText\): .*\bQBB\d{3}\b
+#262 [UAT] parse-failure fallback loses rawText and sets observationTime to fetch time|^rawText field is missing or empty
+Research: Canadian precipitation amount groups (/Snn/, /Rnn/)|freeText\): .*/[SR]\d{2}/
+Watch: space inside wind group|^Unparsed main body tokens found: (VRB|\d{3})\d{2,3}(G\d{2,3})? (KT|MPS|KMH)( \d{3}V\d{3})?$
+Reviewed / No Action: valid sky group behind unknown prefix|^Unparsed main body tokens found: [A-Z]{1,3}(FEW|SCT|BKN|OVC)\d{3}$
+Watch: RM for RMK (moves section boundary)|^Unparsed main body tokens found: RM( .*)?$
+Reviewed / No Action: malformed visibility at source (duplicated SM)|^Unparsed main body tokens found: [0-9/]+SMSM( |$)
+Reviewed / No Action: malformed wind group at source (KT split around gust)|^Unparsed main body tokens found: \d{5}KG\d{2,3}T( |$)
+Reviewed / No Action: RVR not available (Rnn/////)|^Unparsed main body tokens found: R\d{2}[LRC]?/////( |$)
+Reviewed / No Action: altimeter reported only in remarks (ALTM)|^No pressure reported.*\[CYGK\]
+Reviewed / No Action: empty remarks section (trailing RMK)|^Unparsed main body tokens found: RMK$
+Reviewed / No Action: malformed sky coverage code (OVS)|^Unparsed main body tokens found: OVS\d{3}( |$)
+Reviewed / No Action: wind not available (/////KT)|^Unparsed main body tokens found: /////KT( |$)
+Reviewed / No Action: truncated report (cut off at source)|^No (pressure|temperature) reported.*\[EGCC|NZAA|MBSC|KSFO\]
+Reviewed / No Action: visibility unit without value (SM)|^Unparsed main body tokens found: SM( |$)
+Reviewed / No Action: temperature/dewpoint glued to pressure group|^Unparsed main body tokens found: M?\d{2}/M?\d{2}[QA]\d{4}
+Reviewed / No Action: characters outside METAR alphabet|^Unparsed main body tokens found: .*[^A-Z0-9/+\- $=].*$
+Reviewed / No Action: truncated wind unit|^Unparsed main body tokens found: \d{5}(G\d{2,3})?(T|K)$
+Reviewed / No Action: begin/end weather with space (DZ B25)|freeText\): .*\b[A-Z]{2} [BE]\d{2,4}\b
+Reviewed / No Action: truncated QNH (Q with fewer than 4 digits)|^Unparsed main body tokens found: Q\d{1,3}$
+Reviewed / No Action: truncated QNH (Q with fewer than 4 digits)|^No pressure reported.*\[(LSZH|TTPP|FAOR|EDQM)\]
+Reviewed / No Action: variable wind direction out of place (after visibility)|^Unparsed main body tokens found: \d{3}V\d{3}$
+Reviewed / No Action: unidentified /Rnn/ remark|freeText\): (.* )?/R\d{2}[LRC]?/
+Reviewed / No Action: OCNL typo (OCNLN), lightning parsed|freeText\): (.* )?OCNLN\b
+Reviewed / No Action: truncated hourly temperature group (T with fewer than 8 digits)|freeText\): (.* )?\bT[01]\d{3,6}\b
+Reviewed / No Action: incomplete wind-at-altitude remark (no wind value)|freeText\): (.* )?WIND \d+FT( \d{1,4})?$
+Reviewed / No Action: anomalous AUTO report with missing-element placeholders (M M M …)|^Unparsed main body tokens found: M( M)+
+Reviewed / No Action: anomalous AUTO report with missing-element placeholders (M M M …)|^No (pressure|temperature) reported.*\[ETOU|KFSI|EHJR\]
+#58 [UAT] Reviewed / No Action: Mexican 9nn group|freeText\): (.* )?9(\d\d|//)(\s|$)
+#248 [UAT] Reviewed / No Action: malformed drifting weather group (DRDSN)|^Unparsed main body tokens found: DRD[A-Z]+( |$)
+Reviewed / No Action: correction time at end of remarks (COR hhmm)|freeText\): (.* )?COR \d{4}$
+Research: Peru TN group|freeText\): (.* )?TN\d+\.\d
+Parked: sector visibility|freeText\): .*\bVIS (N|NE|E|SE|S|SW|W|NW) \d
+Reviewed / No Action: altimeter reported only in remarks (ALTM)|freeText\): (.* )?ALTM \d{4}
+#232 [ENH] observation program status variants (NXT, LST, separated day/time)|freeText\): .*\bL(A)?ST (STFD )?OBS
+#232 [ENH] observation program status variants (NXT, LST, separated day/time)|freeText\): .*\bLAST STDS OBS\b
+Reviewed / No Action: cloud from ceilometer notes|freeText\): CLD FROM CEILOMETER
+Reviewed / No Action: plain-language remarks|freeText\): .*\b(HZY|ISOL (SC|AC|CU)|RTS|CVCTV|ICE PAST HR|THICK TO|ESTMD|BIRD HAZARD|FROIN|MT OBSC|ALL RWYS WET|PTCHS|LWR VSBY|CIG RAG|ICE|HAZY|VIS HIER N|MOON DIMLY VISBL|T2 SET|SNW CVR|CEILOMETER OUT OF SERVICE|CIG EST)\b
+
+# ---- Suggested families from the baseline. Uncomment once triaged, and
+# ---- replace the text in brackets with the outcome.
+# [outcome] Last staffed / next observation notices|freeText\): .*\bL(A)?ST (STFD )?OBS
+# [outcome] Sector visibility (VIS <dir> <value>)|freeText\): .*\bVIS (N|NE|E|SE|S|SW|W|NW) \d
+# [outcome] QFE / QNH pressure remarks|freeText\): .*\bQ(FE|NH)\d
+# [outcome] Sea state group W../H..|^Unparsed main body tokens found: W\d+/H\d+
+# [outcome] Missing pressure or temperature|^No (pressure|temperature) reported
+# [outcome] Cloud from ceilometer notes|freeText\): CLD FROM CEILOMETER

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the noakweather UAT sweep every 6 hours (UTC)
+
+[Timer]
+OnCalendar=*-*-* 00/6:10:00 UTC
+Persistent=true
+Unit=noakweather-uat.service
+
+[Install]
+WantedBy=timers.target
