@@ -1,0 +1,10 @@
+[Unit]
+Description=noakweather UAT METAR ingestion sweep
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 30); do getent hosts tgftp.nws.noaa.gov >/dev/null && exit 0; sleep 10; done; exit 1'
+EnvironmentFile=%h/.config/noakweather-uat.env
+ExecStart=%h/bin/noakweather-uat-run.sh
+TimeoutStartSec=2h
+Nice=10
